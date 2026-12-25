@@ -1,0 +1,21 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
+\usepackage{xcolor}
+% A handout with four slides on a page.
+\newcommand{\slide}[1]{\colorbox[gray]{0.93}{\parbox[t][78pt]{128pt}{#1}}}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\slide{Slide A: topic alpha}\hfill
+\slide{Slide B: topic beta}
+
+\medskip
+\slide{Slide C: topic gamma}\hfill
+\slide{Slide D: topic delta}
+\newpage
+\slide{Slide E: topic epsilon}\hfill
+\slide{Slide F: topic zeta}
+
+\medskip
+\slide{Slide G: topic eta}
+\end{document}

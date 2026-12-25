@@ -1,8 +1,7 @@
 id = "plain-line-removed"
 spec = "levels"
 scenario = "A line is removed"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1
@@ -11,8 +10,8 @@ status = "changed"
 
 [page.expect.before]
 changed = ["A second line of plain text stands here."]
-shifted = [{ text = "A third line says something else again.", by = [0, -16] }]
+shifted = [{ text = "A third line says something else again.", by = [0, -11.96] }]
 
 [page.expect.after]
-shifted = [{ text = "A third line says something else again.", by = [0, -16] }]
-spots = [[17, 40, 22, 60]]
+shifted = [{ text = "A third line says something else again.", by = [0, -11.96] }]
+spots = [[17, 30, 22, 46]]

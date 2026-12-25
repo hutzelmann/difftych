@@ -1,8 +1,7 @@
 id = "M26-lower-limit"
 spec = "levels"
 scenario = "A lower limit"
-source = ["../M26-shift-8pt/pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py ../M26-shift-8pt/pair.py"
+source = ["../M26-shift-8pt/before.tex", "../M26-shift-8pt/after.tex"]
 files = { before = "../M26-shift-8pt/before.pdf", after = "../M26-shift-8pt/after.pdf" }
 args = ["--shift-limit", "5"]
 

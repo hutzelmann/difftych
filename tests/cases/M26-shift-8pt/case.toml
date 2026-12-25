@@ -2,8 +2,7 @@ id = "M26-shift-8pt"
 spec = "levels"
 scenario = "A shift below the limit"
 also = [{ spec = "result-format", scenario = "A note about a shift" }]
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1

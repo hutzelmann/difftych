@@ -1,8 +1,7 @@
 id = "plain-no-text"
 spec = "levels"
 scenario = "A page without text"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1
@@ -10,7 +9,7 @@ after = 1
 status = "changed"
 
 [page.expect.before]
-changed = [[30, 60, 170, 68]]
+changed = [[19.9, 33.9, 159.4, 41.8]]
 
 [page.expect.after]
-changed = [[30, 60, 130, 68]]
+changed = [[19.9, 33.9, 119.6, 41.8]]

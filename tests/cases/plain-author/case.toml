@@ -1,8 +1,7 @@
 id = "plain-author"
 spec = "result-format"
 scenario = "Another author"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [document]
 metadata = [{ field = "Author", before = "A. Author", after = "B. Writer" }]

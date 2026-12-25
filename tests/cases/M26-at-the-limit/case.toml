@@ -1,8 +1,7 @@
 id = "M26-at-the-limit"
 spec = "levels"
 scenario = "A shift of exactly the limit"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1

@@ -1,0 +1,19 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
+\usepackage{xcolor}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\vspace*{20pt}
+The quick brown fox jumps over the lazy dog.
+
+A second line of plain text stands here.
+
+A third line says something else again.
+
+\medskip
+\begin{picture}(100,40)
+  \multiput(0,0)(0,8){6}{\line(1,0){100}}
+  \put(40,0){\color[rgb]{0.8,0,0}\line(0,1){40}}
+\end{picture}
+\end{document}

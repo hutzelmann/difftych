@@ -1,8 +1,7 @@
 id = "M22-wider-page"
 spec = "result-format"
 scenario = "Another page size"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1

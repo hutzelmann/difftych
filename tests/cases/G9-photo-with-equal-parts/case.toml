@@ -1,8 +1,7 @@
 id = "G9-photo-with-equal-parts"
 spec = "levels"
 scenario = "An image is replaced"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 # The left half is equal in both, but the photo as a whole is another one.
 [[page]]
@@ -11,9 +10,9 @@ after = 1
 status = "changed"
 
 [page.expect.before]
-changed = [[60, 60, 260, 180]]
+changed = [[19.9, 42.8, 219.2, 162.4]]
 boxes_at_most = 1
 
 [page.expect.after]
-changed = [[60, 60, 260, 180]]
+changed = [[19.9, 42.8, 219.2, 162.4]]
 boxes_at_most = 1

@@ -1,8 +1,7 @@
 id = "M17-figure-moves-alone"
 spec = "levels"
 scenario = "A figure moves and the text stays"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1
@@ -10,7 +9,7 @@ after = 1
 status = "shifted"
 
 [page.expect.before]
-shifted = [{ box = [180, 110, 240, 150], by = [20, 20] }]
+shifted = [{ box = [179.3, 76.7, 239.1, 116.5], by = [19.93, 19.93] }]
 
 [page.expect.after]
-shifted = [{ box = [200, 130, 260, 170], by = [20, 20] }]
+shifted = [{ box = [199.3, 96.6, 259, 136.4], by = [19.93, 19.93] }]

@@ -1,0 +1,18 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
+\usepackage{pict2e}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+The quick brown fox jumps over the lazy dog.
+
+A second line of plain text stands here.
+
+A third line says something else again.
+
+\vspace{20pt}
+\begin{picture}(200,20)
+  \put(30,10){\line(1,0){140}}
+  \polygon*(170,5)(180,10)(170,15)
+\end{picture}
+\end{document}

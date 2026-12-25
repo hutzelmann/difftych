@@ -1,8 +1,7 @@
 id = "plain-diagonal"
 spec = "levels"
 scenario = "A thin line is added"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1
@@ -12,4 +11,4 @@ status = "changed"
 [page.expect.before]
 
 [page.expect.after]
-changed = [[30, 110, 290, 190]]
+changed = [[29.9, 66.7, 288.9, 146.4]]

@@ -1,8 +1,7 @@
 id = "plain-arrow-turned"
 spec = "levels"
 scenario = "An arrow head changes sides"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1
@@ -10,7 +9,7 @@ after = 1
 status = "changed"
 
 [page.expect.before]
-changed = [[200, 145, 210, 155]]
+changed = [[189.3, 81.6, 199.3, 91.6]]
 
 [page.expect.after]
-changed = [[50, 145, 60, 155]]
+changed = [[39.9, 81.6, 49.8, 91.6]]

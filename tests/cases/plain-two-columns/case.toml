@@ -1,30 +1,29 @@
 id = "plain-two-columns"
 spec = "levels"
 scenario = "One column becomes two"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 # The lines of the left column move by up to 8 pt, below the limit.
 [[page]]
 before = 1
 after = 1
 status = "shifted"
-notes = [{ code = "small-shift", by = [0, 8] }]
+notes = [{ code = "small-shift", by = [0, 7.97] }]
 
 [page.expect.before]
 shifted = [
-  { text = "right side line 1 words", by = [155, -70] },
+  { text = "right side line 1 words", by = [139.48, -59.78] },
   "right side line 2 words",
   "right side line 3 words",
   "right side line 4 words",
-  { text = "right side line 5 words", by = [155, -62] },
+  { text = "right side line 5 words", by = [139.48, -51.81] },
 ]
 
 [page.expect.after]
 shifted = [
-  { text = "right side line 1 words", by = [155, -70] },
+  { text = "right side line 1 words", by = [139.48, -59.78] },
   "right side line 2 words",
   "right side line 3 words",
   "right side line 4 words",
-  { text = "right side line 5 words", by = [155, -62] },
+  { text = "right side line 5 words", by = [139.48, -51.81] },
 ]

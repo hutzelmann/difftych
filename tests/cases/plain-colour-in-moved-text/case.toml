@@ -1,8 +1,7 @@
 id = "plain-colour-in-moved-text"
 spec = "levels"
 scenario = "A line gets another colour in text that moves"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1
@@ -12,9 +11,9 @@ status = "changed"
 [page.expect.before]
 changed = ["A second line of plain text stands here."]
 rest = "shifted"
-shifted = [{ text = "A third line", by = [0, 30] }]
+shifted = [{ text = "A third line", by = [0, 41.84] }]
 
 [page.expect.after]
 changed = ["A second line of plain text stands here."]
 rest = "shifted"
-shifted = [{ text = "A third line", by = [0, 30] }]
+shifted = [{ text = "A third line", by = [0, 41.84] }]

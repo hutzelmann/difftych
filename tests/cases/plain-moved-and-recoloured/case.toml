@@ -1,8 +1,7 @@
 id = "plain-moved-and-recoloured"
 spec = "levels"
 scenario = "A figure moves and gets another colour"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1
@@ -11,8 +10,8 @@ status = "changed"
 
 [page.expect.before]
 rest = "shifted"
-changed = [[20, 90, 80, 130]]
+changed = [[19.9, 66.7, 79.7, 106.5]]
 
 [page.expect.after]
 rest = "shifted"
-changed = [[20, 110, 80, 150]]
+changed = [[19.9, 98.6, 79.7, 138.4]]

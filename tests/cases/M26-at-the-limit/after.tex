@@ -1,0 +1,12 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+% One unit is 1 bp, the point of PDF, so that the shifts are exact.
+\setlength{\unitlength}{1bp}
+\begin{picture}(270,170)
+  \put(0,140.1){Here it is a little less.}
+  \put(0,80){This line moves by ten points.}
+\end{picture}
+\end{document}

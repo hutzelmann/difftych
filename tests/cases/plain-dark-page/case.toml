@@ -1,8 +1,7 @@
 id = "plain-dark-page"
 spec = "levels"
 scenario = "A word changes on a dark page"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 # The fill of the page is no object of its own that could light up.
 [[page]]
@@ -12,8 +11,8 @@ status = "changed"
 
 [page.expect.before]
 changed = ["lazy"]
-shifted = [{ text = "dog", by = [11.12, 0] }]
+shifted = [{ text = "dog", by = [16.94, 0] }]
 
 [page.expect.after]
-changed = ["sleepy"]
-shifted = [{ text = "dog", by = [11.12, 0] }]
+changed = ["sleeping"]
+shifted = [{ text = "dog", by = [16.94, 0] }]

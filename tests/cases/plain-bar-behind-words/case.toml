@@ -1,8 +1,7 @@
 id = "plain-bar-behind-words"
 spec = "levels"
 scenario = "A bar is put behind words"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1
@@ -13,4 +12,4 @@ status = "changed"
 changed = ["The quick brown fox jumps over the lazy dog."]
 
 [page.expect.after]
-changed = ["The quick brown fox jumps over the lazy dog.", [16, 31, 226, 43]]
+changed = ["The quick brown fox jumps over the lazy dog.", [19.9, 23, 220.4, 31.8]]
