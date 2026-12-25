@@ -1,5 +1,6 @@
-//! Looks for private words in all files, their earlier versions, their names and the commit
-//! messages. The words stand only in openspec/local.md, which git ignores.
+//! Looks for private words in all files, their earlier versions and their names, in commits with
+//! author and committer, and in the names of branches and tags. The words stand only in
+//! openspec/local.md, which git ignores.
 
 use std::io::{Read, Write};
 use std::path::Path;
@@ -12,6 +13,8 @@ use crate::{files, report};
 
 const LIST: &str = "openspec/local.md";
 const HEADING: &str = "## Private words";
+/// Below it stands the one `Name <address>` that may be author and committer.
+const AUTHOR: &str = "## Public author";
 /// A stream that unpacks to more than this is searched up to here.
 const UNPACKED: u64 = 64 << 20;
 
@@ -21,6 +24,7 @@ pub fn run() -> Result<(), String> {
         return Ok(());
     };
     let words = parse(&list).map_err(|error| format!("{LIST}: {error}"))?;
+    let author = public_author(&list).map_err(|error| format!("{LIST}: {error}"))?;
     if Command::new("git")
         .args(["check-ignore", "-q", LIST])
         .status()
@@ -29,17 +33,30 @@ pub fn run() -> Result<(), String> {
         return Err(format!("{LIST} must be ignored by git"));
     }
     let mut violations = search_files(&words)?;
-    violations.extend(search_history(&words)?);
+    violations.extend(search_history(&words, author)?);
+    violations.extend(search_refs(&words, author)?);
     violations.sort();
     violations.dedup();
     report("Private words found", &violations)
 }
 
-/// The list items below the heading: a word or phrase, or a pattern between slashes.
+/// The list items below a heading.
+fn items<'a>(list: &'a str, heading: &str) -> impl Iterator<Item = &'a str> {
+    let lines = list.lines().skip_while(move |line| line.trim() != heading).skip(1);
+    let lines = lines.take_while(|line| !line.starts_with("## "));
+    lines.filter_map(|line| line.strip_prefix("- ")).map(str::trim)
+}
+
+/// The author who is public anyway; more than one would hide a mistake.
+fn public_author(list: &str) -> Result<Option<&str>, String> {
+    let mut items = items(list, AUTHOR);
+    let author = items.next();
+    if items.next().is_some() { Err(format!("more than one below {AUTHOR:?}")) } else { Ok(author) }
+}
+
+/// The private words: a word or phrase, or a pattern between slashes.
 fn parse(list: &str) -> Result<Vec<Regex>, String> {
-    let lines = list.lines().skip_while(|line| line.trim() != HEADING).skip(1);
-    let items = lines.take_while(|line| !line.starts_with("## ")).filter_map(|line| line.strip_prefix("- "));
-    let words: Vec<Regex> = items.map(|item| pattern(item.trim())).collect::<Result<_, _>>()?;
+    let words: Vec<Regex> = items(list, HEADING).map(pattern).collect::<Result<_, _>>()?;
     if words.is_empty() { Err(format!("no list below {HEADING:?}")) } else { Ok(words) }
 }
 
@@ -85,15 +102,52 @@ fn search_with(program: &str, path: &Path, words: &[Regex]) -> Vec<String> {
     search(words, &format!("{} ({program})", path.display()), &text)
 }
 
-/// All versions of all files in all branches, and the messages of all commits.
-fn search_history(words: &[Regex]) -> Result<Vec<String>, String> {
-    let messages = files::output("git", &["log", "--all", "--format=%h%n%B%x00"])?;
-    let mut violations = Vec::new();
-    for message in messages.split(|byte| *byte == 0) {
-        let text = message.trim_ascii_start();
-        let commit = String::from_utf8_lossy(text.split(|byte| *byte == b'\n').next().unwrap_or_default());
-        violations.extend(search(words, &format!("message of commit {commit}"), text));
+/// A commit: its name, author, committer and message, each from a new line.
+fn search_commit(words: &[Regex], author: Option<&str>, commit: &[u8]) -> Vec<String> {
+    let mut parts = commit.trim_ascii_start().splitn(4, |byte| *byte == b'\n');
+    let mut part = || parts.next().unwrap_or_default();
+    let name = String::from_utf8_lossy(part());
+    let mut violations = search_person(words, author, &format!("author of commit {name}"), part());
+    violations.extend(search_person(words, author, &format!("committer of commit {name}"), part()));
+    violations.extend(search(words, &format!("message of commit {name}"), part()));
+    violations
+}
+
+/// `Name <address>`; only the public author as a whole is let through.
+fn search_person(words: &[Regex], author: Option<&str>, place: &str, person: &[u8]) -> Vec<String> {
+    if author.is_some_and(|author| author.as_bytes() == person) {
+        return Vec::new();
     }
+    search(words, place, person)
+}
+
+/// A branch or tag: its name; of a tag with a message also who made it and the message.
+fn search_ref(words: &[Regex], author: Option<&str>, reference: &[u8]) -> Vec<String> {
+    let mut parts = reference.trim_ascii_start().splitn(3, |byte| *byte == b'\n');
+    let mut part = || parts.next().unwrap_or_default();
+    let (name, tagger, message) = (part(), part(), part());
+    let place = String::from_utf8_lossy(name);
+    let mut violations = search(words, &format!("name of {place}"), name);
+    // Without a tagger the message is that of the commit, which is searched already.
+    if !tagger.trim_ascii().is_empty() {
+        violations.extend(search_person(words, author, &format!("tagger of {place}"), tagger));
+        violations.extend(search(words, &format!("message of {place}"), message));
+    }
+    violations
+}
+
+fn search_refs(words: &[Regex], author: Option<&str>) -> Result<Vec<String>, String> {
+    let format = "--format=%(refname)%0a%(taggername) %(taggeremail)%0a%(contents)%00";
+    let refs = files::output("git", &["for-each-ref", format, "refs/heads", "refs/tags"])?;
+    Ok(refs.split(|byte| *byte == 0).flat_map(|one| search_ref(words, author, one)).collect())
+}
+
+/// All versions of all files in all branches, and all commits.
+fn search_history(words: &[Regex], author: Option<&str>) -> Result<Vec<String>, String> {
+    let format = "--format=%h%n%an <%ae>%n%cn <%ce>%n%B%x00";
+    let commits = files::output("git", &["log", "--all", format])?;
+    let mut violations: Vec<String> =
+        commits.split(|byte| *byte == 0).flat_map(|commit| search_commit(words, author, commit)).collect();
     let objects = files::output("git", &["rev-list", "--objects", "--all"])?;
     let mut reader = Command::new("git")
         .args(["cat-file", "--batch"])
@@ -181,7 +235,7 @@ fn streams(pdf: &[u8]) -> Vec<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse, search};
+    use super::{parse, public_author, search, search_commit, search_ref};
     use std::io::Write;
 
     const LIST: &str = "# Local\n- not this\n\n## Private words\n\n- Secret Course\n- /Z\\d{4}-\\d+/\n\n## More\n- nor this\n";
@@ -202,6 +256,35 @@ mod tests {
         assert_eq!(found(b"the secret course."), 1);
         assert_eq!(found(b"the secret courses"), 0);
         assert_eq!(found(b"see z1234-05"), 1);
+    }
+
+    #[test]
+    fn a_word_in_an_author_field_is_found() {
+        let author = Some("Z1234-5 <z1234-5@example.org>");
+        let found = |commit: &str| search_commit(&parse(LIST).unwrap(), author, commit.as_bytes());
+        let public = "Z1234-5 <z1234-5@example.org>";
+        assert!(found(&format!("abc\n{public}\n{public}\nfix: a\n\nb\n")).is_empty());
+        assert_eq!(found(&format!("abc\nSecret Course <a@example.org>\n{public}\nfix: a\n")).len(), 1);
+        assert_eq!(found(&format!("abc\n{public}\nA <z1234-5@example.org>\nfix: a\n")).len(), 1);
+        // The public author is let through in the fields only.
+        assert_eq!(found(&format!("abc\n{public}\n{public}\nfix: by {public}\n")).len(), 1);
+    }
+
+    #[test]
+    fn a_word_in_the_name_of_a_branch_or_tag_is_found() {
+        let found = |one: &str| search_ref(&parse(LIST).unwrap(), None, one.as_bytes()).len();
+        assert_eq!(found("refs/heads/main\n \nfix: a\n"), 0);
+        assert_eq!(found("refs/heads/z1234-5\n \nfix: a\n"), 1);
+        assert_eq!(found("refs/tags/z1234-5\n \nfix: a\n"), 1);
+        assert_eq!(found("refs/tags/v1\nSecret Course <a@example.org>\nfirst\n"), 1);
+        assert_eq!(found("refs/tags/v1\nA <a@example.org>\nfor the secret course\n"), 1);
+    }
+
+    #[test]
+    fn only_one_author_is_public() {
+        assert_eq!(public_author(LIST), Ok(None));
+        assert_eq!(public_author("## Public author\n\n- A <a@b.c>\n"), Ok(Some("A <a@b.c>")));
+        assert!(public_author("## Public author\n- A <a@b.c>\n- B <b@b.c>\n").is_err());
     }
 
     #[test]

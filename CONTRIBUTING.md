@@ -17,10 +17,10 @@ After adding a dependency or a crate run `cargo update --workspace --offline` fi
 | --- | --- | --- |
 | format | `cargo fmt` | `cargo fmt --all` |
 | lints | clippy, with length and complexity of functions | `cargo clippy --workspace --all-targets` |
-| limits | length of files | `cargo xtask limits` |
+| limits | length of files, lints not switched off | `cargo xtask limits` |
 | imports | which crate may use what | `cargo xtask imports` |
 | licences | licences, banned crates, sources | `cargo deny check licenses bans sources` |
-| private words | files, history, commit messages | `cargo xtask private` |
+| private words | files, history, commits, branches, tags | `cargo xtask private` |
 | specs | form of the specs | `openspec validate --all --strict` |
 | tests | all tests, cases included | `cargo test --workspace` |
 
@@ -34,7 +34,14 @@ the list below the heading `## Private words`:
 
 - a word or a phrase, found as a whole word in any case
 - /a pattern between slashes/
+
+## Public author
+
+- Name <address>
 ```
+
+It also reads author and committer of every commit. The one name and address below
+`## Public author`, if given, may stand there, and only there.
 
 Without that file the check says so and passes. It sees a commit message only after the commit, so
 run it again before pushing.
