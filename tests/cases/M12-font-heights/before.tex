@@ -1,0 +1,12 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\usepackage{xcolor}
+\pdfobjcompresslevel=0 % so that zero_font_heights.py finds the fonts
+\begin{document}
+\ttfamily
+a line without a box\par\medskip
+\colorbox{gray!25}{first shaded line}\quad\colorbox{gray!25}{second shaded line}\par\medskip
+\fbox{framed words}\quad paint it green now
+\end{document}

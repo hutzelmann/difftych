@@ -1,0 +1,86 @@
+id = "G6-theme-colour"
+spec = "result-format"
+scenario = "One cause on many pages"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/theme.pdf" }
+
+# The headings of pages 2 to 8 turn from blue to green. The links keep their own blue.
+[document]
+notes = [{ code = "recoloured", text = "1a7f5a" }]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+changed = ["What a garden needs"]
+
+[page.expect.after]
+changed = ["What a garden needs"]
+
+[[page]]
+before = 3
+after = 3
+status = "changed"
+
+[page.expect.before]
+changed = ["Step by step"]
+
+[page.expect.after]
+changed = ["Step by step"]
+
+[[page]]
+before = 4
+after = 4
+status = "changed"
+
+[page.expect.before]
+changed = ["A little program"]
+
+[page.expect.after]
+changed = ["A little program"]
+
+[[page]]
+before = 5
+after = 5
+status = "changed"
+
+[page.expect.before]
+changed = ["Two pictures"]
+
+[page.expect.after]
+changed = ["Two pictures"]
+
+[[page]]
+before = 6
+after = 6
+status = "changed"
+
+[page.expect.before]
+changed = ["How watering is decided"]
+
+[page.expect.after]
+changed = ["How watering is decided"]
+
+[[page]]
+before = 7
+after = 7
+status = "changed"
+
+[page.expect.before]
+changed = ["Cards and shadows"]
+
+[page.expect.after]
+changed = ["Cards and shadows"]
+
+[[page]]
+before = 8
+after = 8
+status = "changed"
+
+[page.expect.before]
+changed = ["Plan and links"]
+
+[page.expect.after]
+changed = ["Plan and links"]

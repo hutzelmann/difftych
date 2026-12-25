@@ -1,0 +1,17 @@
+id = "L5-over-the-edge"
+spec = "result-format"
+scenario = "Text runs over the edge of the page"
+source = ["before.tex", "after.tex"]
+
+# The page is 320 pt wide; what stands beyond is not shown and not marked.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "text-outside-page", text = "Faraway beyond the edge" }]
+
+[page.expect.before]
+changed = ["Near"]
+
+[page.expect.after]
+changed = [[288.9, 34.8, 320, 41.9]]

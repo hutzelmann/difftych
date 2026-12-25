@@ -1,0 +1,55 @@
+id = "P4-ten-removed"
+spec = "page-matching"
+scenario = "Pages removed"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 4
+status = "removed"
+follows = 3
+
+[[page]]
+before = 5
+status = "removed"
+follows = 3
+
+[[page]]
+before = 6
+status = "removed"
+follows = 3
+
+[[page]]
+before = 7
+status = "removed"
+follows = 3
+
+[[page]]
+before = 8
+status = "removed"
+follows = 3
+
+[[page]]
+before = 9
+status = "removed"
+follows = 3
+
+[[page]]
+before = 10
+status = "removed"
+follows = 3
+
+[[page]]
+before = 11
+status = "removed"
+follows = 3
+
+[[page]]
+before = 12
+status = "removed"
+follows = 3
+
+[[page]]
+before = 13
+status = "removed"
+follows = 3

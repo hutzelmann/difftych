@@ -1,0 +1,47 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R  >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 1 /Kids [7 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<<  /Length 442 >>
+stream
+1 0 0 1 0 220 cm
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -40 Td (As others say, see [3, 4].) Tj ET
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -56 Td (More of it stands in [7–9] too.) Tj ET
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -72 Td (It was shown \([41]\).) Tj ET
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -88 Td (It began with [40]…) Tj ET
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -104 Td ([41] A. Author, On bread) Tj ET
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -120 Td ([42] B. Writer, On butter) Tj ET
+
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 220]  /Rotate 0 /Contents 6 0 R  /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject <<  >> >> >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000059 00000 n 
+0000000116 00000 n 
+0000000213 00000 n 
+0000000308 00000 n 
+0000000410 00000 n 
+0000000904 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R  >>
+startxref
+1078
+%%EOF

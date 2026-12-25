@@ -1,0 +1,16 @@
+id = "plain-one-character"
+spec = "levels"
+scenario = "One character changes"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["-"]
+
+[page.expect.after]
+changed = ["+"]

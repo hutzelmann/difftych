@@ -1,0 +1,20 @@
+id = "M26-lower-limit"
+spec = "levels"
+scenario = "A lower limit"
+source = ["../M26-shift-8pt/pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py ../M26-shift-8pt/pair.py"
+files = { before = "../M26-shift-8pt/before.pdf", after = "../M26-shift-8pt/after.pdf" }
+args = ["--shift-limit", "5"]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+
+[page.expect.before]
+rest = "shifted"
+shifted = [{ text = "The quick brown fox", by = [0, 8] }]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [{ text = "The quick brown fox", by = [0, 8] }]

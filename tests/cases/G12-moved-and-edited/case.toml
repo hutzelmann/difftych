@@ -1,0 +1,17 @@
+id = "G12-moved-and-edited"
+spec = "page-matching"
+scenario = "A page is moved and edited"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/moved-and-edited.pdf" }
+
+[[page]]
+before = 8
+after = 3
+status = "changed"
+moved = true
+
+[page.expect.before]
+changed = ["March"]
+
+[page.expect.after]
+changed = ["April"]

@@ -1,0 +1,26 @@
+id = "G12-pages-swapped"
+spec = "page-matching"
+scenario = "Two pages change places"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+# Either of the two can be called the moved one.
+[[page]]
+before = 1
+after = 2
+status = "unchanged"
+moved = { one_of = "swap" }
+
+[[page]]
+before = 2
+after = 1
+status = "changed"
+moved = { one_of = "swap" }
+
+[page.expect.before]
+changed = ["Cream"]
+shifted = [{ text = "and patience in equal parts", by = [-12.23, 0] }]
+
+[page.expect.after]
+changed = ["Milk"]
+shifted = [{ text = "and patience in equal parts", by = [-12.23, 0] }]

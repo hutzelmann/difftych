@@ -1,0 +1,20 @@
+id = "P5-step-changed"
+spec = "page-matching"
+scenario = "A step changes"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+changed = ["Guess"]
+
+[page.expect.after]
+changed = ["Think"]
+
+[[page]]
+after = 4
+status = "added"

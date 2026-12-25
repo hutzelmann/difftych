@@ -1,0 +1,18 @@
+id = "N7-reference-resolved"
+spec = "noise-rules"
+scenario = "A reference is resolved"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+# "easy" moves by more than the limit, since a page label was put in before it.
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = [{ code = "reference-resolved", text = "2.4" }, { code = "small-shift", by = [2.78, 0] }]
+
+[page.expect.before]
+shifted = ["easy"]
+
+[page.expect.after]
+shifted = ["easy"]

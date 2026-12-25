@@ -1,0 +1,15 @@
+id = "plain-hairline"
+spec = "levels"
+scenario = "A thin line is added"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+
+[page.expect.after]
+changed = [[30, 149.9, 290, 150.1]]

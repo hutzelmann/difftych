@@ -1,0 +1,10 @@
+id = "M11-underlined-before"
+spec = "noise-rules"
+scenario = "Underlined words move by less than a point"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+notes = [{ code = "small-shift", by = [0.29, 0.7] }]

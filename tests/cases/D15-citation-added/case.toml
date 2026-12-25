@@ -1,0 +1,30 @@
+id = "D15-citation-added"
+spec = "noise-rules"
+scenario = "A citation is added"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["[41]"]
+shifted = [{ text = "early", by = [16.68, 0] }]
+
+[page.expect.after]
+changed = ["[41, 42]"]
+shifted = [{ text = "early", by = [16.68, 0] }]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+spots = [[104, 31, 113, 43]]
+
+[page.expect.after]
+changed = ["And one more [12]."]

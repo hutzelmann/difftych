@@ -1,0 +1,21 @@
+id = "plain-word-in-moved-text"
+spec = "levels"
+scenario = "A word changes in text that moves"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["lazy"]
+shifted = [{ text = "The quick brown fox jumps over the", by = [0, 16] }, { text = "dog", by = [11.12, 16] }]
+rest = "shifted"
+spots = [[17, 28, 22, 43]]
+
+[page.expect.after]
+changed = ["New first line here.", "sleepy"]
+shifted = [{ text = "The quick brown fox jumps over the", by = [0, 16] }, { text = "dog", by = [11.12, 16] }]
+rest = "shifted"

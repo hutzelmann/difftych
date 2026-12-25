@@ -1,0 +1,5 @@
+id = "G13-other-font-boxes"
+spec = "noise-rules"
+scenario = "Only the heights the fonts claim differ"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/other-font-boxes.pdf" }

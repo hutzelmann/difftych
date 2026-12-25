@@ -1,0 +1,17 @@
+id = "plain-word"
+spec = "levels"
+scenario = "One word replaced"
+also = [{ spec = "command-line", scenario = "Differences are no error" }]
+source = ["before.tex", "after.tex"]
+
+# "dog." moves by less than the limit.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["lazy"]
+
+[page.expect.after]
+changed = ["sleepy"]

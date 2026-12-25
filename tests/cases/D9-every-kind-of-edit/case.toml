@@ -1,0 +1,62 @@
+id = "D9-every-kind-of-edit"
+spec = "page-matching"
+scenario = "All kinds of edit at once"
+source = ["../../decks/lecture/deck.py"]
+build = "python3 -I ../../tools/write_pdfs.py ../../decks/lecture/deck.py"
+files = { before = "../../decks/lecture/deck.pdf", after = "../../decks/lecture/deck_v2.pdf" }
+
+# Pages 1 to 90 of both; the pages not named here meet in order and are unchanged.
+[[page]]
+before = 8
+after = 8
+status = "changed"
+
+[page.expect.before]
+spots = [[22, 76, 27, 93]]
+
+[page.expect.after]
+changed = ["This line is new in the later version"]
+
+[[page]]
+before = 18
+after = 18
+status = "unchanged"
+notes = [{ code = "renumbered", text = "42" }]
+
+[[page]]
+before = 22
+after = 22
+status = "unchanged"
+notes = [{ code = "renumbered", text = "43" }]
+
+[[page]]
+after = 30
+status = "added"
+
+[[page]]
+before = 30
+after = 31
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:05" }]
+
+[[page]]
+before = 55
+after = 56
+status = "changed"
+
+[page.expect.before]
+
+[page.expect.after]
+changed = [[150, 115, 300, 215]]
+
+[[page]]
+before = 74
+status = "removed"
+follows = 74
+
+[[page]]
+before = 88
+after = 81
+status = "unchanged"
+moved = true
+notes = [{ code = "renumbered", text = "3:07" }]

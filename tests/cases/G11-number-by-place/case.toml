@@ -1,0 +1,40 @@
+id = "G11-number-by-place"
+spec = "noise-rules"
+scenario = "A page number without a label"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/slide.pdf" }
+
+# The number at the bottom right counts with the pages. The PDF has no page labels.
+[[page]]
+after = 4
+status = "added"
+
+[[page]]
+before = 4
+after = 5
+status = "unchanged"
+notes = [{ code = "renumbered", text = "5" }]
+
+[[page]]
+before = 5
+after = 6
+status = "unchanged"
+notes = [{ code = "renumbered", text = "6" }]
+
+[[page]]
+before = 6
+after = 7
+status = "unchanged"
+notes = [{ code = "renumbered", text = "7" }]
+
+[[page]]
+before = 7
+after = 8
+status = "unchanged"
+notes = [{ code = "renumbered", text = "8" }]
+
+[[page]]
+before = 8
+after = 9
+status = "unchanged"
+notes = [{ code = "renumbered", text = "9" }]

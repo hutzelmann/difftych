@@ -1,0 +1,12 @@
+id = "L3-bookmark-renamed"
+spec = "result-format"
+scenario = "A bookmark is renamed"
+source = ["before.tex", "after.tex"]
+
+[document]
+outline = [{ status = "changed", before = "Water", after = "Rain and water", page = { before = 1, after = 1 } }]
+
+[[page]]
+before = 1
+after = 1
+status = "unchanged"

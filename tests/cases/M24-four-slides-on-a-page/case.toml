@@ -1,0 +1,46 @@
+id = "M24-four-slides-on-a-page"
+spec = "levels"
+scenario = "A slide is inserted on a page with four slides"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+# The grey frames are all alike and stay in place, so shifted and unchanged are both right for them.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+shifted = [
+  { text = "Slide B: topic beta", by = [-155, 105] },
+  { text = "Slide C: topic gamma", by = [155, 0] },
+  { text = "Slide D: topic delta", other_page = 2 },
+]
+not_changed = [[10, 10, 155, 105], [165, 10, 310, 105], [10, 115, 155, 210], [165, 115, 310, 210]]
+
+[page.expect.after]
+changed = [[165, 10, 310, 105], "Slide N: a new topic"]
+shifted = [{ text = "Slide B: topic beta", by = [-155, 105] }, { text = "Slide C: topic gamma", by = [155, 0] }]
+not_changed = [[10, 10, 155, 105], [10, 115, 155, 210], [165, 115, 310, 210]]
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+
+[page.expect.before]
+shifted = [
+  { text = "Slide E: topic epsilon", by = [155, 0] },
+  { text = "Slide F: topic zeta", by = [-155, 105] },
+  { text = "Slide G: topic eta", by = [155, 0] },
+]
+not_changed = [[10, 10, 155, 105], [165, 10, 310, 105], [10, 115, 155, 210]]
+
+[page.expect.after]
+shifted = [
+  { text = "Slide D: topic delta", other_page = 1 },
+  { text = "Slide E: topic epsilon", by = [155, 0] },
+  { text = "Slide F: topic zeta", by = [-155, 105] },
+  { text = "Slide G: topic eta", by = [155, 0] },
+]
+not_changed = [[10, 10, 155, 105], [165, 10, 310, 105], [10, 115, 155, 210], [165, 115, 310, 210]]

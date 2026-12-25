@@ -1,0 +1,9 @@
+id = "D1-slide-inserted"
+spec = "page-matching"
+scenario = "One page inserted"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/slide.pdf" }
+
+[[page]]
+after = 4
+status = "added"

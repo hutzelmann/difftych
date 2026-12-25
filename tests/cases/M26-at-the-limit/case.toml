@@ -1,0 +1,17 @@
+id = "M26-at-the-limit"
+spec = "levels"
+scenario = "A shift of exactly the limit"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = [{ code = "small-shift", by = [0, 9.9] }]
+
+[page.expect.before]
+shifted = [{ text = "This line moves by ten points.", by = [0, 10] }]
+
+[page.expect.after]
+shifted = [{ text = "This line moves by ten points.", by = [0, 10] }]

@@ -1,0 +1,16 @@
+id = "L1-links"
+spec = "result-format"
+scenario = "Links change, stay and go"
+source = ["before.tex", "after.tex"]
+
+# The links inside the document stay and are not listed.
+[document]
+links = [
+  { status = "changed", text = "seed list", page = { before = 1, after = 1 }, before = "https://example.org/old", after = "https://example.org/new" },
+  { status = "removed", text = "the calendar", page = 1, before = "https://example.org/gone" },
+]
+
+[[page]]
+before = 1
+after = 1
+status = "unchanged"

@@ -1,0 +1,35 @@
+id = "G10-line-in-steps"
+spec = "levels"
+scenario = "A line is added to a list shown in steps"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/fragment.pdf" }
+
+# The list stays one page. The slide is centred, so everything above moves up.
+[[page]]
+before = 3
+after = 3
+status = "changed"
+
+[page.expect.before]
+shifted = [
+  { text = "Step by step", by = [0, -17.25] },
+  { text = "Loosen the soil", by = [0, -17.25] },
+  { text = "Put in the seed", by = [0, -17.25] },
+  { text = "Water it gently", by = [0, -17.25] },
+  { box = [81, 264, 87, 270], by = [0, -17.25] },
+  { box = [81, 298.5, 87, 304.5], by = [0, -17.25] },
+  { box = [81, 332.2, 87, 338.3], by = [0, -17.25] },
+]
+spots = [[79, 340, 101, 364]]
+
+[page.expect.after]
+changed = ["Wait for a week", [81, 349.5, 87, 355.5]]
+shifted = [
+  { text = "Step by step", by = [0, -17.25] },
+  { text = "Loosen the soil", by = [0, -17.25] },
+  { text = "Put in the seed", by = [0, -17.25] },
+  { text = "Water it gently", by = [0, -17.25] },
+  { box = [81, 246.7, 87, 252.8], by = [0, -17.25] },
+  { box = [81, 281.2, 87, 287.3], by = [0, -17.25] },
+  { box = [81, 315, 87, 321], by = [0, -17.25] },
+]

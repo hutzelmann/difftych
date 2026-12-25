@@ -1,0 +1,12 @@
+\documentclass{beamer}
+\usepackage{tikz}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+\begin{frame}<1-2>{From seed to plant}
+  \begin{tikzpicture}
+    \node[draw] (a) {Seed};
+    \node[draw] (b) at (4,0) {Plant};
+    \draw[->] (a) -- (b);
+  \end{tikzpicture}
+\end{frame}
+\end{document}

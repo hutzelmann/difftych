@@ -1,0 +1,16 @@
+id = "M20-pale-box"
+spec = "levels"
+scenario = "A pale colour changes"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [[180, 110, 280, 170]]
+
+[page.expect.after]
+changed = [[180, 110, 280, 170]]

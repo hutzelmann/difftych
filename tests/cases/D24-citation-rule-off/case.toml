@@ -1,0 +1,19 @@
+id = "D24-citation-rule-off"
+spec = "noise-rules"
+scenario = "Rule switched off"
+source = ["../N2-citations/pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py ../N2-citations/pair.py"
+files = { before = "../N2-citations/before.pdf", after = "../N2-citations/after.pdf" }
+args = ["--without-rule", "citations"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["[41]", "[42, 43]."]
+
+[page.expect.after]
+changed = ["[42]", "[43, 44]."]

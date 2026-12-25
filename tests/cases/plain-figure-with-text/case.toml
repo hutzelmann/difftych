@@ -1,0 +1,18 @@
+id = "plain-figure-with-text"
+spec = "levels"
+scenario = "A figure moves with its text"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+
+[page.expect.before]
+rest = "shifted"
+shifted = [{ box = [20, 90, 80, 130], by = [0, 20] }]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [{ box = [20, 110, 80, 150], by = [0, 20] }]

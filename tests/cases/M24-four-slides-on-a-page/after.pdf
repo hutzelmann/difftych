@@ -1,0 +1,69 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R  >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [7 0 R 9 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<<  /Length 434 >>
+stream
+1 0 0 1 0 220 cm
+0.93 0.93 0.93 rg 10 -105 145 95 re f
+BT 0 0 0 rg /F1 9 Tf 0 Tr 18 -30 Td (Slide A: topic alpha) Tj ET
+0.93 0.93 0.93 rg 165 -105 145 95 re f
+BT 0 0 0 rg /F1 9 Tf 0 Tr 173 -30 Td (Slide N: a new topic) Tj ET
+0.93 0.93 0.93 rg 10 -210 145 95 re f
+BT 0 0 0 rg /F1 9 Tf 0 Tr 18 -135 Td (Slide B: topic beta) Tj ET
+0.93 0.93 0.93 rg 165 -210 145 95 re f
+BT 0 0 0 rg /F1 9 Tf 0 Tr 173 -135 Td (Slide C: topic gamma) Tj ET
+
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 220]  /Rotate 0 /Contents 6 0 R  /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject <<  >> >> >>
+endobj
+8 0 obj
+<<  /Length 434 >>
+stream
+1 0 0 1 0 220 cm
+0.93 0.93 0.93 rg 10 -105 145 95 re f
+BT 0 0 0 rg /F1 9 Tf 0 Tr 18 -30 Td (Slide D: topic delta) Tj ET
+0.93 0.93 0.93 rg 165 -105 145 95 re f
+BT 0 0 0 rg /F1 9 Tf 0 Tr 173 -30 Td (Slide E: topic epsilon) Tj ET
+0.93 0.93 0.93 rg 10 -210 145 95 re f
+BT 0 0 0 rg /F1 9 Tf 0 Tr 18 -135 Td (Slide F: topic zeta) Tj ET
+0.93 0.93 0.93 rg 165 -210 145 95 re f
+BT 0 0 0 rg /F1 9 Tf 0 Tr 173 -135 Td (Slide G: topic eta) Tj ET
+
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 220]  /Rotate 0 /Contents 8 0 R  /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject <<  >> >> >>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000059 00000 n 
+0000000122 00000 n 
+0000000219 00000 n 
+0000000314 00000 n 
+0000000416 00000 n 
+0000000902 00000 n 
+0000001076 00000 n 
+0000001562 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R  >>
+startxref
+1736
+%%EOF

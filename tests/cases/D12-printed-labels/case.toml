@@ -1,0 +1,110 @@
+id = "D12-printed-labels"
+spec = "noise-rules"
+scenario = "Page labels printed in the text"
+source = ["../../decks/lecture/deck.py"]
+build = "python3 -I ../../tools/write_pdfs.py ../../decks/lecture/deck.py"
+files = { before = "../../decks/lecture/deck.pdf", after = "../../decks/lecture/deck_v2.pdf" }
+other_pages = "any"
+
+# A slide put in at 1:04 raises the labels of the rest of the chapter. "step 1 of 2" is plain text.
+[[page]]
+before = 30
+after = 31
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:05" }]
+
+[[page]]
+before = 31
+after = 32
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:06" }]
+
+[[page]]
+before = 32
+after = 33
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:06" }]
+
+[[page]]
+before = 33
+after = 34
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:07" }]
+
+[[page]]
+before = 34
+after = 35
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:08" }]
+
+[[page]]
+before = 35
+after = 36
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:08" }]
+
+[[page]]
+before = 36
+after = 37
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:08" }]
+
+[[page]]
+before = 37
+after = 38
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:09" }]
+
+[[page]]
+before = 38
+after = 39
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:10" }]
+
+[[page]]
+before = 39
+after = 40
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:10" }]
+
+[[page]]
+before = 40
+after = 41
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:11" }]
+
+[[page]]
+before = 41
+after = 42
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:12" }]
+
+[[page]]
+before = 42
+after = 43
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:12" }]
+
+[[page]]
+before = 43
+after = 44
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:12" }]
+
+[[page]]
+before = 44
+after = 45
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:13" }]
+
+[[page]]
+before = 45
+after = 46
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:14" }]
+
+[[page]]
+before = 46
+after = 47
+status = "unchanged"
+notes = [{ code = "renumbered", text = "1:14" }]

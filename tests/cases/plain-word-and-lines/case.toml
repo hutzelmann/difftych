@@ -1,0 +1,16 @@
+id = "plain-word-and-lines"
+spec = "levels"
+scenario = "A word changes and lines are added at the end"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+changed = ["lazy"]
+spots = [[27, 50, 33, 78]]
+
+[page.expect.after]
+changed = ["sleepy", "A shovel shows the layers; a book guesses the rest.", "Both need a gardener who knows what the bed is for."]

@@ -1,0 +1,17 @@
+id = "plain-word-inserted"
+spec = "levels"
+scenario = "Words inserted in a line"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+shifted = [{ text = "roots give the first hints.", by = [40.94, 0] }]
+spots = [[97, 33, 103, 45]]
+
+[page.expect.after]
+changed = ["withered"]
+shifted = [{ text = "roots give the first hints.", by = [40.94, 0] }]

@@ -1,0 +1,10 @@
+id = "G14-link-address"
+spec = "result-format"
+scenario = "A link leads elsewhere"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/link.pdf" }
+
+[document]
+links = [
+  { status = "changed", text = "garden book", page = { before = 8, after = 8 }, before = "https://example.org/book", after = "https://example.org/new-book" },
+]

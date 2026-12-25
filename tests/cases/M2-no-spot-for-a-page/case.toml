@@ -1,0 +1,15 @@
+id = "M2-no-spot-for-a-page"
+spec = "levels"
+scenario = "No mark for an added page"
+source = ["../M1-page-added/before.tex", "../M1-page-added/after.tex"]
+files = { before = "../M1-page-added/before.pdf", after = "../M1-page-added/after.pdf" }
+
+# Some words of the new page stand on page 1 as well. Page 1 carries no spot and no mark.
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+
+[[page]]
+after = 2
+status = "added"

@@ -1,0 +1,10 @@
+id = "M7-text-beside-figure"
+spec = "levels"
+scenario = "A small shift beside a figure that stays"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+notes = [{ code = "small-shift", by = [0, 5.98] }]

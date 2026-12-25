@@ -1,0 +1,16 @@
+id = "D25-word-recoloured"
+spec = "levels"
+scenario = "A word gets another colour"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["lazy"]
+
+[page.expect.after]
+changed = ["lazy"]

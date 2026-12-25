@@ -1,0 +1,5 @@
+id = "P5-handout"
+spec = "page-matching"
+scenario = "The last steps only"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"

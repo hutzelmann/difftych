@@ -1,0 +1,29 @@
+id = "D13-plain-numbers"
+spec = "noise-rules"
+scenario = "Plain numbers count"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["12:30"]
+
+[page.expect.after]
+changed = ["12:45"]
+
+[[page]]
+before = 3
+after = 3
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["2"]
+
+[page.expect.after]
+changed = ["5"]

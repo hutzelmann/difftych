@@ -1,0 +1,11 @@
+id = "L9-title-in-metadata"
+spec = "result-format"
+scenario = "Another title in the metadata"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[document]
+metadata = [
+  { field = "Title", before = "Old title", after = "New title" },
+  { field = "Producer", before = "a", after = "b" },
+]

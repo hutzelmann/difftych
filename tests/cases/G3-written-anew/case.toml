@@ -1,0 +1,26 @@
+id = "G3-written-anew"
+spec = "noise-rules"
+scenario = "A PDF written anew by another program"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/ghostscript.pdf" }
+
+# On page 7 the soft shadow has become a flat grey area, so that place does look different. The words
+# on the card and those the shadow reaches are not checked.
+[document]
+notes = [{ code = "producer" }]
+links = []
+
+[[page]]
+before = 7
+after = 7
+status = "changed"
+
+[page.expect.before]
+changed = [[34.1, 238.1, 366.5, 344.6]]
+any = [[59.2, 257.2, 341.3, 313.5], [58, 316.3, 321.2, 339.9]]
+boxes_at_most = 1
+
+[page.expect.after]
+changed = [[34.1, 238.1, 366.5, 344.6]]
+any = [[59.2, 257.2, 341.3, 313.5], [58, 316.3, 321.2, 339.9]]
+boxes_at_most = 1

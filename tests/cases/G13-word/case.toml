@@ -1,0 +1,19 @@
+id = "G13-word"
+spec = "levels"
+scenario = "One word replaced"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/word.pdf" }
+
+# The font claims boxes of 53 pt for a heading of 31 pt; the marks stay on their line all the same.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+changed = ["Light"]
+shifted = [{ text = "for most of the day", by = [-10.5, 0] }]
+
+[page.expect.after]
+changed = ["Sun"]
+shifted = [{ text = "for most of the day", by = [-10.5, 0] }]

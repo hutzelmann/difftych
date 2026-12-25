@@ -1,0 +1,17 @@
+id = "D19-drawing-added"
+spec = "levels"
+scenario = "A drawing is added and the text stays"
+source = ["../../decks/lecture/deck.py"]
+build = "python3 -I ../../tools/write_pdfs.py ../../decks/lecture/deck.py"
+files = { before = "../../decks/lecture/deck.pdf", after = "../../decks/lecture/deck_v2.pdf" }
+other_pages = "any"
+
+[[page]]
+before = 55
+after = 56
+status = "changed"
+
+[page.expect.before]
+
+[page.expect.after]
+changed = [[150, 115, 300, 215]]

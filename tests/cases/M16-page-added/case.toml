@@ -1,0 +1,20 @@
+id = "M16-page-added"
+spec = "levels"
+scenario = "A figure is recoloured and a page is added"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [[180, 110, 240, 150]]
+
+[page.expect.after]
+changed = [[180, 110, 240, 150]]
+
+[[page]]
+after = 2
+status = "added"

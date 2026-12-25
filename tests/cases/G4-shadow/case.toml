@@ -1,0 +1,20 @@
+id = "G4-shadow"
+spec = "levels"
+scenario = "A soft shadow changes"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/shadow.pdf" }
+
+# A shadow has no clear edge: at least the 8 pt around the card are changed, and nothing outside the
+# area the shadow is drawn in. Words that the shadow reaches are not checked.
+[[page]]
+before = 7
+after = 7
+status = "changed"
+
+[page.expect.before]
+changed = [[51.2, 249.2, 349.3, 321.5]]
+any = [[34.1, 238.1, 366.5, 344.6], [59.2, 257.2, 341.3, 313.5], [58, 316.3, 321.2, 339.9]]
+
+[page.expect.after]
+changed = [[51.2, 249.2, 349.3, 321.5]]
+any = [[17.3, 225.8, 383.3, 366], [59.2, 257.2, 341.3, 313.5], [58, 316.3, 321.2, 339.9], "Cards and shadows"]

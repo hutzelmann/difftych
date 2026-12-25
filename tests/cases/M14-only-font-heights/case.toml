@@ -1,0 +1,11 @@
+id = "M14-only-font-heights"
+spec = "noise-rules"
+scenario = "Only the heights the fonts claim differ"
+source = ["both.tex"]
+build = "python3 -I ../../tools/zero_font_heights.py both.tex before.pdf --as-is && python3 -I ../../tools/zero_font_heights.py both.tex after.pdf"
+
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+notes = []

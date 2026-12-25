@@ -1,0 +1,18 @@
+id = "M11-underline"
+spec = "levels"
+scenario = "Words are underlined"
+source = ["before.tex", "after.tex"]
+
+# The line under the words is drawn as many short strokes; they are not listed one by one.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["lazy dog", "shovel"]
+boxes_at_most = 3
+
+[page.expect.after]
+changed = ["lazy dog", "shovel"]
+boxes_at_most = 3

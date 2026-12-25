@@ -1,0 +1,16 @@
+id = "M10-symbol-removed"
+spec = "levels"
+scenario = "New words with a drawn symbol"
+source = ["../M10-words-and-symbol/before.tex", "../M10-words-and-symbol/after.tex"]
+files = { before = "../M10-words-and-symbol/after.pdf", after = "../M10-words-and-symbol/before.pdf" }
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["(after the last frost)", [197.4, 23.9, 203.4, 29.9]]
+
+[page.expect.after]
+spots = [[102, 20, 110, 33]]

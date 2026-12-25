@@ -1,0 +1,17 @@
+id = "plain-item-in-centred-list"
+spec = "levels"
+scenario = "An item is added to a centred list"
+source = ["before.tex", "after.tex"]
+
+# The list stays centred: four items move 6.6 pt up, three move 9.9 pt down.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "small-shift", by = [0, 9.93] }]
+
+[page.expect.before]
+spots = [[34, 130, 60, 160]]
+
+[page.expect.after]
+changed = ["▶Ruler for lengths"]

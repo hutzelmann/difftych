@@ -1,0 +1,30 @@
+id = "D10-unrelated"
+spec = "page-matching"
+scenario = "Unrelated documents"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[document]
+notes = []
+
+[[page]]
+before = 1
+status = "removed"
+follows = 0
+
+[[page]]
+before = 2
+status = "removed"
+follows = 0
+
+[[page]]
+after = 1
+status = "added"
+
+[[page]]
+after = 2
+status = "added"
+
+[[page]]
+after = 3
+status = "added"

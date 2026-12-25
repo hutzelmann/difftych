@@ -1,0 +1,14 @@
+id = "M1-page-added"
+spec = "page-matching"
+scenario = "One page inserted"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+notes = []
+
+[[page]]
+after = 2
+status = "added"

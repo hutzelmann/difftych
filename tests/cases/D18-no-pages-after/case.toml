@@ -1,0 +1,16 @@
+id = "D18-no-pages-after"
+spec = "page-matching"
+scenario = "A document without pages"
+source = ["../D18-no-pages-before/pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py ../D18-no-pages-before/pair.py"
+files = { before = "../D18-no-pages-before/after.pdf", after = "../D18-no-pages-before/before.pdf" }
+
+[[page]]
+before = 1
+status = "removed"
+follows = 0
+
+[[page]]
+before = 2
+status = "removed"
+follows = 0

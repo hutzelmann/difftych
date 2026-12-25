@@ -1,0 +1,21 @@
+id = "G9-pictures-replaced"
+spec = "levels"
+scenario = "An image is replaced"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/picture.pdf" }
+
+# The left picture is drawn, the right one is a photo. The caption belongs to the drawing.
+[[page]]
+before = 5
+after = 5
+status = "changed"
+
+[page.expect.before]
+changed = [[59.3, 206.3, 419.3, 386.3], [424.5, 217.5, 724.5, 386.3]]
+any = ["A small bridge"]
+boxes_at_most = 2
+
+[page.expect.after]
+changed = [[59.3, 206.3, 419.3, 386.3], [424.5, 217.5, 724.5, 386.3]]
+any = ["A small bridge"]
+boxes_at_most = 2

@@ -1,0 +1,12 @@
+id = "D4-moved-five-places"
+spec = "page-matching"
+scenario = "One page moved"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 7
+after = 2
+status = "unchanged"
+moved = true
+notes = []

@@ -1,0 +1,21 @@
+id = "M9-block-and-mark"
+spec = "levels"
+scenario = "A mark is added beside text that moves"
+source = ["before.tex", "after.tex"]
+
+# The program moves as a whole, the lines that hold only a brace too. The place of the mark is free
+# before, so the spot may stand at the same coordinates or as much higher as the program was.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+rest = "shifted"
+shifted = [{ text = "void water(int bed)", by = [0, 45.83] }, { text = "{", by = [0, 45.83] }, { text = "}", by = [0, 45.83] }]
+spots = [[277, 20, 300, 78]]
+
+[page.expect.after]
+changed = ["new"]
+rest = "shifted"
+shifted = [{ text = "{", by = [0, 45.83] }, { text = "}", by = [0, 45.83] }]

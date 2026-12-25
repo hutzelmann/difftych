@@ -1,0 +1,38 @@
+id = "plain-line-in-list"
+spec = "levels"
+scenario = "An item is added to a centred list"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/line.pdf" }
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+shifted = [
+  { text = "What a garden needs", by = [0, -17.25] },
+  { text = "Light for most of the day", by = [0, -16.5] },
+  { text = "Water in the early morning", by = [0, -17.25] },
+  { text = "Soil that keeps some of the water", by = [0, 17.25] },
+  { text = "A gardener with patience", by = [0, 17.25] },
+  [81, 246.7, 87, 252.8],
+  [81, 281.2, 87, 287.3],
+  [81, 315, 87, 321],
+  [81, 349.5, 87, 355.5],
+]
+spots = [[79, 288, 101, 326]]
+
+[page.expect.after]
+changed = ["Compost in the spring", [81, 298.5, 87, 304.5]]
+shifted = [
+  "What a garden needs",
+  "Light for most of the day",
+  "Water in the early morning",
+  "Soil that keeps some of the water",
+  "A gardener with patience",
+  [81, 230.2, 87, 236.3],
+  [81, 264, 87, 270],
+  [81, 332.2, 87, 338.3],
+  [81, 366.7, 87, 372.8],
+]

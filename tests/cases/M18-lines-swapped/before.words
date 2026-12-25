@@ -1,0 +1,7 @@
+# difftych-words 1, PDF sha256 c8ee8857aa2645158df1e3638b65fa3092c5f45523b2f482e3c6789d5fe65de2
+# page left top right baseline word
+1	20.00	33.00	44.00	40.00	push
+1	50.00	33.00	68.00	40.00	rax
+1	20.00	49.00	38.00	56.00	pop
+1	44.00	49.00	62.00	56.00	rbx
+1	20.00	65.00	38.00	72.00	ret

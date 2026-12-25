@@ -1,0 +1,9 @@
+id = "P5-step-added"
+spec = "page-matching"
+scenario = "A step is added"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+after = 3
+status = "added"

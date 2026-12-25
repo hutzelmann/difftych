@@ -1,0 +1,14 @@
+id = "D7-page-replaced"
+spec = "page-matching"
+scenario = "A page is replaced"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 2
+status = "removed"
+follows = 1
+
+[[page]]
+after = 2
+status = "added"

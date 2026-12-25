@@ -1,0 +1,19 @@
+id = "plain-mostly-changed"
+spec = "levels"
+scenario = "Most of a page changes"
+source = ["before.tex", "after.tex"]
+
+# Few words are common; which of them meet is left open.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["mostly-changed"]
+
+[page.expect.before]
+rest = "any"
+unchanged = ["Garden notes"]
+
+[page.expect.after]
+rest = "any"
+unchanged = ["Garden notes"]

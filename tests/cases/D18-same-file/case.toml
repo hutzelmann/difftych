@@ -1,0 +1,12 @@
+id = "D18-same-file"
+spec = "page-matching"
+scenario = "A document compared with itself"
+source = ["../../decks/lecture/deck.py"]
+build = "python3 -I ../../tools/write_pdfs.py ../../decks/lecture/deck.py"
+files = { before = "../../decks/lecture/deck.pdf", after = "../../decks/lecture/deck.pdf" }
+
+[document]
+notes = []
+links = []
+outline = []
+metadata = []

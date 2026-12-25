@@ -1,0 +1,17 @@
+id = "M5-first-word-removed"
+spec = "levels"
+scenario = "The first word of a line is removed"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["Gone"]
+shifted = [{ text = "Second line goes on", by = [-26.09, 0] }]
+
+[page.expect.after]
+shifted = [{ text = "Second line goes on", by = [-26.09, 0] }]
+spots = [[17, 32, 22, 45]]

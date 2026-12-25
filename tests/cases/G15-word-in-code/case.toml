@@ -1,0 +1,18 @@
+id = "G15-word-in-code"
+spec = "levels"
+scenario = "A word changes in coloured code"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/code.pdf" }
+
+[[page]]
+before = 4
+after = 4
+status = "changed"
+
+[page.expect.before]
+changed = ["bed.pour(litres)"]
+shifted = [{ text = "# early in the morning", by = [39.75, 0] }]
+
+[page.expect.after]
+changed = ["bed.pour(2 * litres)"]
+shifted = [{ text = "# early in the morning", by = [39.75, 0] }]

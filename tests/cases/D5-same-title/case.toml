@@ -1,0 +1,17 @@
+id = "D5-same-title"
+spec = "page-matching"
+scenario = "An edited page keeps its partner"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+# No word of the text stays, but the title does.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+changed = ["Flour, water and salt"]
+
+[page.expect.after]
+changed = ["Knead dough for ten minutes"]

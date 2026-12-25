@@ -1,0 +1,17 @@
+id = "D26-only-moved"
+spec = "levels"
+scenario = "All text moves down"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+
+[page.expect.before]
+rest = "shifted"
+shifted = [{ text = "Leaves and stems", by = [0, 25.91] }]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [{ text = "Leaves and stems", by = [0, 25.91] }]

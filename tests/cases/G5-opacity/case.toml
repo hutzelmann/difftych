@@ -1,0 +1,16 @@
+id = "G5-opacity"
+spec = "levels"
+scenario = "Only the opacity of a text changes"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/opacity.pdf" }
+
+[[page]]
+before = 7
+after = 7
+status = "changed"
+
+[page.expect.before]
+changed = ["Faded text, half see-through"]
+
+[page.expect.after]
+changed = ["Faded text, half see-through"]

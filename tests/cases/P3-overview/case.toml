@@ -1,0 +1,20 @@
+id = "P3-overview"
+spec = "page-matching"
+scenario = "A generated overview is put before a page"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+after = 2
+status = "added"
+
+[[page]]
+before = 3
+after = 4
+status = "changed"
+
+[page.expect.before]
+changed = ["slowly"]
+
+[page.expect.after]
+changed = ["quickly"]

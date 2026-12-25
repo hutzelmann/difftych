@@ -1,0 +1,16 @@
+id = "G12-slide-moved"
+spec = "page-matching"
+scenario = "Pages without labels and bookmarks"
+also = [{ spec = "result-format", scenario = "A link that now reaches another page" }]
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/moved.pdf" }
+
+# "the steps" on page 8 still leads to page 3, but the slide with the steps is page 4 now.
+[document]
+links = [{ status = "changed", text = "the steps", page = { before = 8, after = 8 } }]
+
+[[page]]
+before = 6
+after = 3
+status = "unchanged"
+moved = true

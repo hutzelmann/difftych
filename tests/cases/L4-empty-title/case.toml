@@ -1,0 +1,18 @@
+id = "L4-empty-title"
+spec = "result-format"
+scenario = "A title that is empty"
+source = ["before.tex", "after.tex"]
+
+[document]
+metadata = []
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["Peas"]
+
+[page.expect.after]
+changed = ["Beans"]

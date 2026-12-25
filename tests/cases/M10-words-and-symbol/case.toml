@@ -1,0 +1,15 @@
+id = "M10-words-and-symbol"
+spec = "levels"
+scenario = "New words with a drawn symbol"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+spots = [[102, 20, 110, 33]]
+
+[page.expect.after]
+changed = ["(after the last frost)", [197.4, 23.9, 203.4, 29.9]]

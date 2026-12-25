@@ -1,0 +1,42 @@
+id = "P6-task-meets-itself"
+spec = "page-matching"
+scenario = "A task goes on to the next page"
+source = ["../N6-task-inserted/pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py ../N6-task-inserted/pair.py"
+files = { before = "../N6-task-inserted/before.pdf", after = "../N6-task-inserted/after.pdf" }
+
+# Only the point of P6: no word of an old task is changed, wherever it stands now.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+rest = "not_changed"
+spots = [[45, 45, 55, 75]]
+
+[page.expect.after]
+changed = ["Warm-up", "Stand up and stretch.", "Count to ten.", "Sit down again."]
+rest = "not_changed"
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+
+[page.expect.before]
+rest = "not_changed"
+
+[page.expect.after]
+rest = "not_changed"
+
+[[page]]
+before = 2
+after = 3
+status = "shifted"
+
+[page.expect.before]
+rest = "not_changed"
+
+[page.expect.after]
+rest = "not_changed"

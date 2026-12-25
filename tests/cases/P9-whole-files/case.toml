@@ -1,0 +1,31 @@
+id = "P9-whole-files"
+spec = "page-matching"
+scenario = "One page removed and another one added"
+source = ["../P4-removed-and-added/pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py ../P4-removed-and-added/pair.py"
+files = { before = "../P4-removed-and-added/before.pdf", after = "../P4-removed-and-added/after.pdf" }
+
+# Both files are given as a whole, without a list of pages; the pairs are found by the content.
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+
+[[page]]
+before = 4
+after = 3
+status = "unchanged"
+
+[[page]]
+before = 6
+after = 6
+status = "unchanged"
+
+[[page]]
+before = 3
+status = "removed"
+follows = 2
+
+[[page]]
+after = 5
+status = "added"

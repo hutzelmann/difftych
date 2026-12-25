@@ -1,0 +1,16 @@
+id = "M8-only-moved"
+spec = "levels"
+scenario = "All text moves down"
+source = ["../D26-only-moved/before.tex", "../D26-only-moved/after.tex"]
+files = { before = "../D26-only-moved/before.pdf", after = "../D26-only-moved/after.pdf" }
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+
+[page.expect.before]
+rest = "shifted"
+
+[page.expect.after]
+rest = "shifted"

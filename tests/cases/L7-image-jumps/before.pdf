@@ -1,0 +1,72 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R  >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [8 0 R 11 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /XObject /Subtype /Image /Width 6 /Height 4 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length 72 >>
+stream
+ÜæðZ ÜæðZ ÜæðZ Z ÜæðZ ÜæðZ ÜæðÜæðZ ÜæðZ ÜæðZ Z ÜæðZ ÜæðZ Üæð
+endstream
+endobj
+7 0 obj
+<<  /Length 140 >>
+stream
+1 0 0 1 0 220 cm
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -40 Td (The quick brown fox jumps over the lazy dog.) Tj ET
+q 60 0 0 40 200 -140 cm /I1 Do Q
+
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 220]  /Rotate 0 /Contents 7 0 R  /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject << /I1 6 0 R >> >> >>
+endobj
+9 0 obj
+<< /Type /XObject /Subtype /Image /Width 6 /Height 4 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length 72 >>
+stream
+ÜæðZ ÜæðZ ÜæðZ Z ÜæðZ ÜæðZ ÜæðÜæðZ ÜæðZ ÜæðZ Z ÜæðZ ÜæðZ Üæð
+endstream
+endobj
+10 0 obj
+<<  /Length 226 >>
+stream
+1 0 0 1 0 220 cm
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -40 Td (The quick brown fox jumps over the lazy dog.) Tj ET
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -56 Td (A second line of plain text stands here.) Tj ET
+q 60 0 0 40 200 -140 cm /I2 Do Q
+
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 220]  /Rotate 0 /Contents 10 0 R  /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject << /I2 9 0 R >> >> >>
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000009 00000 n 
+0000000059 00000 n 
+0000000123 00000 n 
+0000000220 00000 n 
+0000000315 00000 n 
+0000000417 00000 n 
+0000000632 00000 n 
+0000000824 00000 n 
+0000001007 00000 n 
+0000001222 00000 n 
+0000001501 00000 n 
+trailer
+<< /Size 12 /Root 1 0 R  >>
+startxref
+1686
+%%EOF

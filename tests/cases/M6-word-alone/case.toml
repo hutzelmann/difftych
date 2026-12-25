@@ -1,0 +1,15 @@
+id = "M6-word-alone"
+spec = "levels"
+scenario = "A word is added in free space"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+spots = [[255, 20, 262, 33]]
+
+[page.expect.after]
+changed = ["MARK"]

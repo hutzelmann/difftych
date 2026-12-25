@@ -1,0 +1,65 @@
+id = "G1-built-twice"
+spec = "noise-rules"
+scenario = "Built twice"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/same.pdf" }
+
+[document]
+notes = []
+links = []
+outline = []
+metadata = []
+
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+notes = []
+
+[[page]]
+before = 2
+after = 2
+status = "unchanged"
+notes = []
+
+[[page]]
+before = 3
+after = 3
+status = "unchanged"
+notes = []
+
+[[page]]
+before = 4
+after = 4
+status = "unchanged"
+notes = []
+
+[[page]]
+before = 5
+after = 5
+status = "unchanged"
+notes = []
+
+[[page]]
+before = 6
+after = 6
+status = "unchanged"
+notes = []
+
+[[page]]
+before = 7
+after = 7
+status = "unchanged"
+notes = []
+
+[[page]]
+before = 8
+after = 8
+status = "unchanged"
+notes = []
+
+[[page]]
+before = 9
+after = 9
+status = "unchanged"
+notes = []

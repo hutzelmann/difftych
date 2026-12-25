@@ -1,0 +1,18 @@
+id = "plain-cropped-and-rotated"
+spec = "result-format"
+scenario = "Cropped and rotated pages"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+# On the visible part the box is [170, 100, 230, 140]. A quarter turn to the right takes (x, y) to
+# (180 - y, x), since the visible part is 180 pt high.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [[40, 170, 80, 230]]
+
+[page.expect.after]
+changed = [[40, 170, 80, 230]]

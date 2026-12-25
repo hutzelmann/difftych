@@ -1,0 +1,11 @@
+id = "N9-other-dates"
+spec = "noise-rules"
+scenario = "Built twice"
+source = ["../../decks/lecture/deck.py"]
+build = "python3 -I ../../tools/write_pdfs.py ../../decks/lecture/deck.py"
+files = { before = "../../decks/lecture/deck.pdf", after = "../../decks/lecture/rebuilt.pdf" }
+
+# A changed producer may be listed, but only under metadata.
+[document]
+notes = []
+metadata = [{ field = "Producer", before = "first build", after = "second build" }]

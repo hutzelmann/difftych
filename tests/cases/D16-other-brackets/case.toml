@@ -1,0 +1,17 @@
+id = "D16-other-brackets"
+spec = "noise-rules"
+scenario = "Numbers in brackets that are no citations"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["key[0]", "25]"]
+
+[page.expect.after]
+changed = ["key[1]", "26]"]

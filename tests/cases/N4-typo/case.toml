@@ -1,0 +1,16 @@
+id = "N4-typo"
+spec = "noise-rules"
+scenario = "Another order of drawing"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["Defintion:"]
+
+[page.expect.after]
+changed = ["Definition:"]

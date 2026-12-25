@@ -1,0 +1,35 @@
+id = "M16-page-split"
+spec = "page-matching"
+scenario = "One page split into two"
+also = [{ spec = "result-format", scenario = "A page is spread over two pages" }]
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+rest = "shifted"
+shifted = [{ text = "A shovel shows", other_page = 2 }, { text = "gardener who knows", other_page = 2 }]
+unchanged = ["Every garden starts with a question about the soil."]
+spots = [[17, 31, 22, 46]]
+
+[page.expect.after]
+changed = ["Digging comes first."]
+
+# The first line has its partner on page 1, at its old place.
+[[page]]
+before = 1
+after = 2
+status = "shifted"
+
+[page.expect.before]
+rest = "shifted"
+shifted = [{ text = "A shovel shows", by = [0, -11.95] }, { text = "gardener who knows", by = [0, -11.95] }]
+not_changed = ["Every garden starts with a question about the soil."]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [{ text = "A shovel shows", by = [0, -11.95] }, { text = "gardener who knows", by = [0, -11.95] }]

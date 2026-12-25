@@ -1,0 +1,16 @@
+id = "M12-font-heights"
+spec = "levels"
+scenario = "A word changes and the fonts claim other heights"
+source = ["before.tex", "after.tex"]
+build = "python3 -I ../../tools/zero_font_heights.py before.tex before.pdf && python3 -I ../../tools/zero_font_heights.py after.tex after.pdf --as-is"
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["green"]
+
+[page.expect.after]
+changed = ["brown"]

@@ -1,0 +1,14 @@
+id = "P4-removed-and-added"
+spec = "page-matching"
+scenario = "One page removed and another one added"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 3
+status = "removed"
+follows = 2
+
+[[page]]
+after = 5
+status = "added"

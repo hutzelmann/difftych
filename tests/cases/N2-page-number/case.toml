@@ -1,0 +1,11 @@
+id = "N2-page-number"
+spec = "noise-rules"
+scenario = "Page numbers move on"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+notes = [{ code = "renumbered", text = "8:103" }]

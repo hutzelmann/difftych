@@ -1,0 +1,16 @@
+id = "plain-page-grows"
+spec = "result-format"
+scenario = "A page grows with its text"
+source = ["before.tex", "after.tex"]
+
+# The page before ends above the new lines, so there is no place for a spot.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["page-size"]
+
+[page.expect.before]
+
+[page.expect.after]
+changed = ["Two more lines of it.", "And the second one."]

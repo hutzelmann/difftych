@@ -1,0 +1,25 @@
+id = "G2-bookmarks-added"
+spec = "result-format"
+scenario = "Bookmarks are added"
+source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
+files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/outlines.pdf" }
+
+[document]
+outline = [
+  { status = "added", after = "Page 1", page = { after = 1 } },
+  { status = "added", after = "Garden Notes", page = { after = 1 } },
+  { status = "added", after = "Page 2", page = { after = 2 } },
+  { status = "added", after = "What a garden needs", page = { after = 2 } },
+  { status = "added", after = "Page 3", page = { after = 3 } },
+  { status = "added", after = "Step by step", page = { after = 3 } },
+  { status = "added", after = "Page 4", page = { after = 4 } },
+  { status = "added", after = "A little program", page = { after = 4 } },
+  { status = "added", after = "Page 5", page = { after = 5 } },
+  { status = "added", after = "Two pictures", page = { after = 5 } },
+  { status = "added", after = "Page 6", page = { after = 6 } },
+  { status = "added", after = "How watering is decided", page = { after = 6 } },
+  { status = "added", after = "Page 7", page = { after = 7 } },
+  { status = "added", after = "Cards and shadows", page = { after = 7 } },
+  { status = "added", after = "Page 8", page = { after = 8 } },
+  { status = "added", after = "Plan and links", page = { after = 8 } },
+]

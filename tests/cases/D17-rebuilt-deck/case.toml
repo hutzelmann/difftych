@@ -1,0 +1,8 @@
+id = "D17-rebuilt-deck"
+spec = "noise-rules"
+scenario = "Built twice"
+source = ["../../decks/lecture/deck.py"]
+build = "python3 -I ../../tools/write_pdfs.py ../../decks/lecture/deck.py"
+files = { before = "../../decks/lecture/deck.pdf", after = "../../decks/lecture/rebuilt.pdf" }
+
+# Producer and date differ. All 90 pages are unchanged and none is removed.

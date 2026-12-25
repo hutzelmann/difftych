@@ -1,0 +1,23 @@
+id = "N1-nothing-visible"
+spec = "noise-rules"
+scenario = "Built twice"
+source = ["../../decks/lecture/deck.py"]
+build = "python3 -I ../../tools/write_pdfs.py ../../decks/lecture/deck.py"
+files = { before = "../../decks/lecture/deck.pdf", after = "../../decks/lecture/rebuilt.pdf" }
+
+[document]
+notes = []
+links = []
+outline = []
+
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+notes = []
+
+[[page]]
+before = 90
+after = 90
+status = "unchanged"
+notes = []

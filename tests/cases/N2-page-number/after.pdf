@@ -1,0 +1,45 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /PageLabels << /Nums [0 << /P (8:103) >>] >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 1 /Kids [7 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<<  /Length 330 >>
+stream
+1 0 0 1 0 220 cm
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -40 Td (The quick brown fox jumps over the lazy dog.) Tj ET
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -56 Td (A second line of plain text stands here.) Tj ET
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -72 Td (A third line says something else again.) Tj ET
+BT 0 0 0 rg /F1 8 Tf 0 Tr 290 -205 Td (8:103) Tj ET
+
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 220]  /Rotate 0 /Contents 6 0 R  /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject <<  >> >> >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000103 00000 n 
+0000000160 00000 n 
+0000000257 00000 n 
+0000000352 00000 n 
+0000000454 00000 n 
+0000000836 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R  >>
+startxref
+1010
+%%EOF

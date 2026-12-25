@@ -1,0 +1,68 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /PageLabels << /Nums [0 << /P (1) >> 1 << /P (2) >> 2 << /P (3) >>] >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 3 /Kids [7 0 R 9 0 R 11 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<<  /Length 85 >>
+stream
+1 0 0 1 0 220 cm
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -40 Td (We meet at 12:45 sharp) Tj ET
+
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 220]  /Rotate 0 /Contents 6 0 R  /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject <<  >> >> >>
+endobj
+8 0 obj
+<<  /Length 77 >>
+stream
+1 0 0 1 0 220 cm
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -40 Td (Bring a basket) Tj ET
+
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 220]  /Rotate 0 /Contents 8 0 R  /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject <<  >> >> >>
+endobj
+10 0 obj
+<<  /Length 84 >>
+stream
+1 0 0 1 0 220 cm
+BT 0 0 0 rg /F1 10 Tf 0 Tr 20 -40 Td (5 apples for everyone) Tj ET
+
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 220]  /Rotate 0 /Contents 10 0 R  /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject <<  >> >> >>
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000009 00000 n 
+0000000129 00000 n 
+0000000199 00000 n 
+0000000296 00000 n 
+0000000391 00000 n 
+0000000493 00000 n 
+0000000629 00000 n 
+0000000803 00000 n 
+0000000931 00000 n 
+0000001105 00000 n 
+0000001241 00000 n 
+trailer
+<< /Size 12 /Root 1 0 R  >>
+startxref
+1417
+%%EOF

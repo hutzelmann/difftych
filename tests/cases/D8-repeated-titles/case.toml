@@ -1,0 +1,20 @@
+id = "D8-repeated-titles"
+spec = "page-matching"
+scenario = "Several pages share a title"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+after = 2
+status = "added"
+
+[[page]]
+before = 2
+after = 3
+status = "changed"
+
+[page.expect.before]
+changed = ["yellow"]
+
+[page.expect.after]
+changed = ["purple"]

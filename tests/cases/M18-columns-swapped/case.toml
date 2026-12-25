@@ -1,0 +1,26 @@
+id = "M18-columns-swapped"
+spec = "levels"
+scenario = "Columns change places"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+
+[page.expect.before]
+rest = "shifted"
+shifted = [
+  { text = "left column line 1 text", by = [155, 0] },
+  { text = "left column line 5 text", by = [155, 0] },
+  { text = "right side line 1 words", by = [-155, 0] },
+  { text = "right side line 5 words", by = [-155, 0] },
+]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [
+  { text = "left column line 3 text", by = [155, 0] },
+  { text = "right side line 3 words", by = [-155, 0] },
+]

@@ -1,0 +1,16 @@
+id = "D6-without-a-title"
+spec = "page-matching"
+scenario = "An edited page without a title"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["six"]
+
+[page.expect.after]
+changed = ["seven"]

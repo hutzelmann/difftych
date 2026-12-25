@@ -1,0 +1,19 @@
+id = "D25-image-swapped"
+spec = "levels"
+scenario = "An image is replaced"
+source = ["pair.py"]
+build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+# Half of the squares keep some of their colour at the edges; the image is one thing all the same.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [[200, 80, 280, 160]]
+boxes_at_most = 1
+
+[page.expect.after]
+changed = [[200, 80, 280, 160]]
+boxes_at_most = 1
