@@ -1,0 +1,18 @@
+id = "plain-circle-grows"
+spec = "levels"
+scenario = "A circle from a font of signs gets larger"
+source = ["before.tex", "after.tex"]
+
+# The circle is made of four letters of a font whose boxes are much wider than what they draw.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [[49.6, 80.5, 69.9, 100.8]]
+boxes_at_most = 1
+
+[page.expect.after]
+changed = [[45.6, 76.5, 73.9, 104.8]]
+boxes_at_most = 1

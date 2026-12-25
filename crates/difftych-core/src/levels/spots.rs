@@ -2,7 +2,7 @@
 
 use difftych_model::{Rect, Word};
 
-use super::items::Side;
+use super::items::{Side, is_drawn};
 use super::links::Link;
 
 /// Width of a mark in pt, and its height above and below the baseline in em.
@@ -89,6 +89,10 @@ impl View<'_, '_> {
     }
 
     fn spot(&self, run: &Run, target: usize) -> Option<Rect> {
+        // A drawing leaves no spot, also when it is made of the signs of a font.
+        if run.words.iter().all(|i| self.here.word(*i).is_some_and(is_drawn)) {
+            return None;
+        }
         let first = run.words[0];
         let last = run.words[run.words.len() - 1];
         let place = |i: usize| self.here.items[i].place;

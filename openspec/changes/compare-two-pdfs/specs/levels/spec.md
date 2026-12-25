@@ -216,6 +216,11 @@ its inside. The words inside keep their own level.
 - **WHEN** the head of an arrow goes to its other end
 - **THEN** each head is changed on its side, the shaft is unchanged
 
+#### Scenario: A circle from a font of signs gets larger
+- **WHEN** a circle that is made of the signs of a font gets larger
+- **THEN** the circle is one changed region on both sides, with a box around what is drawn, and there is
+  no insertion spot
+
 #### Scenario: An image is replaced
 - **WHEN** an image is replaced by another one at the same place
 - **THEN** the whole image is one changed region on both sides, also where the two agree

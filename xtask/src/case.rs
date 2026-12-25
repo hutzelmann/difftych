@@ -110,7 +110,8 @@ fn write_words(id: &str) -> Result<(), String> {
 }
 
 fn read_words(xml: &str) -> Result<Vec<Word>, String> {
-    let document = Document::parse(xml).map_err(|error| format!("mutool: {error}"))?;
+    let xml = without_control_signs(xml);
+    let document = Document::parse(&xml).map_err(|error| format!("mutool: {error}"))?;
     let named = |name: &'static str| move |node: &Node<'_, '_>| node.has_tag_name(name);
     let mut words = Vec::new();
     for (i, page) in document.descendants().filter(named("page")).enumerate() {
@@ -135,6 +136,27 @@ fn read_words(xml: &str) -> Result<Vec<Word>, String> {
         }
     }
     Ok(words)
+}
+
+/// Some fonts give their signs numbers below 32. mutool writes these as they are, but XML has no way
+/// to name them. They draw circles and the like and are no words, so a space takes their place.
+fn without_control_signs(xml: &str) -> String {
+    let mut parts = xml.split("&#x");
+    let mut clean = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let number = part.split(';').next().and_then(|hex| u32::from_str_radix(hex, 16).ok());
+        match number {
+            Some(number) if number < 32 && ![9, 10, 13].contains(&number) => {
+                clean.push(' ');
+                clean.push_str(part.split_once(';').map_or("", |(_, rest)| rest));
+            }
+            _ => {
+                clean.push_str("&#x");
+                clean.push_str(part);
+            }
+        }
+    }
+    clean
 }
 
 /// Text and box of a glyph. The box follows the baseline and the font size, not the font's own box.
@@ -162,7 +184,7 @@ fn glyph<'a>(char: Node<'a, '_>) -> Option<(&'a str, Rect)> {
 
 #[cfg(test)]
 mod tests {
-    use super::read_words;
+    use super::{read_words, without_control_signs};
     use difftych_harness::geometry::Rect;
 
     #[test]
@@ -177,5 +199,10 @@ mod tests {
         let words = read_words(&xml).unwrap();
         assert_eq!(words.iter().map(|word| &*word.text).collect::<Vec<_>>(), ["on", "<"]);
         assert_eq!(words[0].rect, Rect(10.0, 43.0, 20.0, 50.0));
+    }
+
+    #[test]
+    fn signs_that_xml_does_not_know_are_no_words() {
+        assert_eq!(without_control_signs("a&#x12;b&#x41;&#xa;&#xfffd;"), "a b&#x41;&#xa;&#xfffd;");
     }
 }

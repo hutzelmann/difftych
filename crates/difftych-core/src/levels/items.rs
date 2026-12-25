@@ -198,8 +198,17 @@ fn names(page: &Page, word: &Word) -> (String, u64) {
     (text, look.finish().0 as u64)
 }
 
+/// Whether a word is made of signs without a meaning as text, as fonts for circles and arrows have.
+/// Such signs are a drawing to the reader.
+pub fn is_drawn(word: &Word) -> bool {
+    word.text.chars().all(|sign| sign == char::REPLACEMENT_CHARACTER || sign.is_control())
+}
+
 /// The place of a word on its line, whatever its letters cover: a dash is as high as a letter.
 fn word_area(word: &Word, frame: &Rect) -> Rect {
+    if is_drawn(word) && word.ink.width() > 0.0 && word.ink.height() > 0.0 {
+        return word.ink.intersection(frame).unwrap_or(word.ink);
+    }
     let way = rows::direction(word);
     let up =
         |point: Point| Point::new(point.x + way.y * HEIGHT * word.size, point.y - way.x * HEIGHT * word.size);
