@@ -455,6 +455,21 @@ fn its_title_finds_a_page_whose_text_is_all_new() {
     }
 }
 
+/// The same, but the title stands at the upper edge of half of the pages, as a header does. It is
+/// larger than the text, so it still tells which pages belong together.
+#[test]
+fn a_title_that_repeats_is_no_header() {
+    let page = |name: &str, title: &str| own(name, title, &[]);
+    let [start, end] = ends();
+    let same = [page("one", "Results"), page("two", "Results"), end];
+    let before = [vec![start.clone(), page("old", "Results")], same.to_vec()].concat();
+    let after = [vec![start, page("other", "Harvest"), page("new", "Results")], same.to_vec()].concat();
+    // Without digests all pages are read, and the title stands on three of five and three of six.
+    let comparison = compare(&before, &after, false, &Settings::default());
+    assert_eq!(pairs(&comparison), [(1, 1), (2, 3), (3, 4), (4, 5), (5, 6)]);
+    assert_eq!(alone(&comparison, Status::Added), [2]);
+}
+
 /// An edited page and a blank one change places. Nobody can tell one blank page from another, so
 /// the page with content keeps its place and the blank one went and came.
 #[test]

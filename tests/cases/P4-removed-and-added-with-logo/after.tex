@@ -1,0 +1,22 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=12cm,paperheight=9cm,margin=1cm,top=1.5cm,headheight=30pt,headsep=8pt,footskip=15pt]{geometry}
+\usepackage{tikz}
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+% The logo is made of many small drawings, so that they outnumber the picture on each page.
+\rhead{\begin{tikzpicture}[scale=0.2]
+  \foreach \x in {0,...,3} \foreach \y in {0,...,3} \fill[teal] (\x,\y) rectangle +(0.8,0.8);
+\end{tikzpicture}}
+\cfoot{\footnotesize Draft of Friday}
+\parindent0pt
+\begin{document}
+\begin{tikzpicture}\draw (0,0) rectangle (4,3);\end{tikzpicture}
+\newpage
+\begin{tikzpicture}\fill[red] (0,0) -- (3,0) -- (1.5,2.5) -- cycle;\end{tikzpicture}
+\newpage
+\begin{tikzpicture}\draw[thick,blue] (0,0) -- (4,2) -- (0,2) -- (4,0);\end{tikzpicture}
+\newpage
+\begin{tikzpicture}\fill[orange] (0,0) ellipse (3 and 1);\end{tikzpicture}
+\newpage
+\begin{tikzpicture}\draw[very thick,violet] (0,0) -- (1,3) -- (2,0) -- (3,3) -- (5,0);\end{tikzpicture}
+\end{document}

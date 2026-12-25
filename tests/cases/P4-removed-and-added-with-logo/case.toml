@@ -1,0 +1,69 @@
+id = "P4-removed-and-added-with-logo"
+spec = "page-matching"
+scenario = "One page removed and another one added"
+source = ["before.tex", "after.tex"]
+
+# The first picture goes and another one comes at the end. They share only the logo, so this is no
+# page that moved.
+[[page]]
+before = 1
+status = "removed"
+follows = 0
+
+[[page]]
+after = 5
+status = "added"
+
+# The day in the footer differs, so every page that stays is changed. This case is about which pages
+# meet; other cases look at the marks.
+[[page]]
+before = 2
+after = 1
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
+
+[[page]]
+before = 3
+after = 2
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
+
+[[page]]
+before = 4
+after = 3
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
+
+[[page]]
+before = 5
+after = 4
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
