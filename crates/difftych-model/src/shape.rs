@@ -1,0 +1,230 @@
+//! Lines and curves.
+
+use crate::{Point, Rect};
+
+/// One step of a drawn line.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Segment {
+    Move(Point),
+    Line(Point),
+    /// A curve with one control point, then its end.
+    Quad(Point, Point),
+    /// A curve with two control points, then its end.
+    Cubic(Point, Point, Point),
+    Close,
+}
+
+/// What counts as inside where a line crosses itself or one shape lies in another.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FillRule {
+    NonZero,
+    EvenOdd,
+}
+
+/// Lines and curves, one after another.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Shape(pub Vec<Segment>);
+
+/// Straight pieces that stand for a curve. A quarter circle of 10 pt is then off by 0.01 pt.
+const PIECES: usize = 16;
+/// Two places closer than this are one: positions differ by as much between equal builds.
+const NEAR: f32 = 0.015;
+
+impl Shape {
+    /// The upright rectangle this shape is, if it is one.
+    pub fn as_rect(&self) -> Option<Rect> {
+        let mut corners = Vec::with_capacity(5);
+        for (i, segment) in self.0.iter().enumerate() {
+            match segment {
+                Segment::Move(point) if i == 0 => corners.push(*point),
+                Segment::Line(point) => corners.push(*point),
+                Segment::Close if i + 1 == self.0.len() => {}
+                _ => return None,
+            }
+        }
+        let near = |a: f32, b: f32| (a - b).abs() <= NEAR;
+        if corners.len() == 5 && near(corners[0].x, corners[4].x) && near(corners[0].y, corners[4].y) {
+            corners.pop();
+        }
+        let [a, b, c, d] = corners[..] else { return None };
+        let upright = |a: Point, b: Point, c: Point, d: Point| {
+            near(a.x, b.x) && near(b.y, c.y) && near(c.x, d.x) && near(d.y, a.y)
+        };
+        (upright(a, b, c, d) || upright(b, c, d, a)).then(|| Rect::around([a, c])).flatten()
+    }
+
+    /// Whether the whole of `rect` is inside, so that this shape as a clip leaves it alone.
+    pub fn contains(&self, rule: FillRule, rect: &Rect) -> bool {
+        if let Some(own) = self.as_rect() {
+            return own.contains(rect, NEAR);
+        }
+        // A little smaller, so that touching the edge does not count as crossing it.
+        let by = NEAR.min(rect.width() / 2.0);
+        let down = NEAR.min(rect.height() / 2.0);
+        let inner = Rect::new(rect.left + by, rect.top + down, rect.right - by, rect.bottom - down);
+        let edges = self.edges();
+        if edges.iter().any(|(from, to)| crosses(*from, *to, &inner)) {
+            return false;
+        }
+        let turns = turns(&edges, Point::new(inner.left, inner.top));
+        match rule {
+            FillRule::NonZero => turns != 0,
+            FillRule::EvenOdd => turns % 2 != 0,
+        }
+    }
+
+    /// Straight edges, with every part closed.
+    fn edges(&self) -> Vec<(Point, Point)> {
+        let mut edges = Vec::new();
+        let (mut start, mut at) = (Point::default(), Point::default());
+        for segment in &self.0 {
+            match *segment {
+                Segment::Move(to) => {
+                    edges.push((at, start));
+                    (start, at) = (to, to);
+                }
+                Segment::Line(to) => {
+                    edges.push((at, to));
+                    at = to;
+                }
+                Segment::Quad(control, to) => {
+                    let (from, third) = (at, |a: f32, b: f32| a + (b - a) * 2.0 / 3.0);
+                    let near = |end: Point| Point::new(third(end.x, control.x), third(end.y, control.y));
+                    curve(&mut edges, [from, near(from), near(to), to]);
+                    at = to;
+                }
+                Segment::Cubic(first, second, to) => {
+                    curve(&mut edges, [at, first, second, to]);
+                    at = to;
+                }
+                Segment::Close => {
+                    edges.push((at, start));
+                    at = start;
+                }
+            }
+        }
+        edges.push((at, start));
+        edges.retain(|(from, to)| from != to);
+        edges
+    }
+}
+
+fn curve(edges: &mut Vec<(Point, Point)>, [a, b, c, d]: [Point; 4]) {
+    let mut from = a;
+    for i in 1..=PIECES {
+        let t = i as f32 / PIECES as f32;
+        let s = 1.0 - t;
+        let weights = [s * s * s, 3.0 * s * s * t, 3.0 * s * t * t, t * t * t];
+        let mix = |values: [f32; 4]| values.iter().zip(weights).map(|(value, weight)| value * weight).sum();
+        let to =
+            if i == PIECES { d } else { Point::new(mix([a.x, b.x, c.x, d.x]), mix([a.y, b.y, c.y, d.y])) };
+        edges.push((from, to));
+        from = to;
+    }
+}
+
+/// Whether the straight line touches the box: it is cut to the box side by side (Liang and Barsky).
+fn crosses(from: Point, to: Point, rect: &Rect) -> bool {
+    let (dx, dy) = (to.x - from.x, to.y - from.y);
+    let (mut enter, mut leave) = (0f32, 1f32);
+    for (step, room) in [
+        (-dx, from.x - rect.left),
+        (dx, rect.right - from.x),
+        (-dy, from.y - rect.top),
+        (dy, rect.bottom - from.y),
+    ] {
+        if step == 0.0 {
+            if room < 0.0 {
+                return false;
+            }
+        } else if step < 0.0 {
+            enter = enter.max(room / step);
+        } else {
+            leave = leave.min(room / step);
+        }
+    }
+    enter <= leave
+}
+
+/// How often the edges run around the point.
+fn turns(edges: &[(Point, Point)], point: Point) -> i32 {
+    edges
+        .iter()
+        .map(|(from, to)| {
+            let side = (to.x - from.x) * (point.y - from.y) - (point.x - from.x) * (to.y - from.y);
+            if from.y <= point.y && to.y > point.y && side > 0.0 {
+                1
+            } else if from.y > point.y && to.y <= point.y && side < 0.0 {
+                -1
+            } else {
+                0
+            }
+        })
+        .sum()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{FillRule, Segment, Shape};
+    use crate::{Point, Rect};
+
+    fn polygon(points: &[(f32, f32)]) -> Vec<Segment> {
+        let mut segments: Vec<_> = points.iter().map(|(x, y)| Segment::Line(Point::new(*x, *y))).collect();
+        segments[0] = Segment::Move(Point::new(points[0].0, points[0].1));
+        segments.push(Segment::Close);
+        segments
+    }
+
+    /// A box from 0 to 100 with corners rounded by 20.
+    fn rounded() -> Shape {
+        let at = Point::new;
+        let bend = 9.0;
+        Shape(vec![
+            Segment::Move(at(20.0, 0.0)),
+            Segment::Line(at(80.0, 0.0)),
+            Segment::Cubic(at(100.0 - bend, 0.0), at(100.0, bend), at(100.0, 20.0)),
+            Segment::Line(at(100.0, 80.0)),
+            Segment::Quad(at(100.0, 100.0), at(80.0, 100.0)),
+            Segment::Line(at(20.0, 100.0)),
+            Segment::Cubic(at(bend, 100.0), at(0.0, 100.0 - bend), at(0.0, 80.0)),
+            Segment::Line(at(0.0, 20.0)),
+            Segment::Cubic(at(0.0, bend), at(bend, 0.0), at(20.0, 0.0)),
+        ])
+    }
+
+    #[test]
+    fn a_rectangle_is_known_from_any_corner_and_in_both_directions() {
+        let rect = Some(Rect::new(1.0, 2.0, 5.0, 9.0));
+        for points in [
+            [(1.0, 2.0), (5.0, 2.0), (5.0, 9.0), (1.0, 9.0)],
+            [(5.0, 9.0), (5.0, 2.0), (1.0, 2.0), (1.0, 9.0)],
+        ] {
+            assert_eq!(Shape(polygon(&points)).as_rect(), rect);
+        }
+        assert_eq!(Shape(polygon(&[(1.0, 2.0), (5.0, 3.0), (5.0, 9.0), (1.0, 9.0)])).as_rect(), None);
+        assert_eq!(rounded().as_rect(), None);
+    }
+
+    #[test]
+    fn a_rounded_box_contains_text_in_its_middle_but_not_in_its_corner() {
+        let inside = |rect| rounded().contains(FillRule::NonZero, &rect);
+        assert!(inside(Rect::new(10.0, 40.0, 90.0, 60.0)));
+        assert!(inside(Rect::new(0.0, 40.0, 100.0, 60.0)), "touching the edge is inside");
+        assert!(!inside(Rect::new(1.0, 1.0, 50.0, 50.0)), "the corner is cut off");
+        assert!(!inside(Rect::new(-5.0, 40.0, 90.0, 60.0)), "sticks out");
+        assert!(!inside(Rect::new(200.0, 40.0, 210.0, 60.0)), "lies outside");
+        assert!(!inside(Rect::new(-5.0, -5.0, 105.0, 105.0)), "lies around it");
+        assert!(inside(Rect::new(30.0, 50.0, 60.0, 50.0)), "a line without a height");
+    }
+
+    #[test]
+    fn a_hole_counts_by_the_fill_rule() {
+        let mut segments = polygon(&[(0.0, 0.0), (90.0, 0.0), (90.0, 90.0), (0.0, 90.0)]);
+        segments.extend(polygon(&[(30.0, 30.0), (60.0, 30.0), (60.0, 60.0), (30.0, 60.0)]));
+        let shape = Shape(segments);
+        let hole = Rect::new(40.0, 40.0, 50.0, 50.0);
+        assert!(shape.contains(FillRule::NonZero, &hole));
+        assert!(!shape.contains(FillRule::EvenOdd, &hole));
+        assert!(shape.contains(FillRule::EvenOdd, &Rect::new(5.0, 5.0, 25.0, 80.0)));
+    }
+}
