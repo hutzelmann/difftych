@@ -2,13 +2,15 @@
 //!
 //! Reads the source as Rust: every `pub` item up to its body, with the names under which hayro was
 //! imported. A name that hayro and the crate itself both use is taken as the crate's own where it
-//! comes from another file, and code made by macros is not seen.
+//! comes from another file. Code made by macros cannot be read this way, so a macro with `pub` in it
+//! is refused, and so is `include!`.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
+use syn::buffer::{Cursor, TokenBuffer};
 use syn::visit::{Visit, visit_path};
-use syn::{Fields, Generics, ImplItem, Item, ItemImpl, Path, TraitItem, Type, UseTree, Visibility};
+use syn::{Fields, Generics, ImplItem, Item, ItemImpl, Macro, Path, TraitItem, Type, UseTree, Visibility};
 
 type Names = BTreeSet<String>;
 
@@ -40,6 +42,7 @@ pub fn check(sources: &[(PathBuf, String)]) -> Result<Vec<String>, String> {
         for item in items {
             let shown = scope.shown(item, &own.hidden);
             violations.extend(shown.iter().map(|what| format!("{place}: hayro shows in public: {what}")));
+            violations.extend(unseen(item).iter().map(|what| format!("{place}: {what}")));
         }
     }
     Ok(violations)
@@ -61,6 +64,52 @@ fn flat(items: &[Item]) -> Vec<&Item> {
         }
     }
     all
+}
+
+/// Macros, defined or called, that may make public items. Those in a module are items of their own.
+fn unseen(item: &Item) -> Vec<String> {
+    let mut macros = Macros::default();
+    if !matches!(item, Item::Mod(_)) {
+        macros.visit_item(item);
+    }
+    macros.found
+}
+
+#[derive(Default)]
+struct Macros {
+    found: Vec<String>,
+}
+
+impl<'ast> Visit<'ast> for Macros {
+    fn visit_macro(&mut self, called: &'ast Macro) {
+        let name = called.path.segments.last().map(|part| part.ident.to_string()).unwrap_or_default();
+        if name == "include" {
+            self.found.push("include! hides code from this check".into());
+        } else if has_pub(TokenBuffer::new2(called.tokens.clone()).begin()) {
+            self.found.push(format!("`pub` in {name}!, write public items without macros"));
+        }
+    }
+}
+
+fn has_pub(mut cursor: Cursor<'_>) -> bool {
+    while !cursor.eof() {
+        if let Some((inside, _, _, rest)) = cursor.any_group() {
+            if has_pub(inside) {
+                return true;
+            }
+            cursor = rest;
+        } else if let Some((name, rest)) = cursor.ident() {
+            if name == "pub" {
+                return true;
+            }
+            cursor = rest;
+        } else if let Some((_, rest)) = cursor.token_tree() {
+            cursor = rest;
+        } else {
+            return false;
+        }
+    }
+    false
 }
 
 /// What the crate itself defines.
@@ -381,5 +430,18 @@ mod tests {
         // Another type of the same name, as the page model has one.
         assert_eq!(found(&[open, "use difftych_model::Pdf;\npub fn f(p: Pdf) {}"]), 0);
         assert_eq!(found(&["use HAYRO::page;", "pub mod page;\npub use crate::page::Text;"]), 0);
+    }
+
+    #[test]
+    fn a_public_item_made_by_a_macro_is_found() {
+        let make = "macro_rules! make { ($t:ty) => { pub fn f(p: $t) {} }; }";
+        assert_eq!(found(&[make]), 1);
+        assert_eq!(found(&[&format!("mod a {{ {make} }}")]), 1);
+        assert_eq!(found(&[&format!("fn g() {{ {make} }}")]), 1);
+        assert_eq!(found(&["make! { pub fn f(p: HAYRO::Pdf) {} }"]), 1);
+        assert_eq!(found(&["include!(\"public.inc\");"]), 1);
+        assert_eq!(found(&["macro_rules! make { ($t:ty) => { fn f(p: $t) { \"pub\" } }; }"]), 0);
+        assert_eq!(found(&["fn f() { println!(\"a pub {}\", 'p'); include_bytes!(\"a.pdf\"); }"]), 0);
+        assert_eq!(found(&[&format!("#[cfg(test)] mod tests {{ {make} }}")]), 0);
     }
 }

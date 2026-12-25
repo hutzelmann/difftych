@@ -17,12 +17,15 @@ After adding a dependency or a crate run `cargo update --workspace --offline` fi
 | --- | --- | --- |
 | format | `cargo fmt` | `cargo fmt --all` |
 | lints | clippy, with length and complexity of functions | `cargo clippy --workspace --all-targets` |
-| limits | length of files, lints not switched off | `cargo xtask limits` |
+| limits | length of files, lints for functions in force | `cargo xtask limits` |
 | imports | which crate may use what | `cargo xtask imports` |
 | licences | licences, banned crates, sources | `cargo deny check licenses bans sources` |
 | private words | files, history, commits, branches, tags | `cargo xtask private` |
 | specs | form of the specs | `openspec validate --all --strict` |
 | tests | all tests, cases included | `cargo test --workspace` |
+
+`imports` also sees that no type of hayro shows in public. It cannot read what a macro makes, so in
+`crates/difftych-hayro` it refuses `include!` and macros with `pub` in them: write public items out.
 
 ## Private words
 
