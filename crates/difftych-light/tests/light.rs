@@ -107,6 +107,27 @@ fn the_areas_do_not_depend_on_the_resolution() {
     }
 }
 
+/// The largest page a PDF can have without a unit of its own. It takes well under a second.
+#[test]
+fn a_huge_page_is_lit_like_any_other() {
+    let marks = regions(
+        &[Rect::new(100.0, 100.0, 140.0, 112.0), Rect::new(14_300.0, 14_300.0, 14_340.0, 14_312.0)],
+        &[Rect::new(7000.0, 7000.0, 7100.0, 7020.0)],
+    );
+    let (width, scale) = (720, 0.05);
+    let mut data = vec![200; width * width * 3];
+    let mask = Mask::new(&marks, [14_400.0; 2]).unwrap();
+    shine(&mut Pixels { width, data: &mut data }, &mask, scale);
+    let lit = Lit { width, scale, data };
+    for (x, y, light) in [(120.0, 105.0, 200), (14_320.0, 14_305.0, 200), (7050.0, 7010.0, 155)] {
+        assert_eq!(lit.at(x, y), [light; 3], "at {x}, {y}");
+    }
+    for (x, y) in [(120.0, 14_305.0), (14_320.0, 105.0), (3000.0, 3000.0), (7050.0, 7100.0), (14_395.0, 5.0)]
+    {
+        assert_eq!(lit.at(x, y), [110; 3], "at {x}, {y}");
+    }
+}
+
 #[test]
 fn a_page_that_is_mostly_lit_is_not_dimmed() {
     assert!(Mask::new(&regions(&[Rect::new(30.0, 30.0, 170.0, 80.0)], &[]), PAGE).is_some());

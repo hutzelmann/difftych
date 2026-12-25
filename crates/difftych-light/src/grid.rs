@@ -2,38 +2,43 @@
 
 use difftych_model::Rect;
 
-/// Cells beyond each edge of the page, so that the light does not end there. As wide as the widest
-/// blur reaches.
-pub(crate) const MARGIN: usize = 18;
+use crate::axis::Axis;
 
-/// A value from 0 to 1 for each cell.
+/// A value from 0 to 1 for each cell. Equal rows next to each other are held once, and so are equal
+/// columns, so its size follows from the areas on the page and not from the page.
 pub(crate) struct Grid {
-    pub(crate) width: usize,
-    pub(crate) height: usize,
+    pub(crate) across: Axis,
+    pub(crate) down: Axis,
     pub(crate) cells: Vec<f32>,
 }
 
 impl Grid {
-    /// An empty one for a page of this size in pt.
-    pub(crate) fn new(size: [f32; 2]) -> Self {
-        let [width, height] = size.map(|length| length.max(0.0).ceil() as usize + 2 * MARGIN);
-        Self { width, height, cells: vec![0.0; width * height] }
+    /// An empty one for a page of this size in pt, on which `areas` can be added with at most this
+    /// reach.
+    pub(crate) fn new<'a>(size: [f32; 2], areas: impl Iterator<Item = &'a Rect> + Clone, reach: f32) -> Self {
+        let across = Axis::new(size[0], areas.clone().flat_map(|area| [area.left, area.right]), reach);
+        let down = Axis::new(size[1], areas.flat_map(|area| [area.top, area.bottom]), reach);
+        let cells = vec![0.0; across.len() * down.len()];
+        Self { across, down, cells }
+    }
+
+    /// An empty one for the same page and areas.
+    pub(crate) fn empty(&self) -> Self {
+        Self { across: self.across.clone(), down: self.down.clone(), cells: vec![0.0; self.cells.len()] }
     }
 
     /// Fills all cells whose middle is at most `reach` away from the box; those at the edge partly.
     pub(crate) fn add(&mut self, area: &Rect, reach: f32) {
         let around = area.grown(reach + 1.0);
-        let cell = |place: f32, count: usize| ((place + MARGIN as f32).max(0.0) as usize).min(count);
-        let middle = |cell: usize| cell as f32 - MARGIN as f32 + 0.5;
         let outside = |place: f32, from: f32, to: f32| (from - place).max(place - to).max(0.0);
-        let columns = cell(around.left, self.width)..cell(around.right + 1.0, self.width);
-        for y in cell(around.top, self.height)..cell(around.bottom + 1.0, self.height) {
-            let down = outside(middle(y), area.top, area.bottom);
-            for x in columns.clone() {
-                let across = outside(middle(x), area.left, area.right);
+        let width = self.across.len();
+        for y in self.down.held(around.top)..=self.down.held(around.bottom) {
+            let down = outside(self.down.middle(y), area.top, area.bottom);
+            for x in self.across.held(around.left)..=self.across.held(around.right) {
+                let across = outside(self.across.middle(x), area.left, area.right);
                 let distance = (across * across + down * down).sqrt();
                 let share = (reach - distance + 0.5).clamp(0.0, 1.0);
-                let held = &mut self.cells[y * self.width + x];
+                let held = &mut self.cells[y * width + x];
                 *held = held.max(share);
             }
         }
@@ -41,7 +46,7 @@ impl Grid {
 
     /// Fills what cannot be reached from the edge without crossing a filled cell.
     pub(crate) fn fill_islands(&mut self) {
-        let (width, height) = (self.width, self.height);
+        let (width, height) = (self.across.len(), self.down.len());
         let mut reached = vec![false; self.cells.len()];
         let edge = (0..width)
             .flat_map(|x| [x, (height - 1) * width + x])
@@ -71,10 +76,12 @@ impl Grid {
 
     /// The share of the page itself, without the margin, that is at least half filled.
     pub(crate) fn share(&self) -> f32 {
-        let rows = self.cells.chunks_exact(self.width).skip(MARGIN).take(self.height - 2 * MARGIN);
-        let columns = MARGIN..self.width - MARGIN;
-        let filled = rows.flat_map(|row| &row[columns.clone()]).filter(|cell| **cell >= 0.5).count();
-        filled as f32 / ((self.height - 2 * MARGIN) * columns.len()).max(1) as f32
+        let mut filled = 0;
+        for (y, row) in self.cells.chunks_exact(self.across.len()).enumerate() {
+            let columns = (0..row.len()).filter(|x| row[*x] >= 0.5).map(|x| self.across.on_page(x));
+            filled += self.down.on_page(y) * columns.sum::<usize>();
+        }
+        filled as f32 / (self.across.page() * self.down.page()).max(1) as f32
     }
 
     /// Blurs with a Gaussian of this standard deviation in pt.
@@ -83,7 +90,7 @@ impl Grid {
         let weight = |away: usize| (-0.5 * (away as f32 / deviation).powi(2)).exp();
         let all = weight(0) + 2.0 * (1..=reach).map(weight).sum::<f32>();
         let weights: Vec<f32> = (0..=reach).map(|away| weight(away) / all).collect();
-        let width = self.width;
+        let (width, height) = (self.across.len(), self.down.len());
         for row in self.cells.chunks_exact_mut(width) {
             // Most rows of most pages are empty.
             if row.iter().any(|cell| *cell > 0.0) {
@@ -107,7 +114,7 @@ impl Grid {
             add(row(y), weights[0]);
             for (weight, away) in weights[1..].iter().zip(1..) {
                 add(row(y.saturating_sub(away)), *weight);
-                add(row((y + away).min(self.height - 1)), *weight);
+                add(row((y + away).min(height - 1)), *weight);
             }
         }
     }

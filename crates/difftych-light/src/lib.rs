@@ -3,6 +3,7 @@
 //!
 //! Takes only pixels and regions. It knows neither PDFs nor how the regions were found.
 
+mod axis;
 mod grid;
 mod mask;
 

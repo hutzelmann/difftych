@@ -1,7 +1,8 @@
 //! How much light falls on each place of a page.
 
 use crate::Regions;
-use crate::grid::{Grid, MARGIN};
+use crate::axis::Between;
+use crate::grid::Grid;
 
 /// One level: how far its light reaches around the content, and the standard deviation of the blur
 /// that makes the edge soft, both in pt.
@@ -25,13 +26,6 @@ const MOST: f32 = 0.6;
 /// each size of the picture.
 pub struct Mask(Grid);
 
-/// A place between two rows or two columns of cells: the first one, and how far it is to the next.
-#[derive(Clone, Copy)]
-pub(crate) struct Between {
-    first: usize,
-    rest: f32,
-}
-
 /// The light along one row of pixels.
 pub(crate) struct Line<'a> {
     above: &'a [f32],
@@ -43,7 +37,12 @@ impl Mask {
     /// For a page of `size` in pt. `None` when changes light most of the page: then it is shown
     /// as it is.
     pub fn new(regions: &Regions, size: [f32; 2]) -> Option<Self> {
-        let mut changed = Grid::new(size);
+        let areas = regions.changed.iter().chain(&regions.shifted);
+        Self::on(Grid::new(size, areas, CHANGED.reach), regions)
+    }
+
+    /// On an empty grid that was made for these regions.
+    fn on(mut changed: Grid, regions: &Regions) -> Option<Self> {
         if !regions.changed.is_empty() {
             for area in &regions.changed {
                 changed.add(area, CHANGED.reach);
@@ -54,7 +53,7 @@ impl Mask {
             }
             changed.blur(CHANGED.blur);
         }
-        let mut shifted = Grid::new(size);
+        let mut shifted = changed.empty();
         if !regions.shifted.is_empty() {
             for area in &regions.shifted {
                 shifted.add(area, SHIFTED.reach);
@@ -69,27 +68,87 @@ impl Mask {
     }
 
     pub(crate) fn columns(&self, count: usize, scale: f32) -> Vec<Between> {
-        (0..count).map(|x| between(x, scale, self.0.width)).collect()
+        (0..count).map(|x| self.0.across.between(x, scale)).collect()
     }
 
     pub(crate) fn line(&self, y: usize, scale: f32) -> Line<'_> {
-        let Between { first, rest } = between(y, scale, self.0.height);
-        let row = |y: usize| &self.0.cells[y * self.0.width..(y + 1) * self.0.width];
-        Line { above: row(first), below: row(first + 1), rest }
+        let Between { first, second, rest } = self.0.down.between(y, scale);
+        let width = self.0.across.len();
+        let row = |y: usize| &self.0.cells[y * width..(y + 1) * width];
+        Line { above: row(first), below: row(second), rest }
     }
 }
 
 impl Line<'_> {
-    pub(crate) fn at(&self, Between { first, rest }: Between) -> f32 {
-        let along = |row: &[f32]| row[first] + (row[first + 1] - row[first]) * rest;
+    pub(crate) fn at(&self, Between { first, second, rest }: Between) -> f32 {
+        let along = |row: &[f32]| row[first] + (row[second] - row[first]) * rest;
         let (above, below) = (along(self.above), along(self.below));
         above + (below - above) * self.rest
     }
 }
 
-/// Where the middle of a pixel lies between the middles of the cells.
-fn between(pixel: usize, scale: f32, cells: usize) -> Between {
-    let place = (pixel as f32 + 0.5) / scale + MARGIN as f32 - 0.5;
-    let first = (place as usize).min(cells - 2);
-    Between { first, rest: (place - first as f32).clamp(0.0, 1.0) }
+#[cfg(test)]
+mod tests {
+    use difftych_model::Rect;
+
+    use super::*;
+
+    /// The light when no two rows and no two columns are held as one.
+    fn in_full(regions: &Regions, size: [f32; 2]) -> Option<Mask> {
+        let corner = Rect::new(0.0, 0.0, 1.0, 1.0);
+        let grid = Grid::new(size, [&corner].into_iter(), size[0] + size[1]);
+        assert!(grid.cells.len() as f32 > size[0] * size[1]);
+        Mask::on(grid, regions)
+    }
+
+    #[test]
+    fn rows_and_columns_held_once_change_nothing() {
+        let size = [400.5, 500.0];
+        let word = Rect::new(200.3, 240.7, 230.0, 250.2);
+        // A frame whose middle is an island, from its upper left to its lower right corner.
+        let frame = |[left, top]: [f32; 2], [right, bottom]: [f32; 2]| {
+            vec![
+                Rect::new(left, top, right, top + 1.0),
+                Rect::new(left, bottom - 1.0, right, bottom),
+                Rect::new(left, top, left + 1.0, bottom),
+                Rect::new(right - 1.0, top, right, bottom),
+            ]
+        };
+        let corners = vec![Rect::new(0.0, 0.0, 9.0, 9.0), Rect::new(390.0, 490.0, 400.0, 499.0)];
+        let cases = [
+            (corners, vec![word]),
+            (frame([50.2, 40.0], [280.0, 290.9]), vec![Rect::new(20.0, 400.0, 380.0, 480.0)]),
+            // Lit up to just below and just above 60 % of the page.
+            (vec![Rect::new(0.0, 0.0, 401.0, 275.0)], vec![word]),
+            (vec![Rect::new(0.0, 0.0, 401.0, 278.0)], vec![word]),
+            (vec![Rect::EVERYWHERE], vec![]),
+            (vec![], frame([-50.0, 30.0], [250.0, 2000.0])),
+        ];
+        let mut dimmed = Vec::new();
+        for (changed, shifted) in cases {
+            let regions = Regions { changed, shifted };
+            let (mask, full) = (Mask::new(&regions, size), in_full(&regions, size));
+            dimmed.push(mask.is_some());
+            assert_eq!(mask.is_some(), full.is_some(), "{regions:?}");
+            let (Some(mask), Some(full)) = (mask, full) else { continue };
+            assert!(mask.0.cells.len() < full.0.cells.len());
+            // Each pixel lies between cells, and each cell of the page counts for some pixel.
+            let columns = [mask.columns(360, 0.9), full.columns(360, 0.9)];
+            for y in 0..450 {
+                let (line, other) = (mask.line(y, 0.9), full.line(y, 0.9));
+                for (x, (column, its)) in columns[0].iter().zip(&columns[1]).enumerate() {
+                    assert_eq!(line.at(*column), other.at(*its), "pixel {x}, {y} of {regions:?}");
+                }
+            }
+        }
+        assert_eq!(dimmed, [true, true, true, false, false, true]);
+    }
+
+    #[test]
+    fn a_huge_page_with_two_small_changes_takes_little_memory() {
+        let changed =
+            vec![Rect::new(100.0, 100.0, 140.0, 112.0), Rect::new(14_300.0, 14_300.0, 14_340.0, 14_312.0)];
+        let mask = Mask::new(&Regions { changed, shifted: vec![] }, [14_400.0; 2]).unwrap();
+        assert!(mask.0.cells.len() < 100_000, "{} cells", mask.0.cells.len());
+    }
 }
