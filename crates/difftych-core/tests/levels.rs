@@ -363,6 +363,50 @@ fn a_line_that_takes_the_place_of_a_removed_one_comes_from_the_next_page() {
     assert!(two.regions.after.iter().all(|region| region.level == Level::Shifted), "{two:?}");
 }
 
+/// Two pages with the same heading place as before, the second one as when it is centred: `up` tells how
+/// far its heading stands above the usual place.
+fn centred(first: &[&str], heading: &str, second: &[&str], up: f32) -> Vec<Vec<Thing>> {
+    let one = [lines(&["Watering"], 40.0, 60.0), lines(first, 40.0, 100.0)].concat();
+    let two = [lines(&[heading], 40.0, 100.0 - up), lines(second, 40.0, 140.0 - up)].concat();
+    vec![one, two]
+}
+
+const HALF: f32 = LINE / 2.0;
+
+#[test]
+fn a_line_with_another_number_goes_below_a_heading_that_moved() {
+    let before = centred(
+        &["1 apple ten kilos", "2 birch ten kilos", "3 cedar ten kilos"],
+        "Watering later",
+        &["4 daisy ten kilos", "5 elder ten kilos"],
+        0.0,
+    );
+    let first = ["1 apple ten kilos", "2 zinnia ten kilos", "3 birch ten kilos"];
+    let second = ["4 cedar ten kilos", "5 daisy ten kilos", "6 elder ten kilos"];
+    let found = compare(&before, &centred(&first, "Watering later", &second, HALF));
+    let [one, two] = &found.pages[..] else { panic!("{found:?}") };
+    let new = levels_of(&one.regions.after, &first, 40.0, 100.0);
+    assert_eq!(new[1].last(), Some(&Level::Changed), "the new line: {:?}", one.regions.after);
+    let came = levels_of(&two.regions.after, &second, 40.0, 140.0 - HALF);
+    assert_eq!(came[0].last(), Some(&Level::Shifted), "{:?}", two.regions.after);
+    let place = Rect::new(60.0, 140.0 - HALF - 3.0, 61.0, 140.0 - HALF - 2.0);
+    let over: Vec<_> = two.regions.after.iter().filter(|region| region.area.contains(&place, 0.0)).collect();
+    assert!(over.iter().any(|region| region.other_page == Some(1)), "{over:?}");
+}
+
+#[test]
+fn a_new_line_further_down_is_not_the_one_removed_from_the_page_before() {
+    let rows = ["cut the red roses", "feed the red roses", "tie the red roses", "paint roses blue"];
+    let later = ["plant new hedge", "mow tall grass", "rake dry leaves", "sweep long paths"];
+    let before = centred(&rows, "Work later", &later, 0.0);
+    let second = [later[0], later[1], "paint tulips blue", later[2], later[3]];
+    let found = compare(&before, &centred(&rows[..3], "Work later", &second, HALF));
+    let [one, two] = &found.pages[..] else { panic!("{found:?}") };
+    let gone = levels_of(&one.regions.before, &rows, 40.0, 100.0);
+    let new = levels_of(&two.regions.after, &second, 40.0, 140.0 - HALF);
+    assert_eq!([&gone[3], &new[2]], [&[Level::Changed]; 2], "{found:?}");
+}
+
 #[test]
 fn pages_named_as_a_pair_are_compared_without_the_next_page() {
     let [before, after] = removed_at_the_end();

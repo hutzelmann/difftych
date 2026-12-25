@@ -1,0 +1,54 @@
+id = "plain-centred-row-flows-back"
+spec = "levels"
+scenario = "A line flows to a page whose heading moves"
+source = ["before.tex", "after.tex"]
+
+# Both pages are centred from top to bottom. A row is gone from page 1, so the first row of page 2 goes
+# there. On page 2 the heading and the head of the table go down by half a row, the other rows up.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "moved-to-page", text = "page 2" }]
+
+[page.expect.before]
+unchanged = ["Yield", "Plant Weight Unit State", "apple 10 kg ok"]
+changed = ["birch 10 kg ok"]
+shifted = [
+  { text = "cedar 10 kg ok", by = [0, -23.91] },
+  { text = "daisy 10 kg ok", by = [0, -23.91] },
+]
+
+[page.expect.after]
+unchanged = ["Yield", "Plant Weight Unit State", "apple 10 kg ok"]
+shifted = [
+  { text = "cedar 10 kg ok", by = [0, -23.91] },
+  { text = "daisy 10 kg ok", by = [0, -23.91] },
+  { text = "elder 10 kg ok", other_page = 2 },
+]
+spots = [[22, 104, 30, 120], [79, 104, 87, 120], [121, 104, 129, 120], [163, 104, 171, 120]]
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+notes = [{ code = "moved-to-page", text = "page 1" }]
+
+[page.expect.before]
+shifted = [
+  { text = "Yield, more", by = [0, 11.96] },
+  { text = "Plant Weight Unit State", by = [0, 11.96] },
+  { text = "elder 10 kg ok", other_page = 1 },
+  { text = "fern 10 kg ok", by = [0, -11.96] },
+  { text = "garlic 10 kg ok", by = [0, -11.96] },
+  { text = "hazel 10 kg ok", by = [0, -11.96] },
+]
+
+[page.expect.after]
+shifted = [
+  { text = "Yield, more", by = [0, 11.96] },
+  { text = "Plant Weight Unit State", by = [0, 11.96] },
+  { text = "fern 10 kg ok", by = [0, -11.96] },
+  { text = "garlic 10 kg ok", by = [0, -11.96] },
+  { text = "hazel 10 kg ok", by = [0, -11.96] },
+]

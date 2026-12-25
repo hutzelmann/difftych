@@ -197,3 +197,4 @@ show are made as the [README](README.md#images) says.
 | `D22-cut-file` | LaTeX, then `qpdf` and a cut in `decks/lecture/build.sh` | the file has to be broken |
 | most of `G1` to `G15`, `D1-slide-inserted`, `M16-page-split`, `plain-line-in-list`, `plain-word-and-lines` | Marp, `decks/garden/build.sh` | they are about PDFs that Marp writes, or use the same deck |
 | `plain-table-in-marp` | Marp, one call for each side | Marp draws the borders of each cell by themselves |
+| `plain-row-flows-in-marp` | Marp, one call for each side | Marp centres each slide from top to bottom |

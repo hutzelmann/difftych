@@ -144,6 +144,13 @@ be changed, and so SHALL two single words that change places there: the line say
 - **THEN** only the new row is changed, and each row that went over is only shifted and names the
   other page
 
+#### Scenario: A line flows to a page whose heading moves
+- **WHEN** a line is added or removed on a page, so that a line of the same wording goes over to or
+  comes from the place below the heading of the next page, and that heading moves since the page is
+  centred from top to bottom
+- **THEN** only the added or removed line is changed, and the line that went over is only shifted and
+  names the other page
+
 #### Scenario: An item is removed from a numbered list
 - **WHEN** an item is removed from a numbered list that goes over two pages
 - **THEN** its words are changed before, and the words of the items below are only shifted although

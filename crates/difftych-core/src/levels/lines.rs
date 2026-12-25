@@ -20,6 +20,9 @@ const PUSHED: f32 = 2.0;
 /// So much of two lines must be the same, by what their words count.
 const ALIKE: f32 = 0.5;
 const EQUAL: f32 = 0.999;
+/// The same for rows below a heading that moved, where a new row may stand as well: another number in
+/// front of a row leaves more than this, another name in rows of one wording mostly less.
+const SURE: f32 = 0.75;
 /// What two lines are worth that have just enough in common.
 const JUST: f32 = 0.01;
 /// A number counts less than another word, since inserting a line changes all numbers below it.
@@ -318,11 +321,18 @@ fn over_the_end(
         return;
     }
     let way = |by: Option<f32>| by.is_some_and(|by| if is_down { by > PUSHED } else { by < -PUSHED });
-    let down = |links: &Links<'_, '_>, word: usize| links.before[word].map(|link| link.by[1]);
-    let down_after = |links: &Links<'_, '_>, word: usize| links.after[word].map(|link| link.by[1]);
-    let (gone, above) = edge(old, is_down, |word| down(links, word));
-    let (come, below) = edge(new, !is_down, |word| down_after(links, word));
-    if !way(above) && !way(below) {
+    let down = |word: usize| links.before[word].map(|link| link.by[1]);
+    let down_after = |word: usize| links.after[word].map(|link| link.by[1]);
+    let (mut gone, above) = edge(old, is_down, down);
+    let (mut come, below) = edge(new, !is_down, down_after);
+    let (mut needed, mut is_way) = (needed, way(above) || way(below));
+    // Only rows that go over open or close the gap below a heading that moved itself.
+    let start = if is_down { below_head(new, down_after) } else { below_head(old, down) };
+    if let Some((free, _)) = start.filter(|(_, by)| way(Some(*by))) {
+        *(if is_down { &mut come } else { &mut gone }) = free;
+        (needed, is_way) = (needed.max(SURE), true);
+    }
+    if !is_way {
         return;
     }
     let weights = Weights::new(links, &old.iter().collect::<Vec<_>>(), &new.iter().collect::<Vec<_>>());
@@ -343,4 +353,16 @@ fn edge(rows: &[Words], is_lower: bool, down: impl Fn(usize) -> Option<f32>) -> 
     let beside = order.get(still + free.len()).and_then(|row| moved(*row));
     free.sort_unstable();
     (free.into_iter().map(|row| &rows[row]).collect(), beside)
+}
+
+/// The free rows below the first rows of a page, if those moved, and how far the row below them moved
+/// down as seen from the row above them. On a page that is centred from top to bottom the heading goes
+/// up when a row is added below it.
+fn below_head(rows: &[Words], down: impl Fn(usize) -> Option<f32>) -> Option<(Vec<&Words>, f32)> {
+    let moved = |row: &Words| row.iter().find_map(|word| down(*word));
+    let head = rows.iter().take_while(|row| moved(row).is_some()).count();
+    let above = moved(rows[..head].last()?)?;
+    let free: Vec<&Words> = rows[head..].iter().take_while(|row| moved(row).is_none()).collect();
+    let below = moved(rows.get(head + free.len())?)?;
+    (above.abs() > PUSHED).then_some((free, below - above))
 }

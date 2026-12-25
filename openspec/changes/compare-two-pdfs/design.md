@@ -36,6 +36,9 @@ start difftych, read its answer and show it in their own way.
   first, then those that went over the end of a page while the text beside them moved, then lines
   that keep their order and share at least half of what tells them apart. A word counts less the
   more lines hold it, and a number less than a word, since an added line changes all numbers below.
+  On a page centred from top to bottom the heading moves too. There a line went over if the gap
+  below the heading opened or closed, and more of the two lines must be the same, since a new line
+  may stand there as well.
 - **Partners by what stands around.** Many words and bullets occur several times. So each possible
   pair is weighed by the things around it that went the same way and by the words before and behind.
   Pairs with much support come first, then runs of words and drawings that went to another page, then

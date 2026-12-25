@@ -1,0 +1,50 @@
+id = "plain-centred-item-flows"
+spec = "levels"
+scenario = "A line flows to a page whose heading moves"
+source = ["before.tex", "after.tex"]
+
+# Both pages are centred from top to bottom. The new item pushes the last one of page 1 to page 2, where
+# the heading goes up by half a line and the other items go down by the same.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "moved-to-page", text = "page 2" }]
+
+[page.expect.before]
+unchanged = ["Plants", "• The apple grows well in the north bed", "• The birch grows well in the north bed"]
+rest = "shifted"
+shifted = [
+  { text = "• The cedar grows well in the north bed", by = [0, 27.90] },
+  { text = "• The daisy grows well in the north bed", other_page = 2 },
+]
+spots = [[32, 118, 48, 134]]
+
+[page.expect.after]
+unchanged = ["Plants", "• The apple grows well in the north bed", "• The birch grows well in the north bed"]
+rest = "shifted"
+changed = ["• The zinnia grows well in the north bed"]
+shifted = [{ text = "• The cedar grows well in the north bed", by = [0, 27.90] }]
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+notes = [{ code = "moved-to-page", text = "page 1" }]
+
+[page.expect.before]
+rest = "shifted"
+shifted = [
+  { text = "Plants, more", by = [0, -13.95] },
+  { text = "• The elder grows well in the north bed", by = [0, 13.95] },
+  { text = "• The garlic grows well in the north bed", by = [0, 13.95] },
+]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [
+  { text = "Plants, more", by = [0, -13.95] },
+  { text = "• The daisy grows well in the north bed", other_page = 1 },
+  { text = "• The elder grows well in the north bed", by = [0, 13.95] },
+  { text = "• The garlic grows well in the north bed", by = [0, 13.95] },
+]
