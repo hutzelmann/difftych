@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use difftych_model::{Content, Digest, Drawing, Hasher, Mode, Page, Paint, Rect, Word};
 
-use super::places::{Beside, Places};
+use super::places::{Beside, PER_DRAWING, Places};
 use super::running::Running;
 use super::same::{Builder, Stands};
 use crate::look::{self, Seen};
@@ -18,7 +18,7 @@ pub struct Contents {
     /// The same with the look of each word: its letters and their colours.
     pub looks: Vec<(u32, u32)>,
     pub drawings: Vec<(u32, u32)>,
-    /// The drawings by where they stand, each once on the page and once beside a word.
+    /// The drawings by where they stand: on the page, and beside each of the words around.
     pub places: Vec<(u32, u32)>,
     /// All words and drawings with their places, to find pages that are equal.
     pub stands: Stands,
@@ -225,8 +225,8 @@ fn kept(alike: f64, common: f64) -> f64 {
 /// measure. Drawings that stand on most pages, at one place or another, say little.
 fn kept_in_place(common: f64, before: f64, after: f64) -> f64 {
     let all = before.min(after);
-    // Each drawing has two places.
-    let elsewhere = if all > 0.0 { (1.0 - common / all) * (all / 2.0).min(1.0) } else { 0.0 };
+    let drawings = all / f64::from(PER_DRAWING);
+    let elsewhere = if all > 0.0 { (1.0 - common / all) * drawings.min(1.0) } else { 0.0 };
     1.0 - (1.0 - ELSEWHERE) * (elsewhere * 1e6).round() / 1e6
 }
 

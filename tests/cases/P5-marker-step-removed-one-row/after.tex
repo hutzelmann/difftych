@@ -1,0 +1,32 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=12cm,paperheight=9cm,margin=1cm,footskip=15pt]{geometry}
+\usepackage{tikz}
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\cfoot{\footnotesize Draft of Friday --- page \thepage}
+\parindent0pt
+% Five lines of a program, a red bar before one of them.
+\newcommand{\marked}[2]{\makebox[5mm][l]{\ifnum#1=#2 \tikz\fill[red] (0,0) rectangle (0.3,0.2);\fi}}
+\newcommand{\program}[1]{{\Large\bfseries Loop}\par\medskip
+The basket holds three items today.\par
+\ttfamily
+\marked{#1}{1}total = 0\par
+\marked{#1}{2}for item in basket:\par
+\marked{#1}{3}\quad price = lookup(item)\par
+\marked{#1}{4}\quad total += price\par
+\marked{#1}{5}print(total)\par}
+\begin{document}
+{\Large\bfseries Intro}\par\medskip
+The harbour master counts every vessel twice before noon.
+\newpage
+{\program{1}}
+\newpage
+{\program{3}}
+\newpage
+{\program{4}}
+\newpage
+{\program{5}}
+\newpage
+{\Large\bfseries End}\par\medskip
+A glacier carves its valley slower than any clock can tell.
+\end{document}

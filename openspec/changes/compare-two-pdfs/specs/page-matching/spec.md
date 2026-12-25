@@ -97,6 +97,11 @@ meet one that merely has the same words.
   text pushes the figure down on all others
 - **THEN** that step is removed and each other step meets the one with the marker at the same label
 
+#### Scenario: A marker goes through the lines of a program and text is added above
+- **WHEN** a marker goes from line to line of a program in steps, one step is taken out, and new text
+  pushes the program down by exactly one line on all others
+- **THEN** that step is removed and each other step meets the one with the marker at the same line
+
 #### Scenario: An item is inserted in a list shown in steps
 - **WHEN** a list is built up in steps, a new item goes in the middle and every page has a number
 - **THEN** the first step that shows the item is added, and each other step meets its own earlier

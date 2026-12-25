@@ -1,0 +1,94 @@
+id = "P5-marker-step-removed-one-row"
+spec = "page-matching"
+scenario = "A marker goes through the lines of a program and text is added above"
+source = ["before.tex", "after.tex"]
+
+# The day in the footer differs, so every page that stays is changed. This case is about which pages
+# meet; other cases look at the marks.
+# On pages 2 to 6 a red bar goes from line to line of a program. The step with the bar at the second
+# line is taken out. A new sentence on each other step pushes the program down by exactly one line,
+# so each bar stands on the page where the bar of the next step stood before. "basket" then stands
+# twice on the page, and the sentence is as near to the first bar as the program is.
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday", "The basket holds three items today."]
+
+[[page]]
+before = 3
+status = "removed"
+follows = 2
+
+[[page]]
+before = 4
+after = 3
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday", "The basket holds three items today."]
+
+[[page]]
+before = 5
+after = 4
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday", "The basket holds three items today."]
+
+[[page]]
+before = 6
+after = 5
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday", "The basket holds three items today."]
+
+[[page]]
+before = 7
+after = 6
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
