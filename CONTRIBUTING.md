@@ -10,6 +10,8 @@ The rules for the code are in [AGENTS.md](AGENTS.md). They hold for people and c
   `pdflatex` and `mutool` to build new cases, Poppler to look for private words inside PDFs
 
 Then `cargo xtask check` must pass. What is optional and missing is named and left out.
+After adding a dependency or a crate run `cargo update --workspace --offline` first, so that
+`Cargo.lock` fits; otherwise the check stops before it starts.
 
 | Check | Looks at | Alone |
 | --- | --- | --- |
