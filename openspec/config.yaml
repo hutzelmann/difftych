@@ -1,0 +1,30 @@
+schema: spec-driven
+
+context: |
+  difftych compares two PDFs and shows what changed at three levels: unchanged, only shifted,
+  changed. It is a Rust workspace: a page model without a PDF library, one crate that reads PDFs,
+  the comparison as pure functions, and a command line that answers in JSON.
+  Precision comes first, speed second. The content of the PDF comes before pixels; pixels are used
+  only where the content does not say enough, as in scans.
+  Any generator counts. The PDF alone is always enough; files of a generator may only add names
+  and causes, never findings.
+  "Shifted" means another place on the page, "moved" another place in the document. The two words
+  are never mixed.
+  Lengths are in pt from the top left of the visible page. Pages are named by their running number
+  from 1, never by a label.
+  "Tested" means: `cargo xtask check` passes.
+  Private places and words are written in openspec/local.md, an untracked file of each checkout.
+  Never copy anything from those places into this repository.
+  Commits: one topic each, Conventional Commits.
+  Write artifacts in English, short sentences, no filler.
+
+rules:
+  proposal:
+    - State what is out of scope.
+  specs:
+    - Describe what a caller can observe; keep the names of libraries, crates and files in design.md.
+    - Every scenario is proven by a case in tests/cases, or names its test in a line
+      "- **TEST** `path/file.rs::function`", or waits with a reason in tests/waiting.toml.
+    - A scenario name is unique within its capability; cases refer to it by name.
+  tasks:
+    - Each step ends with `cargo xtask check` passing.
