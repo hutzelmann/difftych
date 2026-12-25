@@ -1,6 +1,7 @@
 id = "M1-page-added"
 spec = "page-matching"
 scenario = "One page inserted"
+also = [{ spec = "result-format", scenario = "An added page has no regions" }]
 source = ["before.tex", "after.tex"]
 
 [[page]]

@@ -51,6 +51,13 @@ pub enum Status {
     Removed,
 }
 
+impl Status {
+    /// The page has no partner in the other PDF.
+    pub fn is_one_sided(self) -> bool {
+        matches!(self, Self::Added | Self::Removed)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Level {

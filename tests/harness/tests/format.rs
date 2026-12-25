@@ -185,3 +185,45 @@ fn an_added_link_or_bookmark_has_a_page_on_one_side() {
     refused(answer(&case, 9, &result(7, 3)), "no link fits");
     refused(answer(&case, 9, &result(8, 4)), "no bookmark fits");
 }
+
+/// Page 2 is new, or page 2 is gone.
+const ADDED: &str = "[[page]]\nafter = 2\nstatus = \"added\"\n";
+const REMOVED: &str = "[[page]]\nbefore = 2\nstatus = \"removed\"\n";
+
+/// Checks a result in which page 2 has no partner; `regions` are the regions of that page.
+fn without_partner(loaded: &Loaded, side: &str, status: &str, regions: &str) -> Result<(), String> {
+    let (before, after) = if side == "before" { (2, 1) } else { (1, 2) };
+    let json = format!(
+        r#"{{"format": "difftych-result", "version": 1,
+            "before": {{"pages": {before}}}, "after": {{"pages": {after}}},
+            "unchanged": [{{"before": 1, "after": 1, "count": 1}}],
+            "pages": [{{"{side}": 2, "status": "{status}", "regions": {{"{side}": [{regions}]}}}}]}}"#
+    );
+    check(loaded, &Ok(json.into_bytes()))
+}
+
+#[test]
+fn an_added_or_removed_page_has_no_regions() {
+    let cases = [("after", "added", ADDED), ("before", "removed", REMOVED)];
+    for (side, status, expectation) in cases {
+        let named = load(&format!("{status}-page"), expectation).expect("the case loads");
+        // The rule also holds for pages the case does not look at.
+        let unnamed = load(&format!("{status}-page-any"), "other_pages = \"any\"\n").expect("the case loads");
+        for case in [&named, &unnamed] {
+            assert_eq!(without_partner(case, side, status, ""), Ok(()));
+            for level in ["changed", "shifted"] {
+                let region = format!(r#"{{"box": [20, 20, 60, 30], "level": "{level}"}}"#);
+                refused(without_partner(case, side, status, &region), "has no regions, this one has 1");
+            }
+        }
+    }
+}
+
+#[test]
+fn no_levels_can_be_expected_on_an_added_or_removed_page() {
+    for (side, status, expectation) in [("after", "added", ADDED), ("before", "removed", REMOVED)] {
+        let text = format!("{expectation}[page.expect.{side}]\nrest = \"changed\"\n");
+        let error = load(&format!("{status}-page-levels"), &text).expect_err("the case must not load");
+        assert!(error.contains("has no regions, so no levels"), "{error}");
+    }
+}

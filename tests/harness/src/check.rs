@@ -34,6 +34,7 @@ fn check_outcome(loaded: &Loaded, outcome: &Outcome) -> Vec<String> {
     let case = &loaded.case;
     let pairs = outcome.pairs();
     let mut failures = check_complete(outcome, &pairs);
+    failures.extend(check_one_sided(&pairs));
     for page in &case.pages {
         let found = pairs.iter().find(|pair| (pair.before, pair.after) == (page.before, page.after));
         let found = found.map(|pair| check_page(loaded, page, pair));
@@ -84,6 +85,16 @@ fn check_complete(outcome: &Outcome, pairs: &[Pair]) -> Vec<String> {
         missing("before", outcome.before.pages, pairs.iter().filter_map(|pair| pair.before).collect());
     let after = missing("after", outcome.after.pages, pairs.iter().filter_map(|pair| pair.after).collect());
     before.into_iter().chain(after).collect()
+}
+
+/// An added or removed page is new or gone as a whole, so it has no regions, whatever the case says.
+fn check_one_sided(pairs: &[Pair]) -> Vec<String> {
+    let marked = pairs.iter().filter(|pair| pair.status.is_one_sided() && marks(pair) > 0);
+    let text = |pair: &Pair| {
+        let name = pair_name(pair.before, pair.after);
+        format!("{name}: a page that is {:?} has no regions, this one has {}", pair.status, marks(pair))
+    };
+    marked.map(text).collect()
 }
 
 /// The pages no `[[page]]` names must meet each other in order and be unchanged.

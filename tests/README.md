@@ -92,7 +92,7 @@ left of the visible page. Pages count from 1.
 | `moved` | whether the page stands at another place in the document: `false` (default), `true`, `"any"` (not checked), or `{ one_of = "a name" }`: exactly one of the pairs with this name is moved, see below |
 | `follows` | for a removed page: the later page it would follow, 0 for the start |
 | `notes` | exactly these notes, in any order: a code, or `{ code = "…", text = "a part of it", by = [x, y] }`. Not checked when left out |
-| `expect.before`, `expect.after` | the levels on each side. Both are required for `shifted` and `changed`; an empty table means that nothing is marked. An `unchanged` page must have no mark. Not checked for added and removed pages unless given |
+| `expect.before`, `expect.after` | the levels on each side. Both are required for `shifted` and `changed`; an empty table means that nothing is marked. An `unchanged` page must have no mark. An added or removed page never has one, so nothing can be expected there |
 
 ### Levels on one side
 

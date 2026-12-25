@@ -26,7 +26,12 @@ follow, 0 for the start. All other pairs SHALL stand in `unchanged` as runs of `
 ### Requirement: Regions
 Each side of a pair SHALL list its regions as `{"box": [left, top, right, bottom], "level": …}` in
 pt from the top left of the visible page. Only the levels `changed` and `shifted` SHALL be listed.
-Boxes SHALL enclose the content without a margin.
+Boxes SHALL enclose the content without a margin. An added or removed page SHALL have no regions: its
+status says that all of it is new or gone.
+
+#### Scenario: An added page has no regions
+- **WHEN** a page is added that shares some words with the page before it
+- **THEN** it is listed as added, without a region
 
 #### Scenario: Cropped and rotated pages
 - **WHEN** a page has a crop box and a rotation

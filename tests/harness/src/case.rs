@@ -303,6 +303,9 @@ impl Page {
         {
             return Err("levels are expected on a page that does not exist".into());
         }
+        if self.status.is_one_sided() && (self.expect.before.is_some() || self.expect.after.is_some()) {
+            return Err("an added or removed page has no regions, so no levels are expected on it".into());
+        }
         let must_say = matches!(self.status, Status::Shifted | Status::Changed);
         if must_say && (self.expect.before.is_none() || self.expect.after.is_none()) {
             return Err("say what is expected on both sides, an empty table for nothing marked".into());
