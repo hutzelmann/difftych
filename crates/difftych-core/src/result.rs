@@ -14,7 +14,7 @@ pub struct Comparison {
     /// Pairs with nothing to say about them.
     pub unchanged: Vec<Run>,
     /// All other pairs, in the order of the later document. A removed page stands behind the page
-    /// it would follow.
+    /// it would follow. Of several pairs with the same page the one that shares the most comes first.
     pub pages: Vec<PagePair>,
     pub links: Vec<Entry>,
     pub outline: Vec<Entry>,

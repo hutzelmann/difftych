@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use difftych_model::{Digest, Document, Page};
 
 use crate::levels::{self, Findings};
+use crate::listing;
 use crate::look;
 use crate::pages::{self, Known, Matched};
 use crate::result::{Comparison, Note, PagePair, Run, Sides, Status};
@@ -78,7 +79,7 @@ impl<'a> Plan<'a> {
         let (findings, notes) = levels::compare(&differ, &single, (before, after), self.settings);
         let mut findings: BTreeMap<(usize, usize), Findings> = differ.into_iter().zip(findings).collect();
         comparison.notes = notes;
-        for Matched { before: i, after: j, moved } in &matched.pairs {
+        for Matched { before: i, after: j, moved, .. } in &matched.pairs {
             let Findings { regions, notes } = findings.remove(&(*i, *j)).unwrap_or_default();
             let brightest = regions.before.iter().chain(&regions.after).map(|region| region.level).max();
             let pair = PagePair {
@@ -110,6 +111,11 @@ impl<'a> Plan<'a> {
         comparison
             .pages
             .sort_by_key(|pair| (pair.after.or(pair.follows), pair.status == Status::Removed, pair.before));
+        let shared: BTreeMap<_, _> =
+            matched.pairs.iter().map(|pair| ((pair.before + 1, pair.after + 1), pair.shared)).collect();
+        comparison.pages = listing::best_first(std::mem::take(&mut comparison.pages), |pair| {
+            pair.before.zip(pair.after).and_then(|pages| shared.get(&pages).copied()).unwrap_or(0)
+        });
         comparison
     }
 

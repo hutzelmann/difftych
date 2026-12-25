@@ -25,6 +25,22 @@ follow, 0 for the start. All other pairs SHALL stand in `unchanged` as runs of `
 - **THEN** `pages` has one entry and `unchanged` has one run before and one run after it
 - **TEST** `crates/difftych-cli/tests/cli.rs::unchanged_pages_stand_in_runs`
 
+### Requirement: Order of the pairs
+`pages` SHALL follow the order of the later document, a removed page behind the one it would follow.
+When a page is in several pairs, the pair that shares the most words and drawings SHALL come first,
+not counting headers and footers. So the first pair that names a page is its best one, unless the
+page also stands in `unchanged`: then that pair is.
+
+#### Scenario: A page is split into uneven parts
+- **WHEN** a page is split and the second part holds more of it than the first
+- **THEN** the pair with the second part is listed before the pair with the first
+- **TEST** `crates/difftych-core/tests/matching.rs::the_pair_that_shares_the_most_comes_first`
+
+#### Scenario: One of several partners is equal
+- **WHEN** the caller names several pairs with the same page and one of them holds equal pages
+- **THEN** that pair is listed before the others with this page
+- **TEST** `crates/difftych-core/tests/matching.rs::an_equal_page_comes_before_the_other_pairs_of_its_partner`
+
 ### Requirement: Regions
 Each side of a pair SHALL list its regions as `{"box": [left, top, right, bottom], "level": …}` in
 pt from the top left of the visible page. Only the levels `changed` and `shifted` SHALL be listed.

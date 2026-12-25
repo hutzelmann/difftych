@@ -35,6 +35,8 @@ pub struct Matched {
     pub after: usize,
     /// It stands at another place in the document.
     pub moved: bool,
+    /// How many words and drawings both hold, without headers and footers.
+    pub shared: usize,
 }
 
 /// Every page of both documents.
@@ -298,12 +300,21 @@ impl<'a> Matcher<'a> {
         split.into_iter().chain(merged.into_iter().map(|(after, before)| (before, after))).collect()
     }
 
-    fn finish(self, parts: Vec<(usize, usize)>) -> Matching {
+    /// Equal pages share all they hold, and may not have been read.
+    fn shared(&self, before: usize, after: usize) -> usize {
+        if self.known.are_equal(before, after) {
+            return usize::MAX;
+        }
+        let pages = self.contents.before.get(&before).zip(self.contents.after.get(&after));
+        pages.map_or(0, |(old, new)| old.shared(new))
+    }
+
+    fn finish(mut self, parts: Vec<(usize, usize)>) -> Matching {
         let single: Vec<(usize, usize)> = self
             .chain
             .iter()
             .map(|fit| (fit.before, fit.after))
-            .chain(self.others)
+            .chain(std::mem::take(&mut self.others))
             .chain(self.known.named.iter().copied())
             .collect();
         // Which pages count as moved is a question of its own: the fewest that explain the order.
@@ -319,7 +330,12 @@ impl<'a> Matcher<'a> {
         let mut pairs: Vec<Matched> = single
             .into_iter()
             .chain(parts)
-            .map(|pair| Matched { before: pair.0, after: pair.1, moved: moved(pair) })
+            .map(|pair| Matched {
+                before: pair.0,
+                after: pair.1,
+                moved: moved(pair),
+                shared: self.shared(pair.0, pair.1),
+            })
             .collect();
         pairs.sort_by_key(|pair| (pair.after, pair.before));
         pairs.dedup();

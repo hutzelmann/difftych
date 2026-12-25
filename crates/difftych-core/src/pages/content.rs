@@ -29,6 +29,15 @@ impl Contents {
     pub fn is_blank(&self) -> bool {
         self.words.is_empty() && self.drawings.is_empty()
     }
+
+    /// How many words and drawings stand on both pages.
+    pub fn shared(&self, other: &Self) -> usize {
+        let count = |mine: &[(u32, u32)], others: &[(u32, u32)]| -> usize {
+            let others: HashMap<u32, u32> = others.iter().copied().collect();
+            mine.iter().map(|(id, count)| *others.get(id).unwrap_or(&0).min(count) as usize).sum()
+        };
+        count(&self.words, &other.words) + count(&self.drawings, &other.drawings)
+    }
 }
 
 /// Gives each word, each look of a word and each drawing a number, for both documents.

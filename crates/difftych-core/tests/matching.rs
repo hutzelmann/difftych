@@ -184,6 +184,44 @@ fn two_pages_that_became_one_both_meet_it() {
     assert!(comparison.pages.iter().all(|pair| !pair.moved));
 }
 
+/// The listed pairs in their order.
+fn listed(comparison: &Comparison) -> Vec<(Option<usize>, Option<usize>)> {
+    comparison.pages.iter().map(|pair| (pair.before, pair.after)).collect()
+}
+
+#[test]
+fn the_pair_that_shares_the_most_comes_first() {
+    let whole = text(3);
+    let part = |lines: std::ops::Range<usize>| whole[lines].to_vec();
+    // The later part holds more, so it comes before the part in front of it.
+    for (cut, wanted) in [(3, [(1, 2), (1, 1)]), (5, [(1, 1), (1, 2)])] {
+        let parts = [part(0..cut), part(cut..7)];
+        let wanted = wanted.map(|(one, part)| (Some(one), Some(part)));
+        let split = compare(std::slice::from_ref(&whole), &parts, false, &Settings::default());
+        assert_eq!(listed(&split), wanted, "split after {cut} lines");
+        let merged = compare(&parts, std::slice::from_ref(&whole), false, &Settings::default());
+        assert_eq!(listed(&merged), wanted.map(|(one, part)| (part, one)), "merged after {cut} lines");
+    }
+}
+
+#[test]
+fn an_equal_page_comes_before_the_other_pairs_of_its_partner() {
+    let before: Vec<Lines> = (0..3).map(|i| text(i * 10)).collect();
+    let mut after = vec![text(70), before[0].clone(), text(80)];
+    after[1][3] = "other words here".into();
+    after.push(before[0].clone());
+    let settings = Settings { pairs: vec![[0, 0], [0, 1], [0, 3], [1, 2]], ..Settings::default() };
+    for with_digests in [true, false] {
+        let comparison = compare(&before, &after, with_digests, &settings);
+        let pairs: Vec<_> = listed(&comparison).into_iter().filter(|(one, _)| *one != Some(3)).collect();
+        // Page 4 is equal to page 1, page 2 has one other line, page 1 has nothing of it.
+        let wanted = [(2, 3), (1, 4), (1, 2), (1, 1)].map(|(one, other)| (Some(one), Some(other)));
+        assert_eq!(pairs, wanted);
+        let equal = comparison.pages.iter().find(|pair| pair.after == Some(4)).unwrap();
+        assert!(equal.status == Status::Unchanged && equal.moved);
+    }
+}
+
 /// The steps of a slide: the same words on each, another line in red.
 fn steps() -> Vec<Lines> {
     let step = |red: usize| {
