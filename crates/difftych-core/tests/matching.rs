@@ -253,6 +253,57 @@ fn printed_page_numbers_have_no_say() {
     assert_eq!(swapped.pages.iter().filter(|pair| pair.moved).count(), 1);
 }
 
+/// The pages with a footer that names the day and the page.
+fn dated(pages: &[Lines], day: &str) -> Vec<Lines> {
+    let page = |(at, lines): (usize, &Lines)| {
+        let mut lines = lines.clone();
+        lines.resize(18, String::new());
+        lines[17] = format!("{day} page {}", at + 1);
+        lines
+    };
+    pages.iter().enumerate().map(page).collect()
+}
+
+/// One word in red is too little to outweigh the order; that the content is equal is enough.
+#[test]
+fn equal_content_wins_against_the_order() {
+    let step = |red: usize| {
+        let mut lines = text(3);
+        for (i, word) in ["first", "second", "third"].into_iter().enumerate() {
+            lines.push(if i == red { format!("!{word}") } else { word.to_owned() });
+        }
+        lines
+    };
+    let before = [text(40), step(0), step(1), step(2), text(50)];
+    let after = [text(40), step(1), step(0), step(2), text(50)];
+    for with_digests in [true, false] {
+        let (before, after) = (dated(&before, "Monday"), dated(&after, "Friday"));
+        let comparison = compare(&before, &after, with_digests, &Settings::default());
+        assert_eq!(pairs(&comparison), [(1, 1), (2, 3), (3, 2), (4, 4), (5, 5)]);
+        assert_eq!(comparison.pages.iter().filter(|pair| pair.moved).count(), 1);
+    }
+}
+
+#[test]
+fn the_order_decides_between_pages_with_equal_content() {
+    let before = dated(&[text(3), text(40), text(3), text(50)], "Monday");
+    let after = dated(&[text(40), text(3), text(50)], "Friday");
+    let comparison = compare(&before, &after, true, &Settings::default());
+    assert_eq!(pairs(&comparison), [(2, 1), (3, 2), (4, 3)]);
+    assert_eq!(alone(&comparison, Status::Removed), [1]);
+    assert!(comparison.pages.iter().all(|pair| !pair.moved));
+}
+
+#[test]
+fn a_page_with_only_a_footer_never_counts_as_moved() {
+    let before = dated(&[Lines::new(), text(3), text(40), text(50)], "Monday");
+    let after = dated(&[text(3), text(40), text(50), Lines::new()], "Friday");
+    let comparison = compare(&before, &after, true, &Settings::default());
+    assert_eq!(pairs(&comparison), [(2, 1), (3, 2), (4, 3)]);
+    assert_eq!(alone(&comparison, Status::Removed), [1]);
+    assert_eq!(alone(&comparison, Status::Added), [4]);
+}
+
 /// A page without words but for the last line, which stands at the lower edge.
 fn only_below(below: &str) -> Lines {
     let mut lines = vec![String::new(); 18];

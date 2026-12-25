@@ -112,6 +112,27 @@ meet one that merely has the same words.
 - **WHEN** both sides are the same file
 - **THEN** every page is unchanged and there is no note
 
+### Requirement: Equal but for headers and footers
+Two pages that are equal without headers, footers and page numbers SHALL meet wherever they stand,
+even when that breaks the order of the pages. This SHALL NOT hold for pages without other content,
+or when several pages of a document are equal in this way; there the order SHALL decide.
+
+#### Scenario: Steps that differ only in a few lines change places
+- **WHEN** a figure is built up in steps, two steps next to each other change places and every page
+  has another footer
+- **THEN** each step meets its own earlier version and exactly one of them is moved
+
+#### Scenario: One of two equal pages is removed
+- **WHEN** a document holds the same page twice, the first of the two is removed and every page has
+  another footer
+- **THEN** the second one meets its own earlier version and no page is moved
+- **TEST** `crates/difftych-core/tests/matching.rs::the_order_decides_between_pages_with_equal_content`
+
+#### Scenario: A page with only a footer goes to the end
+- **WHEN** a page that holds only the footer goes from the start to the end
+- **THEN** it is removed and another one added, and no page is moved
+- **TEST** `crates/difftych-core/tests/matching.rs::a_page_with_only_a_footer_never_counts_as_moved`
+
 ### Requirement: Pairs named by the caller
 A pair the caller names SHALL be in the result, whatever its pages hold. All other pages SHALL be
 matched by content.

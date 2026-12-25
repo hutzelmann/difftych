@@ -131,8 +131,9 @@ fn edge_words(page: &Page) -> Vec<EdgeWord<'_>> {
 
 fn edge_drawings(page: &Page) -> impl Iterator<Item = (u128, Height)> {
     let frame = page.drawing.frame;
-    keys(&page.drawing)
-        .filter_map(move |(key, area)| height(area.top, area.bottom, &frame).map(|height| (key.0, height)))
+    keys(&page.drawing).filter_map(move |(key, seen)| {
+        height(seen.area.top, seen.area.bottom, &frame).map(|height| (key.0, height))
+    })
 }
 
 /// Where something stands, if all of it is near the same edge.

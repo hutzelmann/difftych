@@ -23,9 +23,10 @@ start difftych, read its answer and show it in their own way.
 - **Matching pages.** Long runs of equal pages are certain and are not read. All other pages are
   read, with a few beside them that show what stands on every page. Pages are alike by the words and
   drawings they share; rare ones count more. Among several partners the better one has words in the
-  same colours and drawings at the same places, on the page or beside the same word. The heaviest
-  set of pairs that keeps the order wins, then come moved pages, then weaker pairs at the same place,
-  then parts of a split page.
+  same colours and drawings at the same places, on the page or beside the same word. Two pages that
+  are equal but for headers and footers have no other partner, unless there are more of them; how
+  alike other pages are cannot outweigh that. The heaviest set of pairs that keeps the order wins,
+  then come moved pages, then weaker pairs at the same place, then parts of a split page.
 - **Reading order is a hint.** Words are matched by text and place. The order inside a PDF changes
   without a visible reason.
 - **Baselines, not boxes.** The height a font claims to have differs between builds.

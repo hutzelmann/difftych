@@ -6,7 +6,8 @@
 //! 1. pairs the caller names,
 //! 2. long runs of pages with equal digests; none of these is read,
 //! 3. other equal pages, and pages with most of their content in common: those that keep their
-//!    order, then the others; a page with an equal partner meets no other one,
+//!    order, then the others; a page with an equal partner, or with the only one that is equal but
+//!    for headers and footers, meets no other one,
 //! 4. of what is left between two pairs: pages with less in common, or with the same title,
 //! 5. pages that were split or merged.
 
@@ -15,6 +16,7 @@ mod content;
 mod known;
 mod places;
 mod running;
+mod same;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -125,10 +127,13 @@ impl<'a> Matcher<'a> {
     }
 
     /// How much free pages have in common; equal ones all. A page that has an equal partner meets no
-    /// other one, however alike.
+    /// other one, however alike and wherever that partner stands.
     fn likenesses(&self) -> Vec<Likeness> {
         let mut found = self.library.likenesses();
-        let taken = self.known.with_equal();
+        let mut taken = self.known.with_equal();
+        let same = same::only_partners(self.contents, &self.free);
+        taken.before.extend(same.iter().map(|(before, _)| *before));
+        taken.after.extend(same.iter().map(|(_, after)| *after));
         found.retain(|one| {
             self.is_free(one.before, one.after)
                 && !taken.before.contains(&one.before)
@@ -145,6 +150,8 @@ impl<'a> Matcher<'a> {
         let whole = |before, after| Likeness { before, after, common: 1.0, worth: 1.0 };
         let equal = self.known.equal_pairs().into_iter().filter(|fit| !self.is_blank(fit.before));
         found.extend(equal.map(|fit| whole(fit.before, fit.after)));
+        let same = same.into_iter().filter(|(before, after)| !self.known.are_equal(*before, *after));
+        found.extend(same.map(|(before, after)| whole(before, after)));
         // Blank pages have nothing in common that could be counted.
         let blank = |pages: &BTreeMap<usize, Contents>, free: &BTreeSet<usize>| -> Vec<usize> {
             pages

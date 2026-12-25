@@ -7,10 +7,11 @@ use difftych_model::{Content, Digest, Drawing, Hasher, Mode, Page, Paint, Rect, 
 
 use super::places::{Beside, Places};
 use super::running::Running;
-use crate::look;
+use super::same::{Builder, Stands};
+use crate::look::{self, Seen};
 
 /// Words, title and drawings of one page, without headers and footers.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct Contents {
     /// How often each word occurs, by its number in the [`Vocabulary`].
     pub words: Vec<(u32, u32)>,
@@ -19,6 +20,8 @@ pub struct Contents {
     pub drawings: Vec<(u32, u32)>,
     /// The drawings by where they stand, each once on the page and once beside a word.
     pub places: Vec<(u32, u32)>,
+    /// All words and drawings with their places, to find pages that are equal.
+    pub stands: Stands,
     pub title: Option<String>,
 }
 
@@ -45,6 +48,7 @@ impl Vocabulary {
         let mut counts: BTreeMap<u32, u32> = BTreeMap::new();
         let mut looks: BTreeMap<u32, u32> = BTreeMap::new();
         let mut numbers = Vec::with_capacity(words.len());
+        let mut stands = Builder::default();
         for word in &words {
             let next = self.words.len() as u32;
             let number = *self.words.entry(bare(&word.text).to_owned()).or_insert(next);
@@ -55,24 +59,27 @@ impl Vocabulary {
                 self.word_of.len() as u32 - 1
             });
             *looks.entry(look).or_default() += 1;
+            stands.word(look, word);
         }
         let mut drawings: BTreeMap<u32, u32> = BTreeMap::new();
         let mut places: BTreeMap<u32, u32> = BTreeMap::new();
         let beside = Beside::new(numbers.into_iter().zip(words.iter().copied()));
         let frame = &page.drawing.frame;
-        for (key, area) in keys(&page.drawing).filter(|(key, area)| !running.holds(*key, area, frame)) {
+        for (key, seen) in keys(&page.drawing).filter(|(key, seen)| !running.holds(*key, &seen.area, frame)) {
             let next = self.drawings.len() as u32;
             let number = *self.drawings.entry(key).or_insert(next);
             *drawings.entry(number).or_default() += 1;
-            for place in self.places.numbers(number, &area, &beside) {
+            for place in self.places.numbers(number, &seen.area, &beside) {
                 *places.entry(place).or_default() += 1;
             }
+            stands.drawing(number, seen.element, &seen.area);
         }
         Contents {
             words: counts.into_iter().collect(),
             looks: looks.into_iter().collect(),
             drawings: drawings.into_iter().collect(),
             places: places.into_iter().collect(),
+            stands: stands.finish(),
             title: title(&words, &page.drawing.frame),
         }
     }
@@ -124,7 +131,7 @@ fn title(words: &[&Word], frame: &Rect) -> Option<String> {
 
 /// What is drawn beside the text, each by its kind, size and colour, and where. The ground of the page is
 /// left out.
-pub fn keys(drawing: &Drawing) -> impl Iterator<Item = (Digest, Rect)> {
+pub fn keys(drawing: &Drawing) -> impl Iterator<Item = (Digest, Seen<'_>)> {
     let frame = drawing.frame;
     look::seen(drawing).filter_map(move |seen| {
         let mut hasher = Hasher::default();
@@ -142,7 +149,7 @@ pub fn keys(drawing: &Drawing) -> impl Iterator<Item = (Digest, Rect)> {
         hasher.word(ink.width().round() as u64);
         hasher.word(ink.height().round() as u64);
         paint(&mut hasher, seen.element.paint.as_ref());
-        Some((hasher.finish(), seen.area))
+        Some((hasher.finish(), seen))
     })
 }
 
