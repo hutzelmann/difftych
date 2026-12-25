@@ -1,0 +1,134 @@
+//! Broken PDFs: a message for what cannot be read, and never a panic.
+
+use crate::support::{File, pages};
+use difftych_hayro::{Pdf, Unreadable};
+use difftych_model::{Page, Problem};
+
+fn read(file: &File) -> Vec<Result<Page, Unreadable>> {
+    let pdf = Pdf::open(file.bytes()).unwrap();
+    pdf.read(&(0..pdf.page_count()).collect::<Vec<_>>(), 1)
+}
+
+/// Everything that can be asked of a PDF. The results do not matter, only that they come.
+fn ask(bytes: Vec<u8>) {
+    let Ok(pdf) = Pdf::open(bytes) else { return };
+    let _ = (pdf.document(), pdf.digests());
+    for page in 0..pdf.page_count().min(3) {
+        let _ = (pdf.read(&[page], 1), pdf.picture(page, 0.5));
+    }
+}
+
+#[test]
+fn what_is_no_pdf_is_refused_with_a_reason() {
+    for bytes in [b"".as_slice(), b"plain text", b"%PDF-1.7\n%%EOF"] {
+        let error = Pdf::open(bytes.to_vec()).err().unwrap();
+        assert_eq!(error.to_string(), "not a readable PDF");
+    }
+}
+
+#[test]
+fn an_unreadable_page_is_reported_and_the_others_are_read() {
+    let content = "BT /F1 12 Tf 60 100 Td (Ab) Tj ET";
+    let mut file = pages("", &[(content, ""); 2]);
+    let lost = file.stream("/Filter /FlateDecode", b"this is not packed");
+    let bytes = String::from_utf8(file.bytes()).unwrap();
+    // The first page takes its content from the broken object, then from one that does not exist.
+    for (number, reason) in [(lost, "cannot be decoded"), (99, "cannot be found")] {
+        let broken = bytes.replace("/Contents 4 0 R", &format!("/Contents {number} 0 R"));
+        let pdf = Pdf::open(broken.into_bytes()).unwrap();
+        let read = pdf.read(&[0, 1], 1);
+        assert!(read[0].as_ref().is_err_and(|error| error.to_string().contains(reason)), "{:?}", read[0]);
+        assert_eq!(read[1].as_ref().unwrap().words[0].text, "Ab");
+        assert!(pdf.picture(0, 1.0).is_err());
+        assert!(pdf.picture(1, 1.0).is_ok());
+    }
+}
+
+#[test]
+fn a_page_without_content_is_empty_and_not_broken() {
+    let mut file = File::default();
+    file.add("<< /Type /Catalog /Pages 2 0 R >>");
+    file.add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+    file.add("<< /Type /Page /Parent 2 0 R >>");
+    let page = read(&file).remove(0).unwrap();
+    assert_eq!((page.drawing.elements.len(), page.problems.len()), (0, 0));
+}
+
+#[test]
+fn a_page_or_a_picture_that_cannot_be_is_an_error() {
+    let pdf = Pdf::open(pages("", &[("", "")]).bytes()).unwrap();
+    assert_eq!(pdf.read(&[1], 1), [Err(Unreadable("there is no page 2".into()))]);
+    for scale in [0.0, -1.0, 1e6, f32::NAN, f32::INFINITY] {
+        assert!(pdf.picture(0, scale).is_err(), "{scale}");
+    }
+}
+
+/// The packed content is cut in the middle, with a length to match, as after a full disk.
+#[test]
+fn content_that_was_cut_off_is_a_problem_of_the_page() {
+    let whole = include_bytes!("../../../../tests/cases/M19/before.pdf");
+    let start = find(whole, b"/FlateDecode", 0);
+    let data = find(whole, b"stream\n", start) + 7;
+    let end = find(whole, b"\nendstream", data);
+    let mut cut = whole.to_vec();
+    // Zeros in place of the second half: hayro stops there and says nothing.
+    cut[data + (end - data) / 2..end].fill(0);
+    let pages = |bytes: Vec<u8>| Pdf::open(bytes).unwrap().read(&[0], 1).remove(0).unwrap();
+    let (whole, cut) = (pages(whole.to_vec()), pages(cut));
+    assert_eq!(whole.problems, []);
+    assert_eq!(cut.problems, [Problem::DamagedContent]);
+    assert!(cut.words.len() < whole.words.len());
+}
+
+fn find(bytes: &[u8], what: &[u8], from: usize) -> usize {
+    from + bytes[from..].windows(what.len()).position(|window| window == what).unwrap()
+}
+
+#[test]
+fn a_font_that_cannot_be_read_is_a_problem_of_the_page() {
+    let entries = "/Resources << /Font << /F1 << /Type /Font /Subtype /Nonsense >> >> >>";
+    let mut file = File::default();
+    file.add("<< /Type /Catalog /Pages 2 0 R >>");
+    file.add("<< /Type /Pages /Kids [4 0 R] /Count 3 >>");
+    file.stream("", b"BT /F1 12 Tf 60 100 Td (Ab) Tj ET");
+    file.add(format!("<< /Type /Page /Parent 2 0 R /Contents 3 0 R {entries} >>"));
+    let page = read(&file).remove(0).unwrap();
+    assert_eq!((page.words[0].text.as_str(), page.problems), ("Ab", vec![Problem::UnreadableFont]));
+    let document = Pdf::open(file.bytes()).unwrap().document().unwrap();
+    assert_eq!(document.problems, [Problem::MissingPages]);
+}
+
+/// Forms, patterns, masks and glyphs that contain themselves, and trees that bite their tail.
+#[test]
+fn content_that_holds_itself_comes_to_an_end() {
+    let resources = "/Resources << /XObject << /X 6 0 R >> /Pattern << /P 7 0 R >> /Font << /F 8 0 R >> \
+                     /ExtGState << /G << /SMask << /S /Alpha /G 6 0 R >> >> >> >>";
+    let content = "q /G gs /X Do Q /Pattern cs /P scn 0 0 90 90 re f BT /F 9 Tf (a) Tj ET q";
+    let mut file = pages("/Outlines 5 0 R /Names << /Dests 5 0 R >>", &[(content, resources)]);
+    file.stream(&format!("/Subtype /Form /BBox [0 0 200 200] {resources}"), content.as_bytes());
+    let tile = "/PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 99 99] /XStep 99 /YStep 99";
+    file.stream(&format!("{tile} {resources}"), b"/Pattern cs /P scn 0 0 90 90 re f /X Do");
+    file.add(format!(
+        "<< /Type /Font /Subtype /Type3 /FontMatrix [1 0 0 1 0 0] /FontBBox [0 0 1 1] /FirstChar 97 \
+         /LastChar 97 /Widths [1] /Encoding << /Differences [97 /a] >> /CharProcs << /a 9 0 R >> {resources} >>"
+    ));
+    file.stream("", b"1 0 d0 BT /F 1 Tf (a) Tj ET");
+    let pdf = Pdf::open(file.bytes()).unwrap();
+    assert_eq!(pdf.digests().unwrap(), [None], "such a page has to be read");
+    ask(file.bytes());
+}
+
+/// One byte after another replaced, and the file cut at many places.
+#[test]
+fn damaged_files_never_end_the_program() {
+    let whole = include_bytes!("../../../../tests/cases/M19/before.pdf");
+    let step = whole.len() / 60;
+    for i in (0..whole.len()).step_by(step) {
+        ask(whole[..i].to_vec());
+        for byte in [b'0', 0xff, b'<'] {
+            let mut damaged = whole.to_vec();
+            damaged[i..(i + 4).min(whole.len())].fill(byte);
+            ask(damaged);
+        }
+    }
+}
