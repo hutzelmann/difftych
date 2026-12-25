@@ -6,7 +6,7 @@ use super::bars::is_level;
 use super::links::{Links, far};
 use super::marks::Marks;
 use crate::Level;
-use crate::result::{Note, Region, Sides};
+use crate::result::{Note, Region, Sides, Value, Words};
 
 /// Smaller shifts are rounding, in pt.
 const ROUNDING: f32 = 0.5;
@@ -50,7 +50,7 @@ impl Noted<'_, '_, '_> {
         let ways: Vec<String> =
             [way(by[0], "right", "left"), way(by[1], "down", "up")].into_iter().flatten().collect();
         let text = format!("something moved by {}, less than the limit", ways.join(" and "));
-        Some(Note { code: "small-shift", text, by: Some(by) })
+        Some(Note { code: "small-shift", text, by: Some(by), ..Note::default() })
     }
 
     /// Whether two words that follow each other stand in one line on one side only.
@@ -68,7 +68,7 @@ impl Noted<'_, '_, '_> {
         found.then(|| Note {
             code: "reflowed",
             text: "the lines of a text break at other places".into(),
-            by: None,
+            ..Note::default()
         })
     }
 
@@ -84,7 +84,8 @@ impl Noted<'_, '_, '_> {
         (few(old, kept) && few(new, came)).then(|| Note {
             code: "mostly-changed",
             text: format!("most of the page changed: {kept} of {old} words stayed"),
-            by: None,
+            words: Some(Words { all: old, stayed: kept }),
+            ..Note::default()
         })
     }
 
@@ -98,13 +99,15 @@ impl Noted<'_, '_, '_> {
             if (old.page, new.page) != (i, j) {
                 continue;
             }
+            let [before, after] =
+                [old, new].map(|item| Some(Value::Size([item.area.width(), item.area.height()])));
             if is_level(&old.area) && is_level(&new.area) {
                 let text = format!(
                     "a line changed its length with its words: {:.1} → {:.1} pt",
                     old.area.width(),
                     new.area.width()
                 );
-                notes.push(Note { code: "frame-grown", text, by: None });
+                notes.push(Note { code: "frame-grown", text, before, after, ..Note::default() });
                 continue;
             }
             let one = |other: &difftych_model::Rect| {
@@ -121,7 +124,7 @@ impl Noted<'_, '_, '_> {
                     size(&old.area),
                     size(&new.area)
                 );
-                notes.push(Note { code: "frame-grown", text, by: None });
+                notes.push(Note { code: "frame-grown", text, before, after, ..Note::default() });
             }
         }
         notes
@@ -145,5 +148,11 @@ fn moved_to_page(regions: &Sides<Vec<Region>>) -> Option<Note> {
     if !from.is_empty() {
         parts.push(format!("content came from page {}", name(&from)));
     }
-    (!parts.is_empty()).then(|| Note { code: "moved-to-page", text: parts.join("; "), by: None })
+    let other_pages = Some(Sides { before: to.into_iter().collect(), after: from.into_iter().collect() });
+    (!parts.is_empty()).then(|| Note {
+        code: "moved-to-page",
+        text: parts.join("; "),
+        other_pages,
+        ..Note::default()
+    })
 }

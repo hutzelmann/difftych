@@ -121,6 +121,36 @@ for people. A note about a shift SHALL give it in `by`.
 - **WHEN** lines are added and the page gets higher
 - **THEN** the new lines are changed and a note names both sizes
 
+### Requirement: Values of a note
+Every value the text of a note names SHALL also be in a field, and a field SHALL have one type for
+each code:
+
+- `small-shift`: `by`
+- `moved-to-page`: `other_pages`
+- `mostly-changed`: `words`
+- `page-size`, `frame-grown`: `before` and `after` as `[width, height]`
+- `font-size`: `before` and `after` as numbers, and `pages`
+- `recoloured`: `before` and `after` as colours, and `pages`
+- `reflowed`: none
+
+#### Scenario: Values stand in fields
+- **WHEN** notes tell of a page size, a frame, a font size, a colour, another page and the words that
+  stayed
+- **THEN** a program finds each of these values without reading the text
+- **TEST** `crates/difftych-cli/tests/result.rs::the_values_of_notes_stand_in_fields`
+
+### Requirement: Fields of a note
+`before` and `after` SHALL be the old and the new value, lengths in pt. For a line that grew they SHALL
+be the size of its box. A colour SHALL be "#rrggbb", with two more digits for the opacity when it is
+not opaque. `other_pages` SHALL list, for `before` and `after`, the pages of the other document the
+content went to or came from, `pages` the later pages with the cause, and `words` how many words the
+earlier page has in `all` and how many of them `stayed`.
+
+#### Scenario: A colour that is not opaque
+- **WHEN** words change their colour and the new one is half transparent
+- **THEN** its value in the note has eight digits
+- **TEST** `crates/difftych-core/src/levels/causes.rs::a_colour_that_is_not_opaque_has_eight_digits`
+
 ### Requirement: Codes for what moved or stayed
 A note of a page pair about content that moved, or about how much changed, SHALL have one of the codes
 

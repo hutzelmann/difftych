@@ -8,7 +8,7 @@ use crate::levels::{self, Findings};
 use crate::listing;
 use crate::look;
 use crate::pages::{self, Known, Matched};
-use crate::result::{Comparison, Note, PagePair, Run, Sides, Status};
+use crate::result::{Comparison, Note, PagePair, Run, Sides, Status, Value};
 
 /// What is known of a PDF before its pages are read.
 #[derive(Debug, Clone, Default)]
@@ -145,7 +145,13 @@ impl<'a> Plan<'a> {
             return Vec::new();
         }
         let name = |[width, height]: [f32; 2]| format!("{width:.1} × {height:.1} pt");
-        vec![Note { code: "page-size", text: format!("page size {} → {}", name(old), name(new)), by: None }]
+        vec![Note {
+            code: "page-size",
+            text: format!("page size {} → {}", name(old), name(new)),
+            before: Some(Value::Size(old)),
+            after: Some(Value::Size(new)),
+            ..Note::default()
+        }]
     }
 }
 

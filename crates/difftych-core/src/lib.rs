@@ -11,7 +11,7 @@ mod pages;
 mod result;
 
 pub use compare::{Overview, Pages, Plan, Rule, Settings};
-pub use result::{Comparison, Entry, EntryStatus, Note, PagePair, Region, Run, Sides, Status};
+pub use result::{Comparison, Entry, EntryStatus, Note, PagePair, Region, Run, Sides, Status, Value, Words};
 
 /// How a thing on a page differs from its partner. The order is the order of brightness: where
 /// levels overlap, the greater one wins.

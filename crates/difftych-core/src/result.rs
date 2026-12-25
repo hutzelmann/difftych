@@ -86,7 +86,8 @@ pub struct Region {
     pub other_page: Option<usize>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+/// Every value the text names is in a field too.
+#[derive(Debug, Clone, PartialEq, Default, Serialize)]
 pub struct Note {
     /// One of the codes the spec lists.
     pub code: &'static str,
@@ -94,6 +95,39 @@ pub struct Note {
     pub text: String,
     #[serde(skip_serializing_if = "Option::is_none", serialize_with = "shift")]
     pub by: Option<[f32; 2]>,
+    /// What it was and what it is now.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub before: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub after: Option<Value>,
+    /// For each side the pages of the other document its content went to or came from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub other_pages: Option<Sides<Vec<usize>>>,
+    /// The later pages with this cause.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub pages: Vec<usize>,
+    /// How many words stayed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub words: Option<Words>,
+}
+
+/// An old or a new value in a note.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum Value {
+    /// A colour as `#rrggbb`, or `#rrggbbaa` when it is not opaque.
+    Text(String),
+    /// Of a font, in pt.
+    Length(#[serde(serialize_with = "length")] f32),
+    /// Width and height, in pt.
+    Size(#[serde(serialize_with = "size")] [f32; 2]),
+}
+
+/// Words of the earlier page: how many there are, and how many of them stayed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Words {
+    pub all: usize,
+    pub stayed: usize,
 }
 
 /// A link, a bookmark or an entry of the metadata that differs.
@@ -126,6 +160,14 @@ pub enum EntryStatus {
 fn rounded(value: f32) -> f64 {
     // Adding 0 turns -0 into 0.
     (f64::from(value) * 100.0).round() / 100.0 + 0.0
+}
+
+fn length<S: Serializer>(length: &f32, serializer: S) -> Result<S::Ok, S::Error> {
+    rounded(*length).serialize(serializer)
+}
+
+fn size<S: Serializer>(size: &[f32; 2], serializer: S) -> Result<S::Ok, S::Error> {
+    size.map(rounded).serialize(serializer)
 }
 
 fn corners<S: Serializer>(area: &Rect, serializer: S) -> Result<S::Ok, S::Error> {

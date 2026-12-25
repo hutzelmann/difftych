@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use difftych_model::{Color, Paint};
 
 use super::links::Links;
-use crate::result::Note;
+use crate::result::{Note, Value};
 
 /// On so many pages the same change of words is one cause.
 const PAGES: usize = 3;
@@ -41,13 +41,16 @@ pub fn notes(links: &Links<'_, '_>) -> Vec<Note> {
         }
     }
     let color = main(&colors).map(|((old, new), pages)| {
-        let text = format!("words on {pages} pages changed their colour: {} → {}", name(*old), name(*new));
-        Note { code: "recoloured", text, by: None }
+        let (count, was, is) = (pages.len(), name(*old), name(*new));
+        let text = format!("words on {count} pages changed their colour: {was} → {is}");
+        let [before, after] = [old, new].map(|color| Some(Value::Text(hex(*color))));
+        Note { code: "recoloured", text, before, after, pages, ..Note::default() }
     });
     let size = main(&sizes).map(|(sizes, pages)| {
-        let [old, new] = sizes.map(|size| f64::from(size) / 100.0);
-        let text = format!("words on {pages} pages changed their size: {old} → {new} pt");
-        Note { code: "font-size", text, by: None }
+        let [old, new] = sizes.map(|size| size as f32 / 100.0);
+        let text = format!("words on {} pages changed their size: {old} → {new} pt", pages.len());
+        let [before, after] = [old, new].map(|size| Some(Value::Length(size)));
+        Note { code: "font-size", text, before, after, pages, ..Note::default() }
     });
     color.into_iter().chain(size).collect()
 }
@@ -58,15 +61,34 @@ fn add<T: Ord>(changes: &mut Changes<T>, change: T, page: usize) {
     *words += 1;
 }
 
-/// The change most words have, with the number of its pages, if it is on many pages.
-fn main<T: Ord>(changes: &Changes<T>) -> Option<(&T, usize)> {
+/// The change most words have, with its pages from 1, if it is on many pages.
+fn main<T: Ord>(changes: &Changes<T>) -> Option<(&T, Vec<usize>)> {
     let all: usize = changes.values().map(|(_, words)| words).sum();
     let (change, (pages, words)) = changes.iter().rev().max_by_key(|(_, (_, words))| *words)?;
-    (pages.len() >= PAGES && *words as f32 >= SHARE * all as f32).then_some((change, pages.len()))
+    (pages.len() >= PAGES && *words as f32 >= SHARE * all as f32)
+        .then(|| (change, pages.iter().map(|page| page + 1).collect()))
 }
 
+/// For people.
 fn name(color: [u8; 4]) -> String {
     let [red, green, blue, opacity] = color;
     let name = format!("#{red:02x}{green:02x}{blue:02x}");
     if opacity == 255 { name } else { format!("{name} at {} %", (f32::from(opacity) / 2.55).round()) }
+}
+
+/// For programs, as CSS writes it.
+fn hex(color: [u8; 4]) -> String {
+    let digits = if color[3] == 255 { &color[..3] } else { &color[..] };
+    digits.iter().fold("#".to_owned(), |hex, part| hex + &format!("{part:02x}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{hex, name};
+
+    #[test]
+    fn a_colour_that_is_not_opaque_has_eight_digits() {
+        assert_eq!([hex([31, 111, 235, 255]), hex([31, 111, 235, 128])], ["#1f6feb", "#1f6feb80"]);
+        assert_eq!(name([31, 111, 235, 128]), "#1f6feb at 50 %");
+    }
 }

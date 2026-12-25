@@ -107,6 +107,16 @@ fn the_result_names_the_program_and_the_options() {
 /// A reader that does not know a code shows the text of the note, so there must be one.
 #[test]
 fn every_note_has_a_text_and_every_status_and_level_is_known() {
+    let fields = json!({
+        "small-shift": ["by"],
+        "moved-to-page": ["other_pages"],
+        "mostly-changed": ["words"],
+        "page-size": ["after", "before"],
+        "frame-grown": ["after", "before"],
+        "font-size": ["after", "before", "pages"],
+        "recoloured": ["after", "before", "pages"],
+        "reflowed": [],
+    });
     let mut codes = std::collections::BTreeSet::new();
     let folders = ["M16-page-split", "plain-page-grows", "plain-mostly-changed", "M26-shift-8pt"];
     let cases = folders.map(|folder| ["before", "after"].map(|side| format!("cases/{folder}/{side}.pdf")));
@@ -118,6 +128,12 @@ fn every_note_has_a_text_and_every_status_and_level_is_known() {
         let all = |value: &Value| value.as_array().unwrap().clone();
         for note in pages.iter().flat_map(|pair| all(&pair["notes"])).chain(all(&result["notes"])) {
             assert!(note["text"].as_str().is_some_and(|text| !text.is_empty()), "{note}");
+            let held =
+                note.as_object().unwrap().keys().filter(|key| !["code", "text"].contains(&key.as_str()));
+            let mut held: Vec<&String> = held.collect();
+            held.sort();
+            let wanted = fields.get(note["code"].as_str().unwrap());
+            assert!(wanted.is_none_or(|wanted| *wanted == json!(held)), "{note}");
             codes.insert(note["code"].as_str().unwrap().to_owned());
         }
         for pair in pages {
@@ -129,4 +145,50 @@ fn every_note_has_a_text_and_every_status_and_level_is_known() {
         }
     }
     assert!(codes.len() >= 3, "too few kinds of notes to tell: {codes:?}");
+}
+
+/// The values come from the sources: the sizes of the paper, the theme of the deck and its variants.
+#[test]
+fn the_values_of_notes_stand_in_fields() {
+    let note = |before: &str, after: &str, code: &str| {
+        let result = result(&[before, after]);
+        let pages = result["pages"].as_array().unwrap().iter();
+        let lists = pages.map(|pair| &pair["notes"]).chain([&result["notes"]]);
+        let mut notes = lists.flat_map(|notes| notes.as_array().unwrap());
+        notes.find(|note| note["code"] == code).unwrap_or_else(|| panic!("no note {code}")).clone()
+    };
+    let case = |name: &str, code| {
+        note(&format!("cases/{name}/before.pdf"), &format!("cases/{name}/after.pdf"), code)
+    };
+    let deck = |name: &str, code| note(GARDEN[0], &format!("decks/garden/{name}.pdf"), code);
+
+    let page = case("M22-wider-page", "page-size");
+    assert_eq!((&page["before"], &page["after"]), (&json!([320.0, 219.18]), &json!([360.0, 219.18])));
+    let moved = case("M16-page-split", "moved-to-page");
+    assert_eq!(moved["other_pages"], json!({ "before": [2], "after": [] }));
+    let color = deck("theme", "recoloured");
+    assert_eq!((&color["before"], &color["after"]), (&json!("#1f6feb"), &json!("#1a7f5a")));
+    assert_eq!(color["pages"], json!([2, 3, 4, 5, 6, 7, 8]));
+    // 26 and 27 px.
+    let size = deck("fontsize", "font-size");
+    assert_eq!((&size["before"], &size["after"]), (&json!(19.5), &json!(20.25)));
+    let words = case("plain-mostly-changed", "mostly-changed");
+    let (all, stayed) = (&words["words"]["all"], &words["words"]["stayed"]);
+    assert!(words["text"].as_str().unwrap().contains(&format!("{stayed} of {all} words")), "{words}");
+
+    // The text rounds more, so the two agree within its last digit.
+    let agree = |note: &Value, values: &[&Value]| {
+        let text = note["text"].as_str().unwrap().split(' ');
+        let named: Vec<f64> = text.filter_map(|word| word.parse().ok()).collect();
+        let values: Vec<f64> = values.iter().map(|value| value.as_f64().unwrap()).collect();
+        assert_eq!(named.len(), values.len(), "{note}");
+        assert!(named.iter().zip(&values).all(|(a, b)| (a - b).abs() < 0.06), "{note}");
+    };
+    let frame = deck("mermaid", "frame-grown");
+    let (old, new) = (&frame["before"], &frame["after"]);
+    agree(&frame, &[&old[0], &old[1], &new[0], &new[1]]);
+    let line = case("plain-line-grows-with-words", "frame-grown");
+    agree(&line, &[&line["before"][0], &line["after"][0]]);
+    // The box of a line has a height as well, that of its stroke.
+    assert!(["before", "after"].iter().all(|side| line[side][1].as_f64().unwrap() < 1.0), "{line}");
 }
