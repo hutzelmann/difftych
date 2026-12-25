@@ -23,8 +23,17 @@ pub(crate) enum Kind {
     ColorSpace,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Use {
+    pub(crate) kind: Kind,
+    pub(crate) name: Vec<u8>,
+    pub(crate) times: usize,
+}
+
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Syntax {
+    /// The bytes of the content after unpacking.
+    pub(crate) length: usize,
     /// Something cannot be understood, so a part of the content is missing.
     pub(crate) unread: bool,
     /// The same, or operators that come in pairs do not. hayro reads all of such a content, but it
@@ -33,13 +42,13 @@ pub(crate) struct Syntax {
     /// An image that stands in the content itself is damaged.
     pub(crate) bad_image: bool,
     /// Each once, in the order of their first use.
-    pub(crate) uses: Vec<(Kind, Vec<u8>)>,
+    pub(crate) uses: Vec<Use>,
 }
 
 /// `data` is the content after unpacking.
 pub(crate) fn read(data: &[u8]) -> Syntax {
+    let mut syntax = Syntax { length: data.len(), ..Syntax::default() };
     let data = [data, END].concat();
-    let mut syntax = Syntax::default();
     let mut nesting = Nesting::default();
     let mut operators = UntypedIter::new(&data);
     loop {
@@ -62,10 +71,11 @@ pub(crate) fn read(data: &[u8]) -> Syntax {
             && instruction
                 .operands()
                 .any(|image| matches!(image, Object::Stream(image) if State::of(image) > State::Unproven));
-        if let Some(used) = used(name, &instruction)
-            && !syntax.uses.contains(&used)
-        {
-            syntax.uses.push(used);
+        if let Some((kind, name)) = used(name, &instruction) {
+            match syntax.uses.iter_mut().find(|known| known.kind == kind && known.name == name) {
+                Some(known) => known.times += 1,
+                None => syntax.uses.push(Use { kind, name, times: 1 }),
+            }
         }
     }
 }
@@ -167,7 +177,7 @@ impl Nesting {
 
 #[cfg(test)]
 mod tests {
-    use super::{Kind, read};
+    use super::{Kind, Use, read};
 
     #[test]
     fn a_content_without_a_fault_is_whole() {
@@ -219,9 +229,10 @@ mod tests {
     }
 
     #[test]
-    fn names_are_listed_once() {
+    fn names_are_listed_once_and_counted() {
         let uses = read(b"/A gs /F 9 Tf /F 8 Tf 1 0 0 /P scn /A Do").uses;
-        let expected = [(Kind::State, "A"), (Kind::Font, "F"), (Kind::Pattern, "P"), (Kind::XObject, "A")];
-        assert_eq!(uses, expected.map(|(kind, name)| (kind, name.as_bytes().to_vec())));
+        let expected =
+            [(Kind::State, "A", 1), (Kind::Font, "F", 2), (Kind::Pattern, "P", 1), (Kind::XObject, "A", 1)];
+        assert_eq!(uses, expected.map(|(kind, name, times)| Use { kind, name: name.into(), times }));
     }
 }

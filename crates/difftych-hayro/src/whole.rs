@@ -1,6 +1,6 @@
 //! Whether a page is whole. hayro draws what it can and passes over the rest without a word.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 
 use difftych_model::Problem;
@@ -8,42 +8,68 @@ use hayro_interpret::hayro_syntax::object::{Array, Dict, MaybeRef, Object, Objec
 use hayro_interpret::hayro_syntax::page::{Page, Resources};
 
 use crate::content::Contents;
+use crate::expansion::{self, Part};
 use crate::packing::State;
-use crate::syntax::{self, Kind, Syntax};
+use crate::syntax::{self, Kind, Syntax, Use};
 use crate::{Unreadable, tree};
 
 /// What is known of the parts that pages share. Use it for one document only.
 #[derive(Default)]
 pub(crate) struct Known(HashMap<ObjectIdentifier, Rc<Syntax>>);
 
-/// An error when nothing of the content can be read; otherwise everything about the page, its
-/// forms, patterns, fonts, images and annotations that is missing or damaged.
+/// An error when nothing of the content can be read or all of it is too much; otherwise everything
+/// about the page, its forms, patterns, fonts, images and annotations that is missing or damaged.
 pub(crate) fn check(
     page: &Page<'_>,
     known: &mut Known,
     contents: &mut Contents<'_>,
 ) -> Result<BTreeSet<Problem>, Unreadable> {
-    let mut check =
-        Check { known, contents, problems: BTreeSet::new(), seen: HashSet::new(), next: Vec::new() };
+    let mut check = Check {
+        known,
+        contents,
+        problems: BTreeSet::new(),
+        places: HashMap::new(),
+        parts: vec![Part { by_itself: true, ..Part::default() }],
+        next: Vec::new(),
+    };
     let state = check.streams_of(page)?;
-    let resources = Rc::new(page.resources().clone());
+    let names = Rc::new(Names { place: std::ptr::null(), resources: page.resources().clone() });
     let syntax = syntax::read(page.page_stream().unwrap_or_default());
-    check.uses(&syntax, state, &resources);
-    check.annotations(page, &resources);
+    check.uses(0, &syntax, state, &names);
+    check.annotations(page, &names);
     // A list and not a recursion, so that deep nesting does no harm; each part is looked at once.
-    while let Some((stream, resources)) = check.next.pop() {
-        check.content(&stream, &resources);
+    while let Some((part, stream, names)) = check.next.pop() {
+        check.content(part, &stream, &names);
+    }
+    if !expansion::is_bearable(&check.parts) {
+        return Err(Unreadable("reading it would take too long, the PDF may be broken".into()));
     }
     Ok(check.problems)
+}
+
+/// What the names in a content stand for.
+struct Names<'a> {
+    /// Where they stand in the file, to tell them apart.
+    place: *const u8,
+    resources: Resources<'a>,
+}
+
+impl<'a> Names<'a> {
+    fn new(resources: Dict<'a>) -> Rc<Self> {
+        Rc::new(Self { place: resources.data().as_ptr(), resources: Resources::new(resources) })
+    }
 }
 
 struct Check<'k, 'x, 'a> {
     known: &'k mut Known,
     contents: &'k mut Contents<'x>,
     problems: BTreeSet<Problem>,
-    seen: HashSet<ObjectIdentifier>,
-    /// Contents to look at, with the resources they use when they have none of their own.
-    next: Vec<(Stream<'a>, Rc<Resources<'a>>)>,
+    /// Where a content with its names stands in `parts`.
+    places: HashMap<(ObjectIdentifier, *const u8), usize>,
+    /// The page is the first.
+    parts: Vec<Part>,
+    /// Parts to look at.
+    next: Vec<(usize, Stream<'a>, Rc<Names<'a>>)>,
 }
 
 impl<'a> Check<'_, '_, 'a> {
@@ -81,17 +107,28 @@ impl<'a> Check<'_, '_, 'a> {
         }
     }
 
-    fn content(&mut self, stream: &Stream<'a>, outer: &Rc<Resources<'a>>) {
-        let id = stream.obj_id();
-        if !self.seen.insert(id) {
-            return;
-        }
+    /// The place of a content in the list of parts. It uses the outer names if it has none itself.
+    fn part(&mut self, stream: Stream<'a>, outer: &Rc<Names<'a>>) -> usize {
+        let own = stream.dict().get::<Dict<'_>>(b"Resources");
+        let names = own.map_or_else(|| Rc::clone(outer), Names::new);
+        *self.places.entry((stream.obj_id(), names.place)).or_insert_with(|| {
+            self.parts.push(Part::default());
+            self.next.push((self.parts.len() - 1, stream, names));
+            self.parts.len() - 1
+        })
+    }
+
+    /// A content that is read once, however often it is shown.
+    fn part_by_itself(&mut self, stream: Stream<'a>, outer: &Rc<Names<'a>>) {
+        let part = self.part(stream, outer);
+        self.parts[part].by_itself = true;
+    }
+
+    fn content(&mut self, part: usize, stream: &Stream<'a>, names: &Rc<Names<'a>>) {
         let state = self.whole(stream, Problem::DamagedContent);
         let new = || Rc::new(syntax::read(&stream.decoded_data().unwrap_or_default()));
-        let syntax = Rc::clone(self.known.0.entry(id).or_insert_with(new));
-        let own = stream.dict().get::<Dict<'_>>(b"Resources");
-        let resources = own.map_or_else(|| Rc::clone(outer), |own| Rc::new(Resources::new(own)));
-        self.uses(&syntax, state, &resources);
+        let syntax = Rc::clone(self.known.0.entry(stream.obj_id()).or_insert_with(new));
+        self.uses(part, &syntax, state, names);
     }
 
     /// Whether the data of a stream can be unpacked and fits its checksum.
@@ -106,25 +143,28 @@ impl<'a> Check<'_, '_, 'a> {
         self.expect(state <= State::Unproven, Problem::UnreadableImage);
     }
 
-    fn uses(&mut self, syntax: &Syntax, state: State, resources: &Rc<Resources<'a>>) {
+    fn uses(&mut self, part: usize, syntax: &Syntax, state: State, names: &Rc<Names<'a>>) {
+        let resources = &names.resources;
+        self.parts[part].length = syntax.length;
         // In data that is known to be whole, a pair that is not closed is how the author wrote it.
         let missing = if state == State::Whole { syntax.unread } else { syntax.faulty };
         self.expect(!missing, Problem::DamagedContent);
         self.expect(!syntax.bad_image, Problem::UnreadableImage);
-        for (kind, name) in &syntax.uses {
+        for Use { kind, name, times } in &syntax.uses {
+            let mut shown = None;
             let found = match kind {
                 Kind::Font => {
                     let font = resources.fonts.get::<Dict<'_>>(name);
                     self.expect(font.is_some(), Problem::UnreadableFont);
-                    font.is_none_or(|font| self.font(&font, resources))
+                    font.is_none_or(|font| self.font(&font, names))
                 }
                 Kind::XObject => {
                     let object = resources.x_objects.get::<Stream<'_>>(name);
-                    object.is_some_and(|object| self.x_object(object, resources))
+                    object.is_some_and(|object| self.x_object(object, names, &mut shown))
                 }
                 Kind::Pattern => match resources.patterns.get::<Object<'_>>(name) {
                     Some(Object::Stream(cell)) => {
-                        self.next.push((cell, Rc::new(Resources::new(Dict::empty()))));
+                        self.part_by_itself(cell, &Names::new(Dict::empty()));
                         true
                     }
                     Some(Object::Dict(_)) => true,
@@ -132,7 +172,7 @@ impl<'a> Check<'_, '_, 'a> {
                 },
                 Kind::State => {
                     let state = resources.ext_g_states.get::<Dict<'_>>(name);
-                    state.is_some_and(|state| self.mask(&state, resources))
+                    state.is_some_and(|state| self.mask(&state, names, &mut shown))
                 }
                 Kind::Shading => resources.shadings.get::<Object<'_>>(name).is_some(),
                 Kind::ColorSpace => {
@@ -141,13 +181,14 @@ impl<'a> Check<'_, '_, 'a> {
                 }
             };
             self.expect(found, Problem::DamagedContent);
+            self.parts[part].shows.extend(shown.map(|shown| (shown, *times)));
         }
     }
 
-    /// Whether it is of a kind that can be drawn.
-    fn x_object(&mut self, object: Stream<'a>, resources: &Rc<Resources<'a>>) -> bool {
+    /// Whether it is of a kind that can be drawn. `shown` is the part it shows.
+    fn x_object(&mut self, object: Stream<'a>, names: &Rc<Names<'a>>, shown: &mut Option<usize>) -> bool {
         match tree::name(object.dict(), b"Subtype").as_deref() {
-            Some(b"Form") => self.next.push((object, Rc::clone(resources))),
+            Some(b"Form") => *shown = Some(self.part(object, names)),
             Some(b"Image") => {
                 self.image(&object);
                 for key in [b"SMask".as_slice(), b"Mask"] {
@@ -162,23 +203,22 @@ impl<'a> Check<'_, '_, 'a> {
         true
     }
 
-    fn mask(&mut self, state: &Dict<'a>, resources: &Rc<Resources<'a>>) -> bool {
+    fn mask(&mut self, state: &Dict<'a>, names: &Rc<Names<'a>>, shown: &mut Option<usize>) -> bool {
         let Some(mask) = state.get::<Dict<'_>>(b"SMask") else { return true };
         let group = mask.get::<Stream<'_>>(b"G");
-        let found = group.is_some();
-        self.next.extend(group.map(|group| (group, Rc::clone(resources))));
-        found
+        *shown = group.map(|group| self.part(group, names));
+        shown.is_some()
     }
 
     /// Whether the drawings of a Type 3 font are there. Problems with other fonts are noted.
-    fn font(&mut self, font: &Dict<'a>, resources: &Rc<Resources<'a>>) -> bool {
+    fn font(&mut self, font: &Dict<'a>, names: &Rc<Names<'a>>) -> bool {
         if tree::name(font, b"Subtype").is_some_and(|kind| kind == b"Type3") {
             let own = font.get::<Dict<'_>>(b"Resources");
-            let resources = own.map_or_else(|| Rc::clone(resources), |own| Rc::new(Resources::new(own)));
+            let names = own.map_or_else(|| Rc::clone(names), Names::new);
             let Some(drawings) = font.get::<Dict<'_>>(b"CharProcs") else { return false };
             let drawings: Vec<_> = drawings.keys().map(|key| drawings.get::<Stream<'_>>(key)).collect();
             let whole = drawings.iter().all(Option::is_some);
-            self.next.extend(drawings.into_iter().flatten().map(|stream| (stream, Rc::clone(&resources))));
+            drawings.into_iter().flatten().for_each(|drawing| self.part_by_itself(drawing, &names));
             return whole;
         }
         let descendants = font.get::<Array<'_>>(b"DescendantFonts");
@@ -203,7 +243,7 @@ impl<'a> Check<'_, '_, 'a> {
         true
     }
 
-    fn annotations(&mut self, page: &Page<'a>, resources: &Rc<Resources<'a>>) {
+    fn annotations(&mut self, page: &Page<'a>, names: &Rc<Names<'a>>) {
         self.expect(tree::has_its_annotations(page), Problem::UnreadableAnnotation);
         for annotation in tree::annotations(page) {
             let hidden = annotation.get::<u32>(b"F").unwrap_or(0) & 0b10_0010 != 0;
@@ -216,7 +256,10 @@ impl<'a> Check<'_, '_, 'a> {
                 _ => None,
             };
             // hayro itself warns of a missing one.
-            self.next.extend(picture.map(|picture| (picture, Rc::clone(resources))));
+            if let Some(picture) = picture {
+                let shown = self.part(picture, names);
+                self.parts[0].shows.push((shown, 1));
+            }
         }
     }
 }

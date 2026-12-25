@@ -292,6 +292,68 @@ fn glyphs_in_glyphs_are_drawn() {
     }
 }
 
+/// Two forms that show each other, on the first page of two. Neither has resources, so each finds
+/// the other in those of the page, over and over.
+fn nested_forms(drawn: &str, times: usize) -> Pdf {
+    let forms = "/Resources << /Font << /F1 3 0 R >> /XObject << /A 8 0 R /B 9 0 R >> >>";
+    let mut file = pages("", &[("/A Do", forms), ("BT /F1 12 Tf 60 100 Td (Ab) Tj ET", "")]);
+    for other in ["/B Do ", "/A Do "] {
+        let content = format!("{drawn} {}", other.repeat(times));
+        file.stream("/Subtype /Form /BBox [0 0 300 200]", content.as_bytes());
+    }
+    Pdf::open(file.bytes()).unwrap()
+}
+
+/// Written out in full they would fill the memory; forms that draw nothing still take time.
+#[test]
+fn forms_that_hold_each_other_end_quickly() {
+    let unseen = "1 g ".repeat(2500);
+    for drawn in ["", "0 0 9 9 re f", "BT /F1 9 Tf (ab) Tj ET", &unseen] {
+        let pdf = nested_forms(drawn, 8);
+        let start = Instant::now();
+        let read = pdf.read(&[0, 1], 1);
+        assert!(start.elapsed() < Duration::from_secs(2), "{drawn}: {:?}", start.elapsed());
+        let error = read[0].as_ref().unwrap_err();
+        assert_eq!(error.to_string(), "reading it would take too long, the PDF may be broken");
+        assert_eq!(read[1].as_ref().unwrap().words[0].text, "Ab", "{drawn}");
+        assert_eq!(pdf.read(&[1, 0], 2), [read[1].clone(), read[0].clone()], "{drawn}");
+        assert!(pdf.document().is_ok() && pdf.digests().is_ok() && pdf.picture(0, 1.0).is_err());
+    }
+}
+
+/// A mask is read anew at each place where it is used.
+#[test]
+fn masks_that_hold_each_other_end_quickly() {
+    let states = "/Resources << /ExtGState << /A << /SMask << /S /Alpha /G 6 0 R >> >> \
+                  /B << /SMask << /S /Alpha /G 7 0 R >> >> >> >>";
+    let uses = |name: &str| -> String {
+        (1..9).map(|i| format!("q 1 0 0 1 {i} 0 cm /{name} gs 0 0 9 9 re f Q ")).collect()
+    };
+    let mut file = pages("", &[(&uses("A"), states)]);
+    for other in ["B", "A"] {
+        file.stream("/Subtype /Form /BBox [0 0 300 200]", uses(other).as_bytes());
+    }
+    let start = Instant::now();
+    assert!(read(&file)[0].is_err());
+    assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());
+}
+
+/// A circle alone is no harm: hayro leaves it after 50 rounds.
+#[test]
+fn forms_that_show_each_other_once_are_read() {
+    let page = nested_forms("0 0 9 9 re f", 1).read(&[0], 1).remove(0).unwrap();
+    assert_eq!(page.drawing.elements.len(), 50);
+}
+
+/// The limit is for what is repeated, not for what the file itself says.
+#[test]
+fn a_large_form_is_read() {
+    let mut file = pages("", &[("/X Do", "/Resources << /XObject << /X 6 0 R >> >>")]);
+    file.stream("/Subtype /Form /BBox [0 0 300 200]", "0 0 1 1 re f\n".repeat(400_000).as_bytes());
+    let page = Pdf::open(file.bytes()).unwrap().read(&[0], 1).remove(0).unwrap();
+    assert_eq!(page.drawing.elements.len(), 400_000);
+}
+
 /// Patterns and masks that need others for each of their parts, twelve levels deep.
 #[test]
 fn patterns_and_masks_in_each_other_end_quickly() {

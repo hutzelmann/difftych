@@ -125,8 +125,12 @@ Open:
   is added up, and a page beyond a fixed limit gives an error. This takes about 2 ms a page. The
   limit is 60 times what the largest page at hand needs, and what stands in the page itself does not
   count. A sound page with several hundred masks as large as the page would be refused too. Reading
-  a page looks at each pattern and glyph once, but at forms as often as they are used: forms that
-  hold each other can still keep it busy without end.
+  a page looks at each pattern and glyph once, but at forms and masks as often as they are used. So
+  before a page is read or drawn, the length of its content is added up as if every form and mask
+  stood written out, and a page beyond 10 MB and 32 times what its contents have by themselves gives
+  an error. The largest page at hand comes to 2.5 % of that. This count comes before hayro starts,
+  because hayro tells nothing of forms that draw nothing. A sound page that shows one form of 1 MB
+  more than about 40 times would be refused too.
 - **Filled moves.** A path of moves alone draws nothing and is left out. But when such places lie on
   one level or upright line and are filled (`10 20 m 50 20 m f`), hayro makes a line of them, in the
   model and in pictures. Level or upright is meant in the path's own coordinates, also when the page

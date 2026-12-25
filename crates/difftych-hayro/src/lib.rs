@@ -5,6 +5,7 @@
 mod content;
 mod convert;
 mod effort;
+mod expansion;
 mod guard;
 mod labels;
 mod navigation;
