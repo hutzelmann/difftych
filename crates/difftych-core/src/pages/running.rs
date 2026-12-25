@@ -225,18 +225,22 @@ fn roman(part: &[char]) -> Option<(char, u64)> {
 }
 
 /// Whether a number goes up with the pages. All steps of a slide may have one number, and "2:01"
-/// may follow "1:38". A few pages may break the order, since they may have been moved with their
-/// old number.
+/// may follow "1:38". The numbering may start again at 1, but must go up more often than that. A few
+/// pages may break the order, since they may have been moved with their old number.
 fn counts_with_pages(found: &[Numbered]) -> bool {
-    let goes_on = |two: &&[Numbered]| {
+    let (mut same, mut up, mut again) = (0, 0, 0);
+    for two in found.windows(2) {
         let (from, to) = (&two[0], &two[1]);
         let pages = (to.0 - from.0) as u64;
-        let step = from.1.iter().zip(&to.1).find(|(from, to)| from != to);
-        step.is_none_or(|(from, to)| to > from && to - from <= pages)
-    };
-    let steps = found.len().saturating_sub(1);
-    let good = found.windows(2).filter(goes_on).count();
-    found.iter().any(|(_, values)| *values != found[0].1) && 5 * good >= 4 * steps
+        match from.1.iter().zip(&to.1).find(|(from, to)| from != to) {
+            None => same += 1,
+            Some((from, to)) if to > from && to - from <= pages => up += 1,
+            Some((from, 1)) if *from > 1 => again += 1,
+            Some(_) => {}
+        }
+    }
+    let good = same + up + if again < up { again } else { 0 };
+    found.iter().any(|(_, values)| *values != found[0].1) && 5 * good >= 4 * found.len().saturating_sub(1)
 }
 
 #[cfg(test)]
@@ -273,6 +277,16 @@ mod tests {
         assert!(counts(&[(0, "1:07"), (1, "1:08"), (2, "2:01"), (3, "2:02")]), "chapters");
         assert!(counts(&[(0, "9/12"), (1, "10/12")]), "with the number of pages");
         assert!(counts(&[(0, "iii"), (1, "iv"), (2, "v"), (4, "vi")]), "roman");
+    }
+
+    #[test]
+    fn page_numbers_may_start_again() {
+        assert!(counts(&[(0, "1"), (1, "2"), (2, "1"), (3, "2")]));
+        assert!(counts(&[(0, "1/2"), (1, "2/2"), (2, "1/3"), (3, "2/3"), (4, "3/3")]), "with their count");
+        assert!(counts(&[(0, "1"), (1, "1"), (2, "2"), (3, "1"), (4, "2")]), "after a single page");
+        assert!(!counts(&[(0, "2"), (1, "1")]), "only down");
+        assert!(!counts(&[(0, "2"), (1, "1"), (2, "2"), (3, "1")]), "down more often than up");
+        assert!(!counts(&[(0, "3"), (1, "4"), (2, "2"), (3, "3")]), "not at 1");
     }
 
     #[test]

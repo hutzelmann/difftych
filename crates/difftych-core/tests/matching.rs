@@ -339,6 +339,27 @@ fn roman_page_numbers_have_no_say() {
     }
 }
 
+/// Nothing but one word and the page number stands on a page, and the numbering starts again at 1.
+#[test]
+fn page_numbers_that_start_again_have_no_say() {
+    let document = |topics: &[&str], numbers: &[&str]| -> Vec<Lines> {
+        let page = |(topic, number): (&&str, &&str)| {
+            // Often enough to win against the one word.
+            let mut lines = only_below(&format!("{number} page-{number} no-{number}"));
+            lines[5] = (*topic).to_owned();
+            lines
+        };
+        topics.iter().zip(numbers).map(page).collect()
+    };
+    let before = document(&["apple", "birch", "cedar", "daisy"], &["1", "2", "1", "2"]);
+    let after = document(&["apple", "birch", "fern", "cedar", "daisy"], &["1", "2", "1", "2", "3"]);
+    for with_digests in [true, false] {
+        let result = compare(&before, &after, with_digests, &Settings::default());
+        assert_eq!(pairs(&result), [(1, 1), (2, 2), (3, 4), (4, 5)]);
+        assert_eq!(alone(&result, Status::Added), [3]);
+    }
+}
+
 /// "I", "mix" and "did" are words as long as they do not count with the pages.
 #[test]
 fn words_that_look_like_roman_numbers_keep_their_say() {
