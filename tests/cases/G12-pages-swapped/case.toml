@@ -18,6 +18,8 @@ moved = { one_of = "swap" }
 
 [page.expect.before]
 changed = ["Cream"]
+shifted = [{ text = "and patience in equal parts", by = [18.96, 0] }]
 
 [page.expect.after]
-changed = ["Milk"]
+changed = ["Buttermilk"]
+shifted = [{ text = "and patience in equal parts", by = [18.96, 0] }]
