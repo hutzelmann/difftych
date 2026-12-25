@@ -1,0 +1,13 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\ttfamily
+\begin{picture}(280,60)
+  \put(0,40){Water boils,}
+  \put(0,24){The second line stays whole.}
+  % \phantom takes the room of the first piece and draws nothing.
+  \put(0,40){\phantom{Water boils, }ice melts.}
+\end{picture}
+\end{document}

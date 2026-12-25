@@ -1,12 +1,11 @@
 id = "N3-wider-number"
 spec = "noise-rules"
 scenario = "A page number gets wider"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
-# The words behind the number move by 5.5 pt, the second line by 0.008 pt.
+# The words behind the number move by 5 pt, the second line by 0.008 pt.
 [[page]]
 before = 1
 after = 1
 status = "unchanged"
-notes = [{ code = "renumbered", text = "8:103" }, { code = "small-shift", by = [5.56, 0] }]
+notes = [{ code = "renumbered", text = "8:103" }, { code = "small-shift", by = [4.98, 0] }]

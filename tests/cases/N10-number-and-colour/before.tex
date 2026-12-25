@@ -1,0 +1,18 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
+\usepackage{xcolor}
+% With hyperref the PDF names each page by its \thepage.
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\renewcommand{\thepage}{8:01}
+See 8:99 for more.
+
+A second line of plain text stands here.
+
+A third line says something else again.
+\newpage
+\renewcommand{\thepage}{8:99}
+More stands here.
+\end{document}

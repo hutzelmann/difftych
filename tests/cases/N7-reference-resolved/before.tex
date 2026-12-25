@@ -1,0 +1,15 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
+% With hyperref the PDF names each page by its \thepage.
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+% LaTeX prints ?? for a reference that it does not know yet.
+See chapter \textbf{??} for more.
+
+Or see chapter 2: easy
+\newpage
+\renewcommand{\thepage}{2:48}
+Chapter 2 is easy.
+\end{document}

@@ -1,8 +1,7 @@
 id = "L7-figure-jumps"
 spec = "levels"
 scenario = "A figure moves by less than the limit"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 # The jump from one step to the next inside the later PDF is another question; see tests/CASES.md.
 [[page]]
@@ -15,4 +14,4 @@ notes = []
 before = 2
 after = 2
 status = "unchanged"
-notes = [{ code = "small-shift", by = [0, 7] }]
+notes = [{ code = "small-shift", by = [0, 6.97] }]

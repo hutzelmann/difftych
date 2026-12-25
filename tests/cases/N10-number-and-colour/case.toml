@@ -1,14 +1,13 @@
 id = "N10-number-and-colour"
 spec = "noise-rules"
 scenario = "Renumbered and recoloured"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1
 after = 1
 status = "changed"
-notes = [{ code = "renumbered", text = "8:103" }, { code = "small-shift", by = [5.56, 0] }]
+notes = [{ code = "renumbered", text = "8:103" }, { code = "small-shift", by = [4.98, 0] }]
 
 [page.expect.before]
 changed = ["A second line of plain text stands here."]

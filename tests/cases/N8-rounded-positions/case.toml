@@ -1,8 +1,7 @@
 id = "N8-rounded-positions"
 spec = "noise-rules"
 scenario = "Rounded positions"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1

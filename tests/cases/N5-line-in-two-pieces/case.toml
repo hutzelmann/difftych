@@ -1,8 +1,7 @@
 id = "N5-line-in-two-pieces"
 spec = "noise-rules"
 scenario = "A line comes in two pieces"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1

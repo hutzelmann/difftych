@@ -1,8 +1,7 @@
 id = "L1-link-address"
 spec = "result-format"
 scenario = "A link leads elsewhere"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [document]
 links = [{ status = "changed", page = { before = 1, after = 1 }, before = "https://example.org/old", after = "https://example.org/new" }]

@@ -1,8 +1,7 @@
 id = "N2-page-number-rule-off"
 spec = "noise-rules"
 scenario = "Page numbers with the rule switched off"
-source = ["../N2-page-number/pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py ../N2-page-number/pair.py"
+source = ["../N2-page-number/before.tex", "../N2-page-number/after.tex"]
 files = { before = "../N2-page-number/before.pdf", after = "../N2-page-number/after.pdf" }
 args = ["--without-rule", "page-numbers"]
 

@@ -1,8 +1,7 @@
 id = "N6-task-inserted"
 spec = "page-matching"
 scenario = "A task goes on to the next page"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1
@@ -10,7 +9,7 @@ after = 1
 status = "changed"
 
 [page.expect.before]
-spots = [[45, 45, 55, 75]]
+spots = [[55, 45, 65, 75]]
 shifted = [
   { text = "Sorting", by = [0, 300] },
   { text = "Sort five cards by hand.", by = [0, 300] },
@@ -30,14 +29,14 @@ after = 2
 status = "shifted"
 
 [page.expect.before]
-shifted = [{ text = "Graphs", by = [0, 300] }, { text = "Trees", other_page = 3 }]
+shifted = [{ text = "Graphs", by = [0, 299.87] }, { text = "Trees", other_page = 3 }]
 rest = "shifted"
 
 [page.expect.after]
 shifted = [
   { text = "Searching", other_page = 1 },
   { text = "Find a word in a list.", other_page = 1 },
-  { text = "Graphs", by = [0, 300] },
+  { text = "Graphs", by = [0, 299.87] },
 ]
 rest = "shifted"
 
@@ -47,9 +46,9 @@ after = 3
 status = "shifted"
 
 [page.expect.before]
-shifted = [{ text = "Graphs", other_page = 2 }, { text = "Trees", by = [0, -300] }]
+shifted = [{ text = "Graphs", other_page = 2 }, { text = "Trees", by = [0, -299.76] }]
 rest = "shifted"
 
 [page.expect.after]
-shifted = [{ text = "Trees", by = [0, -300] }, { text = "Draw a family tree.", by = [0, -300] }]
+shifted = [{ text = "Trees", by = [0, -299.76] }, { text = "Draw a family tree.", by = [0, -299.76] }]
 rest = "shifted"

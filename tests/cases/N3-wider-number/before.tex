@@ -1,0 +1,20 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
+% With hyperref the PDF names each page by its \thepage.
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+Chapters 7 7:28, 8 8:99, 9 9:35
+
+\hspace*{20bp}A second line of plain text stands here.
+\newpage
+\renewcommand{\thepage}{7:28}
+Chapter 7
+\newpage
+\renewcommand{\thepage}{8:99}
+Chapter 8
+\newpage
+\renewcommand{\thepage}{9:35}
+Chapter 9
+\end{document}

@@ -1,8 +1,7 @@
 id = "N2-page-number"
 spec = "noise-rules"
 scenario = "Page numbers move on"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1
