@@ -27,6 +27,62 @@ document SHALL decide.
 - **WHEN** pages hold only drawings and one of the drawings changes
 - **THEN** each page meets the page at its own place
 
+#### Scenario: Pages added at both ends
+- **WHEN** a page is added before the first and one after the last page
+- **THEN** both are added and all others are unchanged
+
+#### Scenario: A page is replaced
+- **WHEN** a page gives way to one with another title and other words
+- **THEN** the old one is removed and the new one is added
+
+#### Scenario: One page removed and another one added
+- **WHEN** a page is removed at one place and another is added at another place
+- **THEN** one is removed, one is added, and all others are unchanged
+
+#### Scenario: An edited page without a title
+- **WHEN** one word changes on a page without a title
+- **THEN** both versions of the page are one pair
+
+#### Scenario: Several pages share a title
+- **WHEN** a page with the same title as an edited page is added before it
+- **THEN** the edited page meets the page it shares most words with, and the other one is added
+
+#### Scenario: Pages without labels and bookmarks
+- **WHEN** a page moves in a PDF without page labels and bookmarks
+- **THEN** every page meets its own earlier version
+
+#### Scenario: A generated overview is put before a page
+- **WHEN** an overview page is added and a later page is edited
+- **THEN** the overview is added and the edited page meets its own earlier version
+
+#### Scenario: A step is added
+- **WHEN** a slide shown in steps gets one more step
+- **THEN** the new step is added and each old step meets itself
+
+#### Scenario: A step changes
+- **WHEN** a word changes in one step of a slide and another step is added
+- **THEN** the edited step is changed and the new one is added
+
+#### Scenario: The last steps only
+- **WHEN** only a step before the last one changes, and the PDFs hold the last steps only
+- **THEN** every page is unchanged
+
+#### Scenario: All kinds of edit at once
+- **WHEN** pages are added, removed, moved and changed in a document of 90 pages
+- **THEN** each of them has its own status and all other pages are unchanged
+
+#### Scenario: Blank pages
+- **WHEN** a blank page is removed at the start and one is added at the end
+- **THEN** the pages with content are unchanged and only blank pages are added or removed
+
+#### Scenario: A document without pages
+- **WHEN** one of the two PDFs has no pages
+- **THEN** every page of the other one is added or removed
+
+#### Scenario: A document compared with itself
+- **WHEN** both sides are the same file
+- **THEN** every page is unchanged and there is no note
+
 ### Requirement: Moved pages
 A page that stands at another place in the document SHALL be reported as `moved`. This SHALL be a
 fact beside its status, since a moved page can also be changed.
@@ -35,6 +91,14 @@ fact beside its status, since a moved page can also be changed.
 - **WHEN** a page is taken out and put back five places earlier, unchanged
 - **THEN** that page is unchanged and moved, and no other page is moved
 
+#### Scenario: A page is moved and edited
+- **WHEN** a page goes to another place and one of its words changes
+- **THEN** the page is changed and moved
+
+#### Scenario: Two pages change places
+- **WHEN** two pages next to each other change places
+- **THEN** both are unchanged and exactly one of them is moved
+
 ### Requirement: Every page is accounted for
 Every page of both documents SHALL be part of the result. A page MAY be in several pairs, when one
 page was split into two.
@@ -42,3 +106,19 @@ page was split into two.
 #### Scenario: One page split into two
 - **WHEN** the content of one page is spread over two pages
 - **THEN** both later pages are paired with the one earlier page or named as added
+
+#### Scenario: A task goes on to the next page
+- **WHEN** a task is inserted and a later one goes to the next page
+- **THEN** each old task meets itself wherever it stands, and only the new task is changed
+
+### Requirement: Speed
+Matching SHALL take less than a second for documents of 1000 pages. Pages with equal content SHALL
+be found without drawing them.
+
+#### Scenario: A thousand pages
+- **WHEN** two documents of 1000 pages are matched, with 11 pages removed and 9 added
+- **THEN** it takes less than a second, not counting the reading, and only those pages are named
+
+#### Scenario: Equal pages are not drawn
+- **WHEN** two builds of the same source are compared
+- **THEN** no page is drawn into pixels

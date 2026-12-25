@@ -26,13 +26,20 @@ follow, 0 for the start. All other pairs SHALL stand in `unchanged` as runs of `
 ### Requirement: Regions
 Each side of a pair SHALL list its regions as `{"box": [left, top, right, bottom], "level": …}` in
 pt from the top left of the visible page. Only the levels `changed` and `shifted` SHALL be listed.
-Boxes SHALL enclose the content without a margin. A shifted region SHALL tell in `by` how far it
-moved from before to after, right and down, or in `other_page` which page of the other document it
-moved to or came from.
+Boxes SHALL enclose the content without a margin.
 
 #### Scenario: Cropped and rotated pages
 - **WHEN** a page has a crop box and a rotation
 - **THEN** boxes are counted from the top left of the page as a viewer shows it
+
+### Requirement: Where a shifted region went
+A shifted region SHALL tell in `by` how far it moved from before to after, right and down, when its
+partner stands on the other page of the same pair. Else it SHALL tell in `other_page` which page of
+the other document it moved to or came from.
+
+#### Scenario: A page is spread over two pages
+- **WHEN** a paragraph of page 1 stands on page 2 and both later pages are paired with page 1
+- **THEN** its region has `other_page` 2 in the first pair and `by` in the second
 
 ### Requirement: Notes
 A pair or the whole result SHALL carry `notes`, each with a fixed `code` for programs and a `text`
@@ -41,6 +48,48 @@ for people. A note about a shift SHALL give it in `by`.
 #### Scenario: Another page size
 - **WHEN** a page gets wider and its content stays
 - **THEN** the pair is listed with a note that names both sizes
+
+#### Scenario: A page grows with its text
+- **WHEN** lines are added and the page gets higher
+- **THEN** the new lines are changed and a note names both sizes
+
+### Requirement: Codes for what moved or stayed
+A note of a page pair about content that moved, or about how much changed, SHALL have one of the codes
+
+- `small-shift`: the largest shift below the limit
+- `moved-to-page`: content went to or came from another page
+- `reflowed`: a paragraph breaks at other places
+- `mostly-changed`: hardly anything stayed
+
+#### Scenario: A note about a shift
+- **WHEN** all text of a page moves by 8 pt
+- **THEN** the page has one note, with the code `small-shift` and the shift in `by`
+
+### Requirement: Codes for what is not marked
+A note of a page pair about a difference that has no mark of its own SHALL have one of the codes
+
+- `renumbered`: other page numbers or citations
+- `reference-resolved`: "??" became a number or a number "??"
+- `page-size`: the page has another size
+- `hidden-text`: text that cannot be seen differs
+- `text-outside-page`: text now runs over the edge
+
+#### Scenario: Hidden text
+- **WHEN** only text that a reader cannot see changes
+- **THEN** the page is unchanged and a note names that text
+
+#### Scenario: Text runs over the edge of the page
+- **WHEN** a longer word stands partly beyond the edge of the page
+- **THEN** a note names the text, and its region ends at the edge
+
+### Requirement: Codes for the whole result
+A note of the whole result SHALL have the code `recoloured` or `font-size`, for one cause on many
+pages, or `producer`, when another program wrote the PDF and built its content in another way.
+
+#### Scenario: One cause on many pages
+- **WHEN** a colour of the theme changes and with it the headings of seven pages
+- **THEN** the headings are changed, and one note of the whole result names the old and the new
+  colour
 
 ### Requirement: Differences without a place
 Changed links, bookmarks and metadata SHALL be listed in `links`, `outline` and `metadata` with
@@ -60,3 +109,28 @@ side of a bookmark that leads to no page. Metadata has no `page`.
 #### Scenario: Another author
 - **WHEN** the author in the metadata changes
 - **THEN** `metadata` has one entry with both values and every page is unchanged
+
+#### Scenario: Another title in the metadata
+- **WHEN** the title in the metadata changes
+- **THEN** `metadata` has one entry with both titles and every page is unchanged
+
+#### Scenario: A title that is empty
+- **WHEN** both PDFs have an empty title in their metadata
+- **THEN** they are compared like all others and `metadata` is empty
+
+### Requirement: Entries for links and bookmarks
+Each entry of `links` and `outline` SHALL have a `status`: `added`, `removed` or `changed`. A link
+inside the document SHALL be compared by the page it reaches, matched by content, so a link to a
+page that only got another number is not listed.
+
+#### Scenario: Links change, stay and go
+- **WHEN** of several links one gets another address, one goes and the others stay
+- **THEN** `links` has one entry for each of the first two and none for the others
+
+#### Scenario: A link that now reaches another page
+- **WHEN** a link still leads to page 3 and another page stands there now
+- **THEN** `links` has one entry for it and the page it stands on is unchanged
+
+#### Scenario: Bookmarks are added
+- **WHEN** the later PDF has bookmarks and the earlier one has none
+- **THEN** `outline` has one entry for each and every page is unchanged

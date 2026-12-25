@@ -14,10 +14,37 @@ drawing without effect, other font names, rounding of positions.
 - **WHEN** positions differ by 0.01 pt
 - **THEN** every page is unchanged and no page has a note
 
+#### Scenario: Another version of the program that wrote the PDF
+- **WHEN** the same source is built with another browser or gets a note for the speaker
+- **THEN** every page is unchanged and there is no note
+
+#### Scenario: Another order of drawing
+- **WHEN** a word is corrected and all words are drawn in another order
+- **THEN** only that word is changed
+
+#### Scenario: A line comes in two pieces
+- **WHEN** a line is drawn in two pieces with a gap that no reader sees
+- **THEN** the page is unchanged and has no note
+
+#### Scenario: Only the heights the fonts claim differ
+- **WHEN** the letters are the same and the fonts claim other heights
+- **THEN** the page is unchanged and has no note
+
+#### Scenario: Underlined words move by less than a point
+- **WHEN** underlined words move by 0.7 pt and keep their line
+- **THEN** the page is unchanged and a note gives the shift
+
+#### Scenario: A PDF written anew by another program
+- **WHEN** a program writes a PDF anew, cuts its words into pieces and draws a soft shadow as a flat
+  area
+- **THEN** every page that looks the same is unchanged, only the shadow is changed, and a note names
+  the other program
+
 ### Requirement: Named rules
 Page numbers, citation numbers and resolved references SHALL count as unchanged and SHALL be named
 in a note with the old and the new text. Each rule SHALL have a name and a switch. A rule SHALL hide
-only what it names, so another difference on the same page still counts.
+only what it names, so another difference on the same page still counts. All rules are on unless the
+caller switches them off.
 
 #### Scenario: Page numbers move on
 - **WHEN** a printed page number changes together with the label of its page
@@ -34,6 +61,45 @@ only what it names, so another difference on the same page still counts.
 #### Scenario: Renumbered and recoloured
 - **WHEN** the page number changes and a line gets a slightly different colour
 - **THEN** the line is changed
+
+#### Scenario: A page number gets wider
+- **WHEN** the new page number has one digit more and pushes the words behind it by 6 pt
+- **THEN** the page is unchanged, with a note for the number and one for the shift
+
+#### Scenario: Page numbers with the rule switched off
+- **WHEN** a printed page number changes and the caller switched the rule off
+- **THEN** the number is changed
+
+#### Scenario: References with the rule switched off
+- **WHEN** "??" becomes a number and the caller switched the rule off
+- **THEN** the number is changed
+
+### Requirement: What each rule covers
+`page-numbers` SHALL take a number for a page number only if it is the label of its own page, or
+stands at the same place on the pages and counts with them. `citations` SHALL cover numbers in
+square brackets that point to the list of references, and the numbers in that list, but no citation
+that gains or loses an entry. `references` SHALL cover "??" that became a number, or the other way
+round, with the words that go with it.
+
+#### Scenario: Page labels printed in the text
+- **WHEN** an inserted slide raises the printed labels of the later slides, such as 1:05 to 1:06
+- **THEN** those slides are unchanged and a note names the numbers
+
+#### Scenario: A page number without a label
+- **WHEN** the PDF has no page labels and a number at the same place counts with the pages
+- **THEN** the number counts as a page number
+
+#### Scenario: A citation is added
+- **WHEN** "[41]" becomes "[41, 42]", and elsewhere a sentence with "[12]" is added
+- **THEN** both are changed
+
+#### Scenario: Numbers in brackets that are no citations
+- **WHEN** "key[0]" becomes "key[1]"
+- **THEN** the word is changed
+
+#### Scenario: A reference is resolved
+- **WHEN** "??" becomes the number it stands for
+- **THEN** the number is unchanged and a note names it
 
 #### Scenario: Plain numbers count
 - **WHEN** "2 apples" becomes "5 apples"

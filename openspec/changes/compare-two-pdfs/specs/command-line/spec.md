@@ -5,7 +5,8 @@
 ### Requirement: Comparing
 `difftych compare <before.pdf> <after.pdf>` SHALL write the result to standard output and nothing
 else. `--shift-limit <pt>` SHALL set the shift limit and `--without-rule <name>` SHALL switch a
-noise rule off. The program SHALL need no network and SHALL write no file the caller did not name.
+noise rule off: `page-numbers`, `citations` or `references`. The program SHALL need no network and
+SHALL write no file the caller did not name.
 
 #### Scenario: Differences are no error
 - **WHEN** two different PDFs are compared
@@ -30,3 +31,7 @@ file and the reason.
 - **WHEN** one of the files is no PDF
 - **THEN** the exit code is 1 and the message names that file
 - **TEST** `crates/difftych-cli/tests/cli.rs::a_file_that_is_no_pdf_is_named`
+
+#### Scenario: A file that was cut off
+- **WHEN** one of the files holds only the first half of a PDF
+- **THEN** the exit code is 1 and the message names that file

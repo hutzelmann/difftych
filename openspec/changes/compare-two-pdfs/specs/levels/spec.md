@@ -5,7 +5,9 @@
 ### Requirement: Three levels
 Every word and every drawing SHALL have one of three levels. *Changed*: it is new, gone or looks
 different. *Only shifted*: it looks the same and stands at least the shift limit away from its old
-place, across or down. *Unchanged*: everything else. A word is what stands between two spaces.
+place, across or down. *Unchanged*: everything else. A word is what stands between two spaces; if a
+part of it changed, the whole word is changed. A word that gets another font, size, colour or
+opacity, a line under or through it, or a bar behind it looks different.
 
 #### Scenario: The brighter level wins
 - **WHEN** levels overlap at one place
@@ -24,9 +26,70 @@ place, across or down. *Unchanged*: everything else. A word is what stands betwe
 - **WHEN** a word keeps its text and place and gets another colour
 - **THEN** it is changed on both sides
 
+#### Scenario: All text moves down
+- **WHEN** all text of a page moves by two lines
+- **THEN** the page is only shifted, and so is every word
+
+#### Scenario: A word changes in text that moves
+- **WHEN** a line is inserted at the top and a word below it is replaced
+- **THEN** the word is changed and the rest of its line is only shifted
+
+#### Scenario: A line gets another colour in text that moves
+- **WHEN** text moves down and one line of it gets another colour
+- **THEN** that line is changed on both sides and the other lines are only shifted
+
+#### Scenario: Only the opacity of a text changes
+- **WHEN** a text becomes half see-through
+- **THEN** it is changed on both sides
+
+#### Scenario: One character changes
+- **WHEN** "-" becomes "+"
+- **THEN** the sign is changed on both sides and nothing else is
+
+#### Scenario: A word changes in coloured code
+- **WHEN** a word changes in a listing whose words have several colours
+- **THEN** the words that differ are changed and the words pushed on are only shifted
+
+#### Scenario: A word changes and the fonts claim other heights
+- **WHEN** a word is replaced and the fonts of the two PDFs claim other heights
+- **THEN** only that word is changed
+
+#### Scenario: A word changes on a dark page
+- **WHEN** a word changes on a page filled with a dark colour
+- **THEN** the word is changed and the fill of the page is not
+
+#### Scenario: Words are underlined
+- **WHEN** a thin line is drawn under words that stay
+- **THEN** those words are changed on both sides
+
+#### Scenario: A bar is put behind words
+- **WHEN** a coloured bar is drawn behind words that stay
+- **THEN** the words are changed on both sides and the bar is changed after
+
+#### Scenario: All text gets a little larger
+- **WHEN** the font size of all text changes and no word does
+- **THEN** the words are changed, what keeps its size is unchanged, and one note names both sizes
+
+#### Scenario: Most of a page changes
+- **WHEN** hardly a word of a page stays
+- **THEN** the page is changed and a note says that most of it is
+
+#### Scenario: A word changes and lines are added at the end
+- **WHEN** a word is replaced and lines are added below
+- **THEN** the word and the new lines are changed and nothing is shifted
+
+#### Scenario: A line is removed
+- **WHEN** a line in the middle is removed
+- **THEN** the line is changed before and the lines below are only shifted
+
+#### Scenario: A page without text
+- **WHEN** one of two bars on a page without text gets shorter
+- **THEN** that bar is changed on both sides
+
 ### Requirement: Shift limit
 A shift below the limit SHALL count as unchanged. The limit SHALL be 10 pt unless the caller sets
-another one. The page SHALL carry a note with the largest shift below the limit.
+another one. The page SHALL carry a note with the largest shift below the limit, unless that is
+less than 0.5 pt.
 
 #### Scenario: A shift below the limit
 - **WHEN** all text of a page moves by 8 pt
@@ -35,6 +98,18 @@ another one. The page SHALL carry a note with the largest shift below the limit.
 #### Scenario: A lower limit
 - **WHEN** the same pages are compared with a limit of 5 pt
 - **THEN** all text is only shifted
+
+#### Scenario: A shift of exactly the limit
+- **WHEN** one line moves by 10 pt and another by 9.9 pt
+- **THEN** the first is only shifted, the second is unchanged and named in the note
+
+#### Scenario: A small shift beside a figure that stays
+- **WHEN** text moves by 6 pt beside a figure that stays
+- **THEN** text and figure are unchanged and a note gives the shift
+
+#### Scenario: A figure moves by less than the limit
+- **WHEN** a figure on one page moves by 7 pt
+- **THEN** the page is unchanged and a note gives the shift of the figure
 
 ### Requirement: A shift of its own
 Each word and each drawing SHALL have its own shift. What moved and also changed SHALL be changed,
@@ -52,13 +127,103 @@ and the rest of the block it belongs to only shifted.
 - **WHEN** a figure moves by more than the limit and no word moves
 - **THEN** the figure is only shifted and the words are unchanged
 
+#### Scenario: A line is removed from a figure that moved
+- **WHEN** a figure moves down and loses one of its lines
+- **THEN** the line is changed before, and the rest of the figure is only shifted on both sides
+
+#### Scenario: A figure moves with its text
+- **WHEN** text and a figure move down together
+- **THEN** both are only shifted by the same distance
+
+#### Scenario: A figure moves and gets another colour
+- **WHEN** a figure moves down with its text and gets another colour
+- **THEN** the whole figure is changed on both sides and the text is only shifted
+
+#### Scenario: A mark is added beside text that moves
+- **WHEN** a program moves down and a mark is added beside it
+- **THEN** the mark is changed and every line of the program is only shifted, also one that holds a
+  single brace
+
+#### Scenario: Columns change places
+- **WHEN** two columns of text change places
+- **THEN** all words are only shifted, across
+
+#### Scenario: Lines change places
+- **WHEN** two lines change places
+- **THEN** both lines are only shifted and all others are unchanged
+
+#### Scenario: One column becomes two
+- **WHEN** the lower half of a column becomes a second column
+- **THEN** its lines are only shifted
+
+#### Scenario: A slide is inserted on a page with four slides
+- **WHEN** a slide is inserted on a page that shows four slides
+- **THEN** the new slide is changed and each other one is only shifted to its new place, also when
+  that is on the next page
+
+#### Scenario: A line is added to a list shown in steps
+- **WHEN** a line is added to a centred list that a slide show uncovers step by step
+- **THEN** the new line and its bullet are changed and the lines above are only shifted
+
+#### Scenario: An item is added to a centred list
+- **WHEN** an item is added to a list in the middle of a page
+- **THEN** the new item is changed, and each other item has the level that its own shift gives
+
+#### Scenario: A paragraph breaks anew
+- **WHEN** a word is added and the lines of the paragraph break at other places
+- **THEN** the new word is changed, each word that moved is only shifted, and a note says that the
+  text flows anew
+
+#### Scenario: A label in a diagram changes
+- **WHEN** a label in a drawn diagram gets longer and its box wider
+- **THEN** the label and its box are changed, and the other boxes have the level that their own
+  shift gives
+
 ### Requirement: Drawings
 A new drawing SHALL be changed on the later side only and a removed one on the earlier side only. A
-drawing with another shape, colour or content SHALL be changed on both sides.
+drawing with another shape, colour or content SHALL be changed on both sides, as one region with
+its inside. The words inside keep their own level.
 
 #### Scenario: A pale colour changes
 - **WHEN** the fill of a box goes from one light grey to another light grey
 - **THEN** the box is changed on both sides
+
+#### Scenario: A drawing is added and the text stays
+- **WHEN** a rectangle is drawn on a page and the text stays
+- **THEN** the rectangle is changed after and nothing is marked before
+
+#### Scenario: A thin line is added
+- **WHEN** a hairline or a slanting line is added
+- **THEN** the line is changed as one region
+
+#### Scenario: The border of a frame changes
+- **WHEN** the border of a frame gets another colour
+- **THEN** the frame is one changed region on both sides, with its inside
+
+#### Scenario: A figure gets another colour
+- **WHEN** a figure gets another colour and stays
+- **THEN** the figure is changed on both sides and the text is unchanged
+
+#### Scenario: A figure is recoloured and a page is added
+- **WHEN** a figure gets another colour and a page is added behind it
+- **THEN** the figure is changed on both sides
+
+#### Scenario: An arrow head changes sides
+- **WHEN** the head of an arrow goes to its other end
+- **THEN** each head is changed on its side, the shaft is unchanged
+
+#### Scenario: An image is replaced
+- **WHEN** an image is replaced by another one at the same place
+- **THEN** the whole image is one changed region on both sides, also where the two agree
+
+#### Scenario: A soft shadow changes
+- **WHEN** the soft shadow of a box gets wider
+- **THEN** the area of the shadow is changed on both sides and the text far from it is unchanged
+
+#### Scenario: Words are inserted in a frame and the fonts claim other heights
+- **WHEN** words are inserted in a frame that grows with them, and the fonts of the two PDFs claim
+  other heights
+- **THEN** the words and the frame are changed, and the text outside keeps its own level
 
 ### Requirement: Insertion spots
 Where words were inserted, the side that lacks them SHALL carry a mark at most 3 pt wide at the
@@ -72,3 +237,26 @@ added page SHALL give no such mark.
 #### Scenario: No mark for an added page
 - **WHEN** a page is added behind another one
 - **THEN** the page before it carries no mark
+
+#### Scenario: A small mark changes the reading order
+- **WHEN** a mark is added that makes programs read the words of a page in another order
+- **THEN** only the mark is changed, and no word that stayed is marked
+
+#### Scenario: A line is added and the words are drawn in another order
+- **WHEN** a line is added below a figure and the words of the figure are drawn in another order
+- **THEN** only the new line is changed
+
+#### Scenario: A word is added in free space
+- **WHEN** a word is added far from all others
+- **THEN** the mark on the earlier side stands at the place of the word, not at the end of another
+  line
+
+#### Scenario: The first word of a line is removed
+- **WHEN** the first word of a line is removed
+- **THEN** the mark on the later side stands at the start of that line, not at the end of the line
+  above
+
+#### Scenario: New words with a drawn symbol
+- **WHEN** words with a small drawn symbol are added at the end of a line
+- **THEN** the words and the symbol are changed, and the other side has one narrow mark and none for
+  the symbol
