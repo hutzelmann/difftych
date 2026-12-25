@@ -1,0 +1,17 @@
+# The page is large, so that a light worked out for a smaller page would not reach its corner.
+id = "plain-word-in-the-corner"
+spec = "levels"
+scenario = "One word replaced"
+source = ["before.tex", "after.tex"]
+
+# The words before it move by less than the limit.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["lazy"]
+
+[page.expect.after]
+changed = ["sleepy"]

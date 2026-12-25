@@ -10,6 +10,8 @@ const WIDER: &str = "M22-wider-page";
 const ADDED: &str = "M16-page-added";
 const FILLS: &str = "plain-page-fills";
 const REPLACED: &str = "D7-page-replaced";
+const INSERTED: &str = "plain-word-inserted";
+const CORNER: &str = "plain-word-in-the-corner";
 
 fn difftych(command: &str, case: &str, arguments: &[&str]) -> Output {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/cases").join(case);
@@ -80,6 +82,91 @@ fn what_changed_looks_like_the_page_and_the_rest_is_dim() {
         }
         let corner = lit.width - 1;
         assert_eq!((lit.at(corner, lit.height - 1), plain.at(corner, 0)), (&[140; 3][..], &[255; 3][..]));
+    }
+}
+
+/// One side of page 1 drawn with the levels and plain, and the regions of the result.
+struct Drawn {
+    side: &'static str,
+    lit: Picture,
+    plain: Picture,
+    regions: Vec<Value>,
+}
+
+fn first_page(case: &str, folder: &Path) -> [Drawn; 2] {
+    pictures(case, &folder.join("lit"), &[]);
+    pictures(case, &folder.join("plain"), &["--plain"]);
+    let result = json(&difftych("compare", case, &[]));
+    ["before", "after"].map(|side| {
+        let read = |kind: &str| Picture::read(&folder.join(kind).join(format!("1-1-{side}.png")));
+        let regions = result["pages"][0]["regions"][side].as_array().expect("a list").clone();
+        Drawn { side, lit: read("lit"), plain: read("plain"), regions }
+    })
+}
+
+impl Drawn {
+    fn boxes(&self, level: &str) -> Vec<[f64; 4]> {
+        let boxes = self.regions.iter().filter(|region| region["level"] == level);
+        boxes.map(|region| [0, 1, 2, 3].map(|i| region["box"][i].as_f64().expect("a number"))).collect()
+    }
+}
+
+/// How far the middle of a pixel is from the nearest box, in pt. 144 dpi are 2 pixels for each pt.
+fn distance(boxes: &[[f64; 4]], x: usize, y: usize) -> f64 {
+    let [x, y] = [x, y].map(|place| (place as f64 + 0.5) / 2.0);
+    let one = |[left, top, right, bottom]: &[f64; 4]| {
+        let across = (left - x).max(x - right).max(0.0);
+        across.hypot((top - y).max(y - bottom).max(0.0))
+    };
+    boxes.iter().map(one).fold(f64::INFINITY, f64::min)
+}
+
+#[test]
+fn each_level_of_the_result_has_its_brightness_in_the_picture() {
+    // How far the light and its soft edge reach at most: 24 pt and 3 times 6 pt, 8 pt and 3 times
+    // 3 pt, and 1 pt for the steps in which it is worked out.
+    const CHANGED: f64 = 43.0;
+    const SHIFTED: f64 = 18.0;
+    for drawn in first_page(INSERTED, &folder("three-levels")) {
+        let Drawn { side, lit, plain, .. } = &drawn;
+        let (changed, shifted) = (drawn.boxes("changed"), drawn.boxes("shifted"));
+        // Pixels with ink in the changed, the shifted and the unchanged part.
+        let mut ink = [0; 3];
+        for (x, y) in (0..lit.height).flat_map(|y| (0..lit.width).map(move |x| (x, y))) {
+            let (to_changed, to_shifted) = (distance(&changed, x, y), distance(&shifted, x, y));
+            let (part, share) = if to_changed == 0.0 {
+                (0, 1.0)
+            } else if to_changed > CHANGED && to_shifted == 0.0 {
+                (1, 0.775)
+            } else if to_changed > CHANGED && to_shifted > SHIFTED {
+                (2, 0.55)
+            } else {
+                continue;
+            };
+            let (is, was) = (lit.at(x, y), plain.at(x, y));
+            ink[part] += usize::from(was[0] < 128);
+            let right =
+                is.iter().zip(was).all(|(is, was)| (f64::from(*is) - f64::from(*was) * share).abs() < 0.6);
+            assert!(right, "{side} at {x}, {y}: {is:?} of {was:?}, not {share}");
+        }
+        // Before, the changed part is only the spot where the word goes.
+        let least = [if *side == "before" { 0 } else { 100 }, 100, 100];
+        assert!(ink.iter().zip(least).all(|(ink, least)| *ink >= least), "{side}: {ink:?}");
+    }
+}
+
+#[test]
+fn a_change_in_the_corner_lights_the_edges_of_the_page() {
+    for drawn in first_page(CORNER, &folder("corner")) {
+        let Drawn { side, lit, plain, .. } = &drawn;
+        let [[left, top, ..]] = drawn.boxes("changed")[..] else { panic!("one changed word") };
+        let [left, top] = [left, top].map(|place| (place * 2.0) as usize);
+        let [right, bottom] = [lit.width - 1, lit.height - 1];
+        let edges = (left..=right).map(|x| (x, bottom)).chain((top..=bottom).map(|y| (right, y)));
+        for (x, y) in edges {
+            assert_eq!(lit.at(x, y), plain.at(x, y), "{side} at {x}, {y}");
+        }
+        assert_eq!((lit.at(0, bottom), lit.at(right, 0)), (&[140; 3][..], &[140; 3][..]));
     }
 }
 
