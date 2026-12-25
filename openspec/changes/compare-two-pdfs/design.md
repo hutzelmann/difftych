@@ -23,6 +23,10 @@ start difftych, read its answer and show it in their own way.
   without a visible reason.
 - **Baselines, not boxes.** The height a font claims to have differs between builds.
 - **Tolerance for positions.** Rounding moves things by up to 0.015 pt between equal builds.
+- **Poppler is the referee for places.** The start and end of each word must agree with Poppler
+  within 0.001 pt; 0.0001 pt was the most measured. MuPDF is a second look at single glyphs: it
+  rounds their widths to a thousandth of an em, which adds up along a line. Its limit is 0.17 pt,
+  and 0.3 pt on pages wider than 400 pt.
 - **Pixels last.** They serve for scans and to check the levels, since a tolerance that hides
   rounding hides pale colours too.
 - **Command line and JSON are the interface.** Starting the program is cheap, so there is no

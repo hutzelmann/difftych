@@ -1,8 +1,10 @@
 //! Places of glyphs and words against MuPDF and Poppler, outside programs that share no code with
 //! hayro.
 //!
-//! MuPDF wrote down the words of all cases (`before.words`), so they are always compared. The other
-//! two tests run where `mutool` and `pdftotext` are installed. `REFEREE=a.pdf:b.pdf` adds files.
+//! Poppler (`pdftotext`) is the referee: it adds up the widths of glyphs exactly, but writes down
+//! words only. MuPDF is a second look at every single glyph, with a wider limit. Both tests run where
+//! the programs are installed. MuPDF also wrote down the words of all cases (`before.words`), so
+//! those are always compared. `REFEREE=a.pdf:b.pdf` adds files.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -11,12 +13,16 @@ use std::process::Command;
 use difftych_hayro::Pdf;
 use difftych_model::{Content, Page, Point, Text, Word};
 
-/// Measured on slides from LaTeX: 0.012 pt in the middle, 0.17 pt at most. MuPDF rounds the widths
-/// of glyphs to a thousandth of an em, which adds up along a line; Poppler does not.
-const MEDIAN: f32 = 0.012;
-const MOST: f32 = 0.17;
-/// Against Poppler, which writes down words only.
+/// Against Poppler, for start and end of a word.
 const MOST_TO_POPPLER: f32 = 0.001;
+/// Against MuPDF. It rounds the widths of glyphs to a thousandth of an em, which adds up along a
+/// line: 0.17 pt at most were measured on narrow pages, 0.27 pt on wide ones.
+const MOST: f32 = 0.17;
+const MOST_IF_WIDE: f32 = 0.3;
+/// In pt.
+const WIDE: f32 = 400.0;
+/// Of all glyphs.
+const MEDIAN: f32 = 0.012;
 
 fn pdfs_of_cases() -> Vec<PathBuf> {
     let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/cases");
@@ -95,12 +101,14 @@ fn unescaped(text: &str) -> String {
 }
 
 /// How far each of our glyphs is from the nearest one of the referee with the same text, or, since
-/// the two may read a symbol otherwise, from any glyph at its very place; and those without one.
+/// the two may read a symbol otherwise, from any glyph at its very place; and those without one or
+/// too far from it.
 fn compare(page: &Page, referee: &[Placed]) -> (Vec<f32>, Vec<String>) {
     let cell = |place: Point| ((place.x / 3.0).round() as i32, (place.y / 3.0).round() as i32);
     let mut grid: HashMap<(i32, i32), Vec<&Placed>> = HashMap::new();
     referee.iter().for_each(|glyph| grid.entry(cell(glyph.1)).or_default().push(glyph));
-    let (mut distances, mut alone) = (Vec::new(), Vec::new());
+    let most = if page.drawing.frame.width() > WIDE { MOST_IF_WIDE } else { MOST };
+    let (mut distances, mut wrong) = (Vec::new(), Vec::new());
     for element in &page.drawing.elements {
         let Content::Glyph(glyph) = &element.content else { continue };
         let text = match &glyph.text {
@@ -118,15 +126,15 @@ fn compare(page: &Page, referee: &[Placed]) -> (Vec<f32>, Vec<String>) {
                 let same = *other == text || text.starts_with(other.as_str());
                 (same, (place.x - glyph.origin.x).abs().max((place.y - glyph.origin.y).abs()))
             })
-            .filter(|(same, distance)| *same || *distance <= MOST)
+            .filter(|(same, distance)| *same || *distance <= most)
             .map(|(_, distance)| distance)
             .min_by(f32::total_cmp);
-        match distance {
-            Some(distance) => distances.push(distance),
-            None => alone.push(format!("{text} at {:?}", glyph.origin)),
+        if distance.is_none_or(|distance| distance > most) {
+            wrong.push(format!("{text} at {:?} is off by {distance:?}", glyph.origin));
         }
+        distances.extend(distance);
     }
-    (distances, alone)
+    (distances, wrong)
 }
 
 #[test]
@@ -138,17 +146,17 @@ fn glyphs_stand_where_the_referee_puts_them() {
     for path in pdfs() {
         let name = path.display();
         let Some(referee) = glyphs_of_referee(&path) else { panic!("{name}: cannot read what mutool says") };
-        let (mut distances, mut alone) = (Vec::new(), Vec::new());
+        let (mut distances, mut off) = (Vec::new(), Vec::new());
         for (page, referee) in read(&path).iter().zip(&referee) {
             let (near, far) = compare(page, referee);
             distances.extend(near);
-            alone.extend(far);
+            off.extend(far);
         }
         let (median, most) = summary(&mut distances);
         println!("{name}: {} glyphs, median {median:.4} pt, most {most:.4} pt", distances.len());
-        if most > MOST || !alone.is_empty() {
-            alone.truncate(5);
-            wrong.push(format!("{name}: most {most}, without a partner {alone:?}"));
+        if !off.is_empty() {
+            off.truncate(5);
+            wrong.push(format!("{name}: {off:?}"));
         }
         all.extend(distances);
     }
