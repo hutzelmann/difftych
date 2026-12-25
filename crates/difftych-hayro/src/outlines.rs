@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use difftych_model::{Content, Digest, Drawing, Hasher, Outline, Rect, Text};
+use difftych_model::{Content, Digest, Drawing, Hasher, Outline, Paint as Painted, Rect, Text};
 use hayro_interpret::color::{AlphaColor, Color};
 use hayro_interpret::font::{Glyph, OutlineGlyph, Type3Glyph};
 use hayro_interpret::hayro_cmap::BfString;
@@ -75,21 +75,57 @@ pub(crate) fn drawn<'a>(caches: &mut Caches<'a>, glyph: &Type3Glyph<'a>, paint: 
 
 /// Of all that is written down about the elements and of the clips that cut them.
 fn digest(drawing: &Drawing) -> Digest {
-    let mut hasher = Hasher::default();
-    let mut line = String::new();
-    for element in &drawing.elements {
-        line.clear();
-        // Writing to a string cannot fail.
-        let _ = write!(line, "{:?}{:?}{:?}", element.content, element.paint, element.blend);
-        for clip in drawing.cutting(element) {
-            let _ = write!(line, "{:?}{:?}", clip.shape, clip.rule);
+    Digests::default().drawing(drawing)
+}
+
+/// Drawings hold others, in tiles, masks and glyphs, and a broken font may nest them deeply with
+/// each used many times. So each inner drawing is read once and stands for itself by its digest.
+#[derive(Default)]
+struct Digests(HashMap<*const Drawing, Digest>);
+
+impl Digests {
+    fn drawing(&mut self, drawing: &Drawing) -> Digest {
+        if let Some(known) = self.0.get(&std::ptr::from_ref(drawing)) {
+            return *known;
         }
-        for group in drawing.groups_of(element) {
-            let _ = write!(line, "{:?}{:?}{:?}", group.opacity, group.mask, group.blend);
+        let mut hasher = Hasher::default();
+        for element in &drawing.elements {
+            let mut line = match &element.content {
+                Content::Glyph(glyph) => format!(
+                    "{:?}{:?}{:?}{:?}{:?}",
+                    glyph.outline.digest, glyph.matrix, glyph.origin, glyph.text, glyph.mode
+                ),
+                content => format!("{content:?}"),
+            };
+            let paint = match &element.paint {
+                Some(Painted::Tiling(tiling)) => {
+                    let cell = self.drawing(&tiling.cell);
+                    format!(
+                        "{cell:?}{:?}{:?}{:?}{:?}",
+                        tiling.step, tiling.matrix, tiling.origin, tiling.opacity
+                    )
+                }
+                paint => format!("{paint:?}"),
+            };
+            line.push_str(&paint);
+            // Writing to a string cannot fail.
+            let _ = write!(line, "{:?}", element.blend);
+            for clip in drawing.cutting(element) {
+                let _ = write!(line, "{:?}{:?}", clip.shape, clip.rule);
+            }
+            for group in drawing.groups_of(element) {
+                let mask = group
+                    .mask
+                    .as_deref()
+                    .map(|mask| (self.drawing(&mask.drawing), &mask.kind, &mask.background, &mask.transfer));
+                let _ = write!(line, "{:?}{mask:?}{:?}", group.opacity, group.blend);
+            }
+            hasher.bytes(line.as_bytes());
         }
-        hasher.bytes(line.as_bytes());
+        let digest = hasher.finish();
+        self.0.insert(drawing, digest);
+        digest
     }
-    hasher.finish()
 }
 
 /// Gives glyphs of Type 3 fonts a sensible size. The matrix of such a font is free: Ghostscript
