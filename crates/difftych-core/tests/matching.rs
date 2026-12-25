@@ -253,6 +253,138 @@ fn printed_page_numbers_have_no_say() {
     assert_eq!(swapped.pages.iter().filter(|pair| pair.moved).count(), 1);
 }
 
+/// A page of words that no other page has, but for the lines that are given.
+fn own(name: &str, title: &str, shared: &[&str]) -> Lines {
+    let line = |row: usize| (0..4).map(|i| format!("{name}{row}{i}")).collect::<Vec<_>>().join(" ");
+    let shared = shared.iter().map(|line| (*line).to_owned());
+    [title.to_owned()].into_iter().chain(shared).chain((0..3).map(line)).collect()
+}
+
+/// Both ends of a document, so that what stands between them cannot meet by its place.
+fn ends() -> [Lines; 2] {
+    [own("start", "Start", &[]), own("end", "End", &[])]
+}
+
+/// What stands on every page of a template, too far from the edge for a header, says nothing about
+/// which pages belong together, even when it is most of a page.
+#[test]
+fn pages_that_share_only_their_template_do_not_meet() {
+    let template = [
+        "Institute of Garden Studies and",
+        "Open Fields course for the summer",
+        "all rights with the authors",
+    ];
+    let page = |name: &str| {
+        let mut lines = vec![String::new(); 4];
+        lines.extend(template.map(str::to_owned));
+        lines.push(format!("{name}1 {name}2 {name}3"));
+        lines
+    };
+    let names = |names: &[&str]| names.iter().map(|name| page(name)).collect::<Vec<_>>();
+    let before = names(&["apple", "birch", "cedar", "daisy", "elder", "fern"]);
+    let after = names(&["birch", "cedar", "daisy", "elder", "fern", "grape"]);
+    for with_digests in [true, false] {
+        let comparison = compare(&before, &after, with_digests, &Settings::default());
+        assert_eq!(pairs(&comparison), [(2, 1), (3, 2), (4, 3), (5, 4), (6, 5)]);
+        assert_eq!(alone(&comparison, Status::Removed), [1]);
+        assert_eq!(alone(&comparison, Status::Added), [6]);
+    }
+}
+
+/// Two texts about one subject share many words. One is removed at the start and the other added at
+/// the end: that is no page that moved.
+#[test]
+fn half_of_the_words_do_not_make_a_page_that_moved() {
+    let shared = ["water light soil seeds", "roots leaves rain wind"];
+    let [start, end] = ends();
+    let before = [own("old", "Sowing", &shared), start.clone(), end.clone()];
+    let after = [start, end, own("new", "Harvest", &shared)];
+    for with_digests in [true, false] {
+        let comparison = compare(&before, &after, with_digests, &Settings::default());
+        assert_eq!(pairs(&comparison), [(2, 1), (3, 2)]);
+        assert_eq!(alone(&comparison, Status::Removed), [1]);
+        assert_eq!(alone(&comparison, Status::Added), [3]);
+    }
+}
+
+/// The same two pages, but now both have the title that no other page has: one page, moved and
+/// written anew.
+#[test]
+fn its_own_title_finds_an_edited_page_that_moved() {
+    let shared = ["water light soil seeds", "roots leaves rain wind"];
+    let [start, end] = ends();
+    let before = [own("old", "Sowing", &shared), start.clone(), end.clone()];
+    let after = [start, end, own("new", "Sowing", &shared)];
+    for with_digests in [true, false] {
+        let comparison = compare(&before, &after, with_digests, &Settings::default());
+        assert_eq!(pairs(&comparison), [(1, 3), (2, 1), (3, 2)]);
+        let moved: Vec<_> =
+            comparison.pages.iter().filter(|pair| pair.moved).map(|pair| pair.before).collect();
+        assert_eq!(moved, [Some(1)]);
+    }
+}
+
+/// Nothing but the title stays, and a new page comes before it.
+#[test]
+fn its_title_finds_a_page_whose_text_is_all_new() {
+    let [start, end] = ends();
+    let before = [start.clone(), own("old", "Sowing", &[]), end.clone()];
+    let after = [start, own("other", "Harvest", &[]), own("new", "Sowing", &[]), end];
+    for with_digests in [true, false] {
+        let comparison = compare(&before, &after, with_digests, &Settings::default());
+        assert_eq!(pairs(&comparison), [(1, 1), (2, 3), (3, 4)]);
+        assert_eq!(alone(&comparison, Status::Added), [2]);
+    }
+}
+
+/// An edited page and a blank one change places. Nobody can tell one blank page from another, so
+/// the page with content keeps its place and the blank one went and came.
+#[test]
+fn a_blank_page_gives_way_to_an_edited_one() {
+    let [start, end] = ends();
+    let page = own("text", "Sowing", &[]);
+    let mut edited = page.clone();
+    edited[2] = "text10 text11 text12 other".into();
+    let before = [start.clone(), page, Lines::new(), end.clone()];
+    let after = [start, Lines::new(), edited, end];
+    for with_digests in [true, false] {
+        let comparison = compare(&before, &after, with_digests, &Settings::default());
+        assert_eq!(pairs(&comparison), [(1, 1), (2, 3), (4, 4)]);
+        assert_eq!(alone(&comparison, Status::Removed), [3]);
+        assert_eq!(alone(&comparison, Status::Added), [2]);
+        assert!(comparison.pages.iter().all(|pair| !pair.moved));
+    }
+}
+
+/// In the order of the later document, a removed page right behind the one it would follow.
+#[test]
+fn pages_are_listed_in_the_order_of_the_later_document() {
+    let page = |name: &str| own(name, &format!("Title{name}"), &[]);
+    let edited = |name: &str| {
+        let mut lines = page(name);
+        lines[2] = "other words here".into();
+        lines
+    };
+    let before = ["a", "b", "c", "d", "e", "f", "g"].map(page);
+    // a and d are removed, g goes to the start, x is new; b, c and e are edited.
+    let after = [page("g"), edited("b"), edited("c"), page("x"), edited("e"), page("f")];
+    for with_digests in [true, false] {
+        let comparison = compare(&before, &after, with_digests, &Settings::default());
+        let listed: Vec<_> =
+            comparison.pages.iter().map(|pair| (pair.before, pair.after, pair.follows)).collect();
+        let wanted = [
+            (Some(1), None, Some(0)),
+            (Some(7), Some(1), None),
+            (Some(2), Some(2), None),
+            (Some(3), Some(3), None),
+            (Some(4), None, Some(3)),
+            (None, Some(4), None),
+            (Some(5), Some(5), None),
+        ];
+        assert_eq!(listed, wanted);
+    }
+}
+
 /// Numbers that look random and are the same on every run.
 struct Dice(u64);
 

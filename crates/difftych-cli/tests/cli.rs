@@ -36,6 +36,32 @@ fn a_file_that_is_no_pdf_is_named() {
     fails_naming(&["compare", "case.toml", "after.pdf"], "case.toml");
 }
 
+/// Both files still show every page they have, so only the refusal keeps them from an answer that
+/// would be wrong about the lost ones.
+#[test]
+fn a_file_that_lost_a_part_is_refused_though_its_pages_can_be_read() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/cases/M14-only-font-heights");
+    let whole = std::fs::read(folder.join("before.pdf")).unwrap();
+    let place = |what: &[u8]| whole.windows(what.len()).rposition(|window| window == what).unwrap();
+    let mut announced = whole.clone();
+    // The document says it has nine pages, and one is there.
+    announced[place(b"/Count 1") + 7] = b'9';
+    let cut = whole[..place(b"startxref")].to_vec();
+    for (name, bytes, reason) in
+        [("nine-pages.pdf", announced, "pages of the document"), ("cut-off.pdf", cut, "file is damaged")]
+    {
+        let pdf = difftych_hayro::Pdf::open(bytes.clone()).unwrap();
+        assert!(pdf.page_count() == 1 && pdf.read(&[0], 1)[0].is_ok(), "{name}");
+        let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+        std::fs::write(&path, bytes).unwrap();
+        let path = path.to_str().unwrap();
+        for files in [[path, "after.pdf"], ["before.pdf", path]] {
+            fails_naming(&["compare", files[0], files[1]], name);
+            fails_naming(&["compare", files[0], files[1]], reason);
+        }
+    }
+}
+
 fn result(arguments: &[&str]) -> serde_json::Value {
     let output = difftych(arguments);
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
@@ -51,6 +77,15 @@ fn the_same_input_gives_the_same_bytes() {
     let first = answer();
     assert!(!first.is_empty());
     assert!(first == answer());
+}
+
+/// The checksums are those that `sha256sum` gives.
+#[test]
+fn each_file_has_its_own_checksum() {
+    let result = result(&["compare", "before.pdf", "after.pdf"]);
+    let before = "57849e16f2dccb1a39c828fb69c67e55788585726c007acec7e5f45a2cbdaaf2";
+    let after = "5ee6e8dc17aa9f3eacbb02bec87a1cdb8467e07349469042881660d0db4351dc";
+    assert_eq!((&result["before"]["sha256"], &result["after"]["sha256"]), (&before.into(), &after.into()));
 }
 
 #[test]
