@@ -236,8 +236,16 @@ impl Expected {
     fn is_at(&self, word: &Word) -> bool {
         let near = |a: f32, b: f32| (a - b).abs() <= MOST;
         let upright = near(word.origin.x, self.left) && near(word.origin.y, self.bottom);
-        let turned = near(word.origin.y, self.top) && (self.left..self.right).contains(&word.origin.x);
+        let turned = near(word.origin.y, self.top) && (self.left - MOST..self.right).contains(&word.origin.x);
         (upright && near(word.end.x, self.right)) || (turned && near(word.end.y, self.bottom))
+    }
+
+    /// A thin space, as between the dots of "[39]. . .", stays inside a word here; MuPDF divides it.
+    fn is_within(&self, word: &Word) -> bool {
+        (word.origin.y - self.bottom).abs() <= MOST
+            && word.origin.x <= self.left + MOST
+            && word.end.x >= self.right - MOST
+            && word.text.contains(&self.text)
     }
 }
 
@@ -280,7 +288,8 @@ fn words_are_those_of_the_referee() {
                 expected.text = text.to_owned();
             }
             let found = words.iter().find(|word| expected.is_at(word)).map(|word| &word.text);
-            if found != Some(&expected.text) {
+            let within = || words.iter().any(|word| expected.is_within(word));
+            if found != Some(&expected.text) && !within() {
                 let Expected { page, left, bottom, text, .. } = &expected;
                 let name = path.display();
                 wrong.push(format!("{name} page {page}: {text:?} at {left}, {bottom} is {found:?}"));
