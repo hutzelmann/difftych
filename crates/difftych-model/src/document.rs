@@ -96,16 +96,19 @@ pub struct Page {
 /// Something in the PDF that is broken or not understood, while the rest could be read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Problem {
-    /// The content of the page does not fit its checksum: it was cut off or altered.
+    /// Some of the content of the page is missing, altered or cannot be understood.
     DamagedContent,
-    /// A font cannot be used; its text stands in another one.
+    /// A font is missing or cannot be used; its text stands in another one.
     UnreadableFont,
     /// The picture of an annotation is missing.
     UnreadableAnnotation,
-    /// An image cannot be decoded. Only seen when the page is drawn.
+    /// An image cannot be decoded. For some kinds only seen when the page is drawn.
     UnreadableImage,
     /// The document announces more pages than can be found.
     MissingPages,
+    /// The end of the file is missing or does not say where the parts are, so they were searched
+    /// for. Any of them may be missing.
+    DamagedFile,
 }
 
 impl std::fmt::Display for Problem {
@@ -116,6 +119,7 @@ impl std::fmt::Display for Problem {
             Self::UnreadableAnnotation => "an annotation has no readable picture",
             Self::UnreadableImage => "an image cannot be read",
             Self::MissingPages => "some pages of the document cannot be found",
+            Self::DamagedFile => "the file is damaged, some of it may be missing",
         })
     }
 }

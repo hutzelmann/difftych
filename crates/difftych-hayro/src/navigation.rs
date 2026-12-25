@@ -10,7 +10,7 @@ use hayro_interpret::hayro_syntax::object::{
 use hayro_interpret::hayro_syntax::page::Page;
 use hayro_interpret::kurbo;
 
-use crate::{content, convert, strings, tree};
+use crate::{convert, strings, tree};
 
 pub(crate) struct Navigation<'a> {
     pdf: &'a Pdf,
@@ -50,7 +50,7 @@ impl<'a> Navigation<'a> {
 
     pub(crate) fn links(&self, page: &Page<'_>) -> Vec<Link> {
         let to_page = convert::affine(page.initial_transform(true).as_coeffs());
-        content::annotations(page)
+        tree::annotations(page)
             .filter(|annotation| tree::name(annotation, b"Subtype").is_some_and(|kind| kind == b"Link"))
             .filter_map(|annotation| {
                 let area = annotation.get::<Rect>(b"Rect")?;
@@ -63,16 +63,22 @@ impl<'a> Navigation<'a> {
             .collect()
     }
 
-    pub(crate) fn bookmarks(&self) -> Vec<Bookmark> {
-        let mut bookmarks = Vec::new();
+    /// Also tells whether all of them were found.
+    pub(crate) fn bookmarks(&self) -> (Vec<Bookmark>, bool) {
+        let (mut bookmarks, mut complete) = (Vec::new(), true);
         let mut seen = HashSet::new();
         let first = |dict: &Dict<'a>, depth: usize| Some((dict.get_ref(b"First")?, depth));
         let root = tree::catalog(self.pdf).and_then(|catalog| catalog.get::<Dict<'_>>(b"Outlines"));
         let mut open: Vec<_> = root.and_then(|root| first(&root, 0)).into_iter().collect();
         while let Some((reference, depth)) = open.pop() {
+            let Some(entry) = self.pdf.xref().get::<Dict<'_>>(reference.into()) else {
+                complete = false;
+                continue;
+            };
             // A bookmark that comes a second time would go on for ever.
-            let entry = self.pdf.xref().get::<Dict<'_>>(reference.into());
-            let Some(entry) = entry.filter(|_| seen.insert(reference)) else { continue };
+            if !seen.insert(reference) {
+                continue;
+            }
             let title = entry.get::<PdfString<'_>>(b"Title").map(|title| strings::decode(&title));
             bookmarks.push(Bookmark {
                 title: title.unwrap_or_default(),
@@ -82,7 +88,7 @@ impl<'a> Navigation<'a> {
             open.extend(entry.get_ref(b"Next").map(|next| (next, depth)));
             open.extend(first(&entry, depth + 1));
         }
-        bookmarks
+        (bookmarks, complete)
     }
 
     /// Where an entry leads: to the place in `key`, or else by its action.

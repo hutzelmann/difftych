@@ -11,7 +11,9 @@ mod outlines;
 mod picture;
 mod recorder;
 mod strings;
+mod syntax;
 mod tree;
+mod whole;
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -38,10 +40,13 @@ impl std::error::Error for Unreadable {}
 /// An open PDF. Pages count from 0.
 pub struct Pdf {
     inner: hayro_syntax::Pdf,
+    /// The file ends as it should and says where its objects are.
+    has_its_end: bool,
 }
 
 impl Pdf {
     pub fn open(bytes: Vec<u8>) -> Result<Self, Unreadable> {
+        let has_its_end = whole::has_its_end(&bytes);
         let opened = guard::run(|| hayro_syntax::Pdf::new(bytes))?;
         let inner = opened.map_err(|error| {
             Unreadable(match error {
@@ -52,7 +57,7 @@ impl Pdf {
                 LoadPdfError::Invalid => "not a readable PDF".into(),
             })
         })?;
-        Ok(Self { inner })
+        Ok(Self { inner, has_its_end })
     }
 
     pub fn page_count(&self) -> usize {
@@ -65,12 +70,23 @@ impl Pdf {
             let navigation = navigation::Navigation::new(&self.inner);
             let labels = labels::read(&self.inner);
             let pages = self.inner.pages().iter().zip(labels);
-            let missing = navigation.announced_pages().is_some_and(|count| count > self.page_count());
+            let (bookmarks, all_bookmarks) = navigation.bookmarks();
+            let all_pages = navigation.announced_pages().is_some_and(|count| count <= self.page_count());
+            let all_annotations = self.inner.pages().iter().all(tree::has_its_annotations);
+            let faults = [
+                (!all_annotations, Problem::UnreadableAnnotation),
+                (!all_pages, Problem::MissingPages),
+                (!self.has_its_end || !all_bookmarks, Problem::DamagedFile),
+            ];
             Document {
                 pages: pages.map(|(page, label)| info(page, label, &navigation)).collect(),
-                bookmarks: navigation.bookmarks(),
+                bookmarks,
                 metadata: strings::metadata(self.inner.metadata()),
-                problems: if missing { vec![Problem::MissingPages] } else { Vec::new() },
+                problems: faults
+                    .into_iter()
+                    .filter(|(found, _)| *found)
+                    .map(|(_, problem)| problem)
+                    .collect(),
             }
         })
     }
@@ -107,7 +123,7 @@ impl Pdf {
     fn read_page<'a>(&'a self, page: usize, caches: &mut Caches<'a>) -> Result<Page, Unreadable> {
         let page = self.page(page)?;
         let read = guard::catch(|| {
-            let mut problems = content::check(page)?;
+            let mut problems = whole::check(page, &mut caches.whole)?;
             let warnings = Warnings::default();
             let transform = convert::affine(page.initial_transform(true).as_coeffs());
             let frame = frame(page);
@@ -123,8 +139,7 @@ impl Pdf {
             let mut drawing = recorder.finish();
             outlines::mend_sizes(&mut drawing);
             problems.extend(warnings.problems());
-            problems.sort_unstable();
-            problems.dedup();
+            let problems = problems.into_iter().collect();
             Ok(Page { words: words(&drawing), drawing, problems })
         });
         // After a crash the caches may hold half of something.
@@ -178,11 +193,7 @@ impl Warnings {
         InterpreterSettings { warning_sink: Arc::new(sink), ..InterpreterSettings::default() }
     }
 
-    /// Each kind once.
     fn problems(&self) -> Vec<Problem> {
-        let mut problems = self.0.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        problems.sort_unstable();
-        problems.dedup();
-        problems
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 }

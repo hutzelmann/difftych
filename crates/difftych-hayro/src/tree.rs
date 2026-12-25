@@ -4,6 +4,7 @@ use std::collections::HashSet;
 
 use hayro_interpret::hayro_syntax::Pdf;
 use hayro_interpret::hayro_syntax::object::{Array, Dict, MaybeRef, Name, Object};
+use hayro_interpret::hayro_syntax::page::Page;
 
 /// The dictionary everything starts from.
 pub(crate) fn catalog(pdf: &Pdf) -> Option<Dict<'_>> {
@@ -39,4 +40,21 @@ pub(crate) fn pairs<'a>(pdf: &'a Pdf, root: Dict<'a>, leaf: &[u8]) -> Vec<(Objec
         nodes.extend(kids.into_iter().rev());
     }
     pairs
+}
+
+pub(crate) fn annotations<'a>(page: &Page<'a>) -> impl Iterator<Item = Dict<'a>> + use<'a> {
+    let list = page.raw().get::<Array<'_>>(b"Annots").unwrap_or_default();
+    list.iter::<Object<'_>>().filter_map(Object::into_dict)
+}
+
+/// Whether the list of annotations and all its entries can be found.
+pub(crate) fn has_its_annotations(page: &Page<'_>) -> bool {
+    match page.raw().get::<Object<'_>>(b"Annots") {
+        Some(Object::Array(list)) => list.raw_iter().all(|item| match item {
+            MaybeRef::Ref(reference) => page.xref().get::<Object<'_>>(reference.into()).is_some(),
+            MaybeRef::NotRef(_) => true,
+        }),
+        Some(Object::Null(_)) => true,
+        other => other.is_none() && !page.raw().contains_key(b"Annots"),
+    }
 }

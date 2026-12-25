@@ -5,7 +5,8 @@ use hayro::vello_cpu::color::palette::css::WHITE;
 use hayro::{PixmapSettings, RenderCache, RenderSettings};
 use hayro_interpret::hayro_syntax::page::Page;
 
-use crate::{Unreadable, Warnings, content};
+use crate::whole::{self, Known};
+use crate::{Unreadable, Warnings};
 
 /// More pixels than this would take gigabytes: an A4 page at 900 dpi fits.
 const MOST_PIXELS: f32 = 100e6;
@@ -13,7 +14,7 @@ const MOST_PIXELS: f32 = 100e6;
 const LONGEST_SIDE: f32 = 65_535.0;
 
 pub(crate) fn draw(page: &Page<'_>, scale: f32) -> Result<Picture, Unreadable> {
-    let mut problems = content::check(page)?;
+    let mut problems = whole::check(page, &mut Known::default())?;
     let (width, height) = page.render_dimensions();
     let (width, height) = (width * scale, height * scale);
     let fits = width >= 1.0
@@ -29,12 +30,10 @@ pub(crate) fn draw(page: &Page<'_>, scale: f32) -> Result<Picture, Unreadable> {
     let cache = RenderCache::new();
     let pixels = hayro::render(page, &cache, &warnings.settings(), &RenderSettings::default(), &size);
     problems.extend(warnings.problems());
-    problems.sort_unstable();
-    problems.dedup();
     Ok(Picture {
         width: pixels.width().into(),
         height: pixels.height().into(),
         pixels: pixels.data().iter().flat_map(|pixel| [pixel.r, pixel.g, pixel.b]).collect(),
-        problems,
+        problems: problems.into_iter().collect(),
     })
 }

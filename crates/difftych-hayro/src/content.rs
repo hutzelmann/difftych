@@ -1,14 +1,14 @@
-//! What a page is made of, by content: digests of pages and images, and whether a page is whole.
+//! What a page is made of, by content: digests of pages and images.
 
 use std::collections::HashMap;
 
-use difftych_model::{Digest, Hasher, Problem};
-use hayro_interpret::hayro_syntax::object::{Array, Dict, MaybeRef, ObjRef, Object, Stream};
+use difftych_model::{Digest, Hasher};
+use hayro_interpret::hayro_syntax::Pdf;
+use hayro_interpret::hayro_syntax::object::{Dict, MaybeRef, ObjRef, Object, Stream};
 use hayro_interpret::hayro_syntax::page::Page;
 use hayro_interpret::hayro_syntax::xref::XRef;
-use hayro_interpret::hayro_syntax::{Filter, Pdf};
 
-use crate::{Unreadable, tree};
+use crate::tree;
 
 /// Deeper nesting is not followed; what holds it then has no digest.
 const DEEPEST: usize = 200;
@@ -171,7 +171,7 @@ impl<'a> Contents<'a> {
             self.add_dict(&mut hasher, part, 0)?;
         }
         // Of an annotation only its picture is drawn.
-        for annotation in annotations(page).filter(|annotation| annotation.contains_key(b"AP")) {
+        for annotation in tree::annotations(page).filter(|annotation| annotation.contains_key(b"AP")) {
             hasher.word(10);
             for key in [b"AP".as_slice(), b"AS", b"F", b"Rect", b"OC"] {
                 match annotation.get_raw::<Object<'_>>(key) {
@@ -193,91 +193,8 @@ impl<'a> Contents<'a> {
     }
 }
 
-pub(crate) fn annotations<'a>(page: &Page<'a>) -> impl Iterator<Item = Dict<'a>> + use<'a> {
-    let list = page.raw().get::<Array<'_>>(b"Annots").unwrap_or_default();
-    list.iter::<Object<'_>>().filter_map(Object::into_dict)
-}
-
 pub(crate) fn digests(pdf: &Pdf) -> Vec<Option<Digest>> {
     let mut contents = Contents::new(pdf.xref(), false);
     let layers = contents.layers(pdf);
     pdf.pages().iter().map(|page| contents.page(page, layers)).collect()
-}
-
-/// Whether the content of a page is there. An error when none of it can be read; a problem when a
-/// part is missing or does not fit its checksum.
-pub(crate) fn check(page: &Page<'_>) -> Result<Vec<Problem>, Unreadable> {
-    let parts: Vec<Option<Stream<'_>>> = match page.raw().get::<Object<'_>>(b"Contents") {
-        Some(Object::Stream(stream)) => vec![Some(stream)],
-        Some(Object::Array(array)) => array
-            .raw_iter()
-            .map(|item| match item {
-                MaybeRef::Ref(reference) => page.xref().get::<Stream<'_>>(reference.into()),
-                MaybeRef::NotRef(_) => None,
-            })
-            .collect(),
-        Some(Object::Null(_)) => Vec::new(),
-        None if !page.raw().contains_key(b"Contents") => Vec::new(),
-        _ => return Err(Unreadable("the content of the page cannot be found".into())),
-    };
-    let states: Vec<State> = parts.iter().map(|part| part.as_ref().map_or(State::Lost, state)).collect();
-    if !states.is_empty() && states.iter().all(|state| *state == State::Lost) {
-        return Err(Unreadable("the content of the page cannot be decoded".into()));
-    }
-    let whole = states.iter().all(|state| *state == State::Whole);
-    Ok(if whole { Vec::new() } else { vec![Problem::DamagedContent] })
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum State {
-    Whole,
-    Damaged,
-    Lost,
-}
-
-/// hayro gives what it could unpack of damaged data without a word, so compare the checksum.
-fn state(stream: &Stream<'_>) -> State {
-    let Ok(data) = stream.decoded_data() else { return State::Lost };
-    if stream.filters().as_slice() != [Filter::FlateDecode] || stream.dict().contains_key(b"DecodeParms") {
-        return State::Whole;
-    }
-    let packed = stream.raw_data();
-    if packed.is_empty() {
-        return State::Lost;
-    }
-    // Some programs count a line end after the data into its length.
-    let end = &packed[packed.len().saturating_sub(8)..];
-    let sum = adler32(&data).to_be_bytes();
-    match end.windows(4).any(|window| window == sum) {
-        true => State::Whole,
-        false if data.is_empty() => State::Lost,
-        false => State::Damaged,
-    }
-}
-
-fn adler32(data: &[u8]) -> u32 {
-    const MODULUS: u32 = 65_521;
-    let (mut a, mut b) = (1, 0);
-    // So many steps cannot overflow 32 bits.
-    for part in data.chunks(5552) {
-        for byte in part {
-            a += u32::from(*byte);
-            b += a;
-        }
-        a %= MODULUS;
-        b %= MODULUS;
-    }
-    b << 16 | a
-}
-
-#[cfg(test)]
-mod tests {
-    use super::adler32;
-
-    #[test]
-    fn checksums_are_those_of_zlib() {
-        assert_eq!(adler32(b""), 1);
-        assert_eq!(adler32(b"Wikipedia"), 0x11e6_0398);
-        assert_eq!(adler32(&[255; 100_000]), 0x149a_302c);
-    }
 }

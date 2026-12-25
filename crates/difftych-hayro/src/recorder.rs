@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use difftych_model::{
-    Blend, Content, Digest, Drawing, Element, Glyph, Group, Hasher, Image, Mask, MaskKind, Mode, Outline,
-    Paint, Point, Rect, Tiling,
+    Blend, Content, Digest, Drawing, Element, Glyph, Group, Hasher, Image, Mask, MaskKind, Mode,
+    Outline, Paint, Point, Rect, Tiling,
 };
 use hayro_interpret::font::{self, GlyphRun, PositionedGlyph};
 use hayro_interpret::hayro_cmap::WritingMode;
@@ -22,12 +22,14 @@ use hayro_interpret::{
 use crate::content::Contents;
 use crate::convert;
 use crate::outlines::{self, Outlines, UNITS};
+use crate::whole::Known;
 
 /// What pages of one document share. Never use it for two documents: hayro's keys and the numbers
 /// of objects are those of one.
 pub(crate) struct Caches<'a> {
     pub(crate) interpreter: InterpreterCache<'a>,
     pub(crate) outlines: Outlines,
+    pub(crate) whole: Known,
     masks: HashMap<u128, Arc<Mask>>,
     tilings: HashMap<u128, Arc<Tiling>>,
     contents: Contents<'a>,
@@ -41,6 +43,7 @@ impl<'a> Caches<'a> {
         Self {
             interpreter: InterpreterCache::new(),
             outlines: Outlines::default(),
+            whole: Known::default(),
             masks: HashMap::new(),
             tilings: HashMap::new(),
             contents: Contents::new(xref, true),

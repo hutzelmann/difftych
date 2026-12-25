@@ -118,17 +118,145 @@ fn content_that_holds_itself_comes_to_an_end() {
     ask(file.bytes());
 }
 
+/// The problems of the first page as it is read and as it is drawn; both must agree.
+fn problems(bytes: Vec<u8>) -> Vec<Problem> {
+    let pdf = Pdf::open(bytes).unwrap();
+    let read = pdf.read(&[0], 1).remove(0).unwrap().problems;
+    assert_eq!(pdf.picture(0, 1.0).unwrap().problems, read);
+    read
+}
+
+/// hayro stops at some of these faults and leaves out others.
+const FAULTS: [&str; 7] = [
+    "70 10 v h f",
+    "re f",
+    "(text) 2 3 4 re f",
+    "1.2.3 +-4 5 6 re f",
+    ") ) >>",
+    "(never closed",
+    "BT (lost) Tk ET",
+];
+
+#[test]
+fn a_fault_in_the_content_is_a_problem_of_the_page() {
+    let page = |fault: &str| {
+        let content = format!("20 150 30 30 re f\n{fault}\nBT /F1 12 Tf 60 100 Td (Ab) Tj ET");
+        pages("", &[(&content, "")]).bytes()
+    };
+    assert_eq!(problems(page("")), []);
+    for fault in FAULTS {
+        assert_eq!(problems(page(fault)), [Problem::DamagedContent], "{fault}");
+    }
+}
+
+#[test]
+fn a_fault_in_a_part_is_a_problem_of_the_page_that_uses_it() {
+    let page = |content: &str, fault: &str| {
+        let resources = "/Resources << /XObject << /X 6 0 R >> /Pattern << /P 7 0 R >> /Font << /F 8 0 R >> \
+                         /ExtGState << /G << /SMask << /S /Alpha /G 6 0 R >> >> >> >>";
+        let annotation = "/Annots [<< /Subtype /Stamp /Rect [0 0 9 9] /AP << /N 6 0 R >> >>]";
+        let entries =
+            if content == "annotation" { format!("{resources} {annotation}") } else { resources.into() };
+        let content = if content == "annotation" { "" } else { content };
+        let mut file = pages("", &[(content, &entries)]);
+        let part = format!("0 0 9 9 re f {fault} 0 0 5 5 re f");
+        file.stream("/Subtype /Form /BBox [0 0 200 200]", part.as_bytes());
+        let tile = "/PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 9 9] /XStep 9 /YStep 9";
+        file.stream(&format!("{tile} /Resources << >>"), part.as_bytes());
+        file.add(
+            "<< /Type /Font /Subtype /Type3 /FontMatrix [1 0 0 1 0 0] /FontBBox [0 0 1 1] /FirstChar 97 \
+             /LastChar 97 /Widths [1] /Encoding << /Differences [97 /a] >> /CharProcs << /a 9 0 R >> >>",
+        );
+        file.stream("", format!("1 0 d0 {part}").as_bytes());
+        problems(file.bytes())
+    };
+    let uses = [
+        "/X Do",
+        "/Pattern cs /P scn 0 0 90 90 re f",
+        "BT /F 9 Tf (a) Tj ET",
+        "/G gs 0 0 9 9 re f",
+        "annotation",
+    ];
+    for content in uses {
+        assert_eq!(page(content, ""), [], "{content}");
+        assert_eq!(page(content, "re f"), [Problem::DamagedContent], "{content}");
+    }
+    assert_eq!(page("0 0 9 9 re f", "re f"), [], "no part is used");
+}
+
+#[test]
+fn what_the_resources_do_not_have_is_a_problem_of_the_page() {
+    let page = |content: &str| problems(pages("", &[(content, "")]).bytes());
+    assert_eq!(page("BT /F9 12 Tf (missing font) Tj ET"), [Problem::UnreadableFont]);
+    for content in ["/X Do", "/G gs", "/S sh", "/C cs", "/Pattern cs /P scn 0 0 9 9 re f"] {
+        assert_eq!(page(content), [Problem::DamagedContent], "{content}");
+    }
+}
+
+#[test]
+fn a_part_of_a_font_that_is_not_in_the_file_is_a_problem() {
+    let resources =
+        "/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /ABCDEF+Lost >> >> >>";
+    let page = pages("", &[("BT /F1 12 Tf 60 100 Td (Ab) Tj ET", resources)]);
+    assert_eq!(problems(page.bytes()), [Problem::UnreadableFont]);
+}
+
+#[test]
+fn a_file_without_its_end_is_a_problem_of_the_document() {
+    let document = |bytes: Vec<u8>| Pdf::open(bytes).unwrap().document().unwrap().problems;
+    let whole = pages("", &[("0 0 9 9 re f", "")]).bytes();
+    let end = find(&whole, b"xref", 0);
+    assert_eq!(document(whole.clone()), []);
+    assert_eq!(document(whole[..end].to_vec()), [Problem::DamagedFile]);
+}
+
+/// Glyphs that show each other: written out in full they would fill the memory.
+#[test]
+fn glyphs_that_hold_each_other_are_read_quickly() {
+    let resources = "/Resources << /Font << /F 6 0 R >> >>";
+    let mut file = pages("", &[("BT /F 9 Tf (abcd) Tj ET", resources)]);
+    file.add(format!(
+        "<< /Type /Font /Subtype /Type3 /FontMatrix [1 0 0 1 0 0] /FontBBox [0 0 1 1] /FirstChar 97 \
+         /LastChar 100 /Widths [1 1 1 1] /Encoding << /Differences [97 /a /b /c /d] >> \
+         /CharProcs << /a 7 0 R /b 8 0 R /c 7 0 R /d 8 0 R >> {resources} >>"
+    ));
+    for text in ["bdbdbdbd", "acacacac"] {
+        file.stream("", format!("1 0 d0 0 0 1 1 re f BT /F 1 Tf ({text}) Tj ET").as_bytes());
+    }
+    assert!(read(&file)[0].is_ok());
+}
+
 /// One byte after another replaced, and the file cut at many places.
 #[test]
-fn damaged_files_never_end_the_program() {
+fn damaged_files_never_end_the_program_and_seldom_lose_content_without_a_word() {
     let whole = include_bytes!("../../../../tests/cases/M19/before.pdf");
+    let (elements, _) = seen(whole.to_vec()).unwrap();
     let step = whole.len() / 60;
+    let (mut read, mut silent) = (0, 0);
+    let mut look = |damaged: Vec<u8>| {
+        ask(damaged.clone());
+        if let Some((found, told)) = seen(damaged) {
+            read += 1;
+            silent += usize::from(found < elements && !told);
+        }
+    };
     for i in (0..whole.len()).step_by(step) {
-        ask(whole[..i].to_vec());
+        look(whole[..i].to_vec());
         for byte in [b'0', 0xff, b'<'] {
             let mut damaged = whole.to_vec();
             damaged[i..(i + 4).min(whole.len())].fill(byte);
-            ask(damaged);
+            look(damaged);
         }
     }
+    println!("{read} damaged files read, {silent} with less content and no problem");
+    assert!(silent * 100 <= read, "{silent} of {read}");
+}
+
+/// How many things are on all pages, and whether any problem was told. `None` if it cannot be opened.
+fn seen(bytes: Vec<u8>) -> Option<(usize, bool)> {
+    let pdf = Pdf::open(bytes).ok()?;
+    let pages = pdf.read(&(0..pdf.page_count()).collect::<Vec<_>>(), 1);
+    let whole = pdf.document().is_ok_and(|document| document.problems.is_empty())
+        && pages.iter().all(|page| page.as_ref().is_ok_and(|page| page.problems.is_empty()));
+    Some((pages.iter().flatten().map(|page| page.drawing.elements.len()).sum(), !whole))
 }

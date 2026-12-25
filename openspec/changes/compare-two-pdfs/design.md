@@ -41,8 +41,14 @@ Worked around in `difftych-hayro`:
 - **Words.** hayro gives glyphs; `difftych-model` builds words from their places.
 - **Crashes.** Some broken PDFs make it panic or recurse deeply. Pages are read on threads with a
   large stack, and a crash makes the page unreadable, not the program end.
-- **Damaged content.** It unpacks what it can and says nothing. The checksum of the packed data and
-  missing objects are checked beside it.
+- **Lost content.** At a wrong path operator hayro stops reading, other wrong ones it leaves out,
+  damaged data it unpacks as far as it can, and it says nothing of any of these. So
+  `difftych-hayro` reads every content a second time: each operator must be known and have its
+  operands, each name must be in the resources, and packed data must fit its checksum. This holds
+  for forms, patterns, masks, Type 3 glyphs and annotations too. What fails is a problem of the
+  page.
+- **Damaged files.** hayro searches a file without a usable list of objects for them. Then the
+  document has a problem, since any part may be missing.
 - **Shadings.** ICC profiles are not visible, so a shading is told apart by sampled colours too.
 - **Type 3 fonts.** Their matrix is not visible. When the size makes no sense, as after
   Ghostscript, it is estimated from the tallest glyph.
@@ -56,7 +62,10 @@ Open:
 - **Text used only as a clip** arrives as invisible text.
 - **Vertical text** comes without the way to the next glyph; one em is assumed.
 - **Fonts that are not embedded** are stretched to their width, so the end of a word may be off.
-- **Missing forms and images** that cannot be decoded are left out without a warning.
+- **Damage that still reads well**, such as another digit in a number or a misspelt entry that may be
+  left out, cannot be told from what the author wrote.
+- **Nested drawings.** hayro draws a pattern or a glyph as often as it is used. In a broken file
+  where glyphs hold each other a picture may take for ever; reading the page does not.
 - **Isolated and knockout groups** are drawn as plain ones in pictures. The model names them.
 - **UserUnit and XMP metadata** are not read.
 - **No limit** of time or memory can be set for a page.
