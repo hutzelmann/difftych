@@ -31,6 +31,11 @@ start difftych, read its answer and show it in their own way.
   weaker pairs at the same place, then parts of a split page.
 - **Reading order is a hint.** Words are matched by text and place. The order inside a PDF changes
   without a visible reason.
+- **Whole lines before single words.** In lines of one wording and in tables a word has a good partner
+  in many lines, and only the line as a whole tells which one is right. So equal lines are joined
+  first, then those that went over the end of a page while the text beside them moved, then lines
+  that keep their order and share at least half of what tells them apart. A word counts less the
+  more lines hold it, and a number less than a word, since an added line changes all numbers below.
 - **Partners by what stands around.** Many words and bullets occur several times. So each possible
   pair is weighed by the things around it that went the same way and by the words before and behind.
   Pairs with much support come first, then runs of words and drawings that went to another page, then

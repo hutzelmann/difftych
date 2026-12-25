@@ -125,6 +125,30 @@ be changed, and so SHALL two single words that change places there: the line say
 - **WHEN** the last line of a page goes to the start of the next page
 - **THEN** the line is only shifted on both pages and names the other page
 
+#### Scenario: A line is added among lines of one wording
+- **WHEN** a line is added among lines that share all words but one
+- **THEN** only the new line is changed, and each line below it is only shifted by the same distance
+
+#### Scenario: Lines of one wording flow over several pages
+- **WHEN** a line is added on the first of several pages with lines that share all words but one
+- **THEN** only the new line is changed, and the last line of each page is only shifted and names the
+  next page
+
+#### Scenario: A row is added to a table with equal cells
+- **WHEN** a row is added to a table whose rows differ in their first cell only
+- **THEN** all cells of the new row are changed and all rows below it are only shifted
+
+#### Scenario: A table with equal cells flows over several pages
+- **WHEN** a row is added on the first page of such a table and the last row of each page goes to the
+  next one
+- **THEN** only the new row is changed, and each row that went over is only shifted and names the
+  other page
+
+#### Scenario: An item is removed from a numbered list
+- **WHEN** an item is removed from a numbered list that goes over two pages
+- **THEN** its words are changed before, and the words of the items below are only shifted although
+  their numbers differ
+
 #### Scenario: A line is added to a figure that moved
 - **WHEN** a figure moves down and gets one more line
 - **THEN** the new line is changed after, and the rest of the figure is only shifted on both sides

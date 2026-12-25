@@ -304,3 +304,88 @@ fn a_page_against_itself_has_no_boxes() {
     let found = compare(std::slice::from_ref(&one), std::slice::from_ref(&one));
     assert!(found.pages.iter().all(|pair| pair.status == Status::Unchanged));
 }
+
+/// Whether each line holds only this level, by the text of its words.
+fn levels_of(regions: &[Region], texts: &[&str], x: f32, y: f32) -> Vec<Vec<Level>> {
+    let of_line = |(n, text): (usize, &&str)| {
+        let all = line(text, x, y + n as f32 * LINE);
+        let mut found: Vec<Level> = all.iter().map(|thing| level(regions, thing)).collect();
+        found.dedup();
+        found
+    };
+    texts.iter().enumerate().map(of_line).collect()
+}
+
+const WATER: [&str; 5] = [
+    "the apple bed gets water",
+    "the birch bed gets water",
+    "the cedar bed gets water",
+    "the daisy bed gets water",
+    "the elder bed gets water",
+];
+
+#[test]
+fn a_line_removed_from_one_of_two_columns_leaves_the_other_one_alone() {
+    let right = ["the fern bed gets water", "the garlic bed gets water", "the hazel bed gets water"];
+    let left = [WATER[0], WATER[2], WATER[3], WATER[4]];
+    let before = [lines(&WATER, 40.0, 100.0), lines(&right, 220.0, 100.0)].concat();
+    let after = [lines(&left, 40.0, 100.0), lines(&right, 220.0, 100.0)].concat();
+    let [old, new] = boxes(before, after);
+    let (same, moved, gone) = (vec![Level::Unchanged], vec![Level::Shifted], vec![Level::Changed]);
+    let wanted = [same.clone(), gone, moved.clone(), moved.clone(), moved.clone()];
+    assert_eq!(levels_of(&old, &WATER, 40.0, 100.0), wanted);
+    assert_eq!(levels_of(&new, &left, 40.0, 100.0), [same.clone(), moved.clone(), moved.clone(), moved]);
+    for regions in [&old, &new] {
+        assert_eq!(levels_of(regions, &right, 220.0, 100.0), [same.clone(), same.clone(), same.clone()]);
+    }
+}
+
+/// Two pages, of which the last line of the first one is removed. The first line of the second page
+/// takes its place, and all but one word of the two lines are the same.
+fn removed_at_the_end() -> [Vec<Vec<Thing>>; 2] {
+    let page = |texts: &[&str]| lines(texts, 40.0, 100.0);
+    let second = ["the fern bed gets water", "the garlic bed gets water", "the hazel bed gets water"];
+    [vec![page(&WATER), page(&second)], vec![page(&[&WATER[..4], &second[..1]].concat()), page(&second[1..])]]
+}
+
+#[test]
+fn a_line_that_takes_the_place_of_a_removed_one_comes_from_the_next_page() {
+    let [before, after] = removed_at_the_end();
+    let found = compare(&before, &after);
+    let pair = |page: usize| found.pages.iter().find(|pair| pair.before == Some(page)).cloned();
+    let (Some(one), Some(two)) = (pair(1), pair(2)) else { panic!("both pages differ: {found:?}") };
+    let last = 100.0 + 4.0 * LINE;
+    assert_eq!(levels_of(&one.regions.before, &WATER[4..], 40.0, last), [[Level::Changed]]);
+    let fern = ["the fern bed gets water"];
+    assert_eq!(levels_of(&one.regions.after, &fern, 40.0, last), [[Level::Shifted]]);
+    assert_eq!(levels_of(&two.regions.before, &fern, 40.0, 100.0), [[Level::Shifted]]);
+    assert!(one.regions.after.iter().any(|region| region.other_page == Some(2)), "{one:?}");
+    assert!(two.regions.after.iter().all(|region| region.level == Level::Shifted), "{two:?}");
+}
+
+#[test]
+fn pages_named_as_a_pair_are_compared_without_the_next_page() {
+    let [before, after] = removed_at_the_end();
+    let (old, new) = (read(&before), read(&after));
+    let settings = Settings { pairs: vec![[0, 0]], ..Settings::default() };
+    let found = Plan::new(&old.0, &new.0, &settings).compare(&old.1, &new.1);
+    let Some(one) = found.pages.iter().find(|pair| pair.before == Some(1)) else { panic!("{found:?}") };
+    let last = 100.0 + 4.0 * LINE;
+    // Only "elder" gave way to "fern"; the words after it moved by one letter.
+    let [the, name, bed] = [50.0, 72.0, 95.0].map(|x| at(&one.regions.before, x, last - 3.0));
+    assert_eq!([the, name, bed], [Level::Unchanged, Level::Changed, Level::Unchanged], "{one:?}");
+}
+
+#[test]
+fn single_words_that_change_places_in_a_line_are_changed() {
+    let text = |line: &str| lines(&[WATER[0], line, WATER[2]], 40.0, 100.0);
+    let (old, new) = ("set x to m - n in the loop", "set x to n - m in the loop");
+    let [before, after] = boxes(text(old), text(new));
+    for (regions, line) in [(&before, old), (&after, new)] {
+        let words = lines(&[line], 40.0, 100.0 + LINE);
+        let is: Vec<Level> = words.iter().map(|word| level(regions, word)).collect();
+        let mut wanted = [Level::Unchanged; 9];
+        (wanted[3], wanted[5]) = (Level::Changed, Level::Changed);
+        assert_eq!(is, wanted, "{line}: {regions:?}");
+    }
+}

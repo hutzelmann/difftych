@@ -1,0 +1,30 @@
+id = "plain-row-among-equal-cells"
+spec = "levels"
+scenario = "A row is added to a table with equal cells"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+# All rows but for their first cell are the same. The new row has four cells of its own.
+[page.expect.before]
+rest = "shifted"
+unchanged = ["apple 10 kg ok", "birch 10 kg ok", "cedar 10 kg ok"]
+shifted = [
+  { text = "daisy 10 kg ok", by = [0, 11.96] },
+  { text = "fern 10 kg ok", by = [0, 11.96] },
+  { text = "garlic 10 kg ok", by = [0, 11.96] },
+]
+spots = [[22, 45, 30, 70], [79, 45, 87, 70], [121, 45, 129, 70], [163, 45, 171, 70]]
+
+[page.expect.after]
+rest = "shifted"
+unchanged = ["apple 10 kg ok", "birch 10 kg ok", "cedar 10 kg ok"]
+changed = ["zinnia 10 kg ok"]
+shifted = [
+  { text = "daisy 10 kg ok", by = [0, 11.96] },
+  { text = "fern 10 kg ok", by = [0, 11.96] },
+  { text = "garlic 10 kg ok", by = [0, 11.96] },
+]

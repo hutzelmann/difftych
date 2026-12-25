@@ -23,7 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use chain::{Fit, gap, heaviest};
 use content::{Contents, Library, Likeness, Vocabulary, without};
 pub use known::Known;
-use running::Running;
+pub use running::Running;
 
 use crate::compare::Pages;
 use crate::result::Sides;

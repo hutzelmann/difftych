@@ -3,16 +3,19 @@
 //! In this order:
 //!
 //! 1. `items`: words and drawings, with equal numbers for equal contents,
-//! 2. `partners`: partners on pages that belong together, by what stands around each thing,
-//! 3. `travel`: partners on other pages, for text and figures that are free so far,
-//! 4. `gaps`: single words between words that have a partner,
-//! 5. `marks`, `bars`, `order`: frames and lines that grew, lines under words, what came to lie on top,
-//! 6. `spots`, `regions`, `notes`, `causes`: what the reader gets.
+//! 2. `lines`: whole lines that stayed the same or nearly so, also over the end of a page,
+//! 3. `partners`: partners on pages that belong together, by what stands around each thing,
+//! 4. `travel`: partners on other pages, for text and figures that are free so far,
+//! 5. `gaps`: single words between words that have a partner,
+//! 6. `marks`, `bars`, `order`: frames and lines that grew, lines under words, what came to lie on top,
+//! 7. `spots`, `regions`, `notes`, `causes`: what the reader gets.
 
+mod align;
 mod bars;
 mod causes;
 mod gaps;
 mod items;
+mod lines;
 mod links;
 mod marks;
 mod notes;
@@ -37,6 +40,7 @@ use spots::View;
 use crate::Level;
 use crate::compare::{Pages, Settings};
 use crate::look;
+use crate::pages::Running;
 use crate::result::{Note, Region, Sides};
 
 /// A shift of exactly the limit counts, and rounding must not undo that, in pt.
@@ -62,13 +66,17 @@ pub fn compare(
     }
     let groups = groups(pairs, alone);
     let mut keys = Keys::default();
-    let old = Side::new(before, &groups.before, &mut keys);
-    let new = Side::new(after, &groups.after, &mut keys);
+    let mut running = Running::default();
+    [before, after].into_iter().for_each(|pages| running.add(pages));
+    let old = Side::new(before, &groups.before, &running, &mut keys);
+    let new = Side::new(after, &groups.after, &running, &mut keys);
     let mut links = Links::new(&old, &new);
+    let named = |side: usize| settings.pairs.iter().map(|pair| pair[side]).collect();
+    let named = Sides { before: named(0), after: named(1) };
+    lines::join(&mut links, &named);
     let search = Search::new(&links);
     search.sure(&mut links);
-    let named = |side: usize| settings.pairs.iter().map(|pair| pair[side]).collect();
-    travel::find(&mut links, &search, &Sides { before: named(0), after: named(1) });
+    travel::find(&mut links, &search, &named);
     search.rest(&mut links);
     gaps::fill(&mut links);
     marks::join_resized(&mut links, pairs);

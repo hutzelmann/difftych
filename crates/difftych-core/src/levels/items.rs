@@ -1,14 +1,15 @@
 //! What stands on the pages of one document: its words and its drawings, each with a number for
 //! its content, so that things that may be partners have the same number.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use difftych_model::{Digest, Element, Hasher, Page, Paint, Point, Rect, Word};
 
 use super::objects::{self, Shapes};
-use super::rows::{self, Place};
+use super::rows::{self, Place, Words};
 use crate::compare::Pages;
 use crate::look::{self, Letters};
+use crate::pages::Running;
 
 /// The boxes of short words reach at least so high, in em.
 const HEIGHT: f32 = 0.7;
@@ -50,6 +51,9 @@ pub struct Side<'a> {
     pub pages: &'a Pages,
     pub items: Vec<Item>,
     of_page: BTreeMap<usize, std::ops::Range<usize>>,
+    /// The words of each page by rows and by lines, from top to bottom, without headers and footers.
+    pub rows: BTreeMap<usize, Vec<Words>>,
+    pub lines: BTreeMap<usize, Vec<Words>>,
     /// The paints that fill whole pages.
     pub grounds: BTreeMap<usize, Vec<Paint>>,
 }
@@ -63,14 +67,27 @@ pub struct Keys<'a> {
 
 impl<'a> Side<'a> {
     /// `groups` gives the pages to look at, each with its group.
-    pub fn new(pages: &'a Pages, groups: &BTreeMap<usize, usize>, keys: &mut Keys<'a>) -> Self {
-        let mut side = Self { pages, items: Vec::new(), of_page: BTreeMap::new(), grounds: BTreeMap::new() };
+    pub fn new(
+        pages: &'a Pages,
+        groups: &BTreeMap<usize, usize>,
+        running: &Running,
+        keys: &mut Keys<'a>,
+    ) -> Self {
+        let mut side = Self {
+            pages,
+            items: Vec::new(),
+            of_page: BTreeMap::new(),
+            rows: BTreeMap::new(),
+            lines: BTreeMap::new(),
+            grounds: BTreeMap::new(),
+        };
         for (number, group) in groups {
             if let Some(page) = pages.get(number) {
                 let start = side.items.len();
                 side.add_words(*number, *group, page, keys);
                 side.add_drawings(*number, *group, page, keys);
                 side.of_page.insert(*number, start..side.items.len());
+                side.leave_out_running(*number, &running.without(page));
             }
         }
         side
@@ -84,8 +101,11 @@ impl<'a> Side<'a> {
             .enumerate()
             .filter(|(_, word)| !word.hidden && !word.elements.is_empty())
             .collect();
-        let places = rows::places(&seen.iter().map(|(_, word)| *word).collect::<Vec<_>>());
-        for ((index, word), mut place) in seen.into_iter().zip(places) {
+        let mut order = rows::order(&seen.iter().map(|(_, word)| *word).collect::<Vec<_>>());
+        order.rows.iter_mut().chain(&mut order.lines).flatten().for_each(|word| *word += start);
+        self.rows.insert(number, order.rows);
+        self.lines.insert(number, order.lines);
+        for ((index, word), mut place) in seen.into_iter().zip(order.places) {
             place.next = place.next.map(|next| next + start);
             place.previous = place.previous.map(|previous| previous + start);
             let (text, look) = names(page, word);
@@ -100,6 +120,19 @@ impl<'a> Side<'a> {
                 kind: Kind::Word(index),
                 place,
             });
+        }
+    }
+
+    /// Leaves out the rows and lines that are only header or footer. They stand still and say nothing
+    /// about the text beside them.
+    fn leave_out_running(&mut self, number: usize, text: &[&Word]) {
+        let text: HashSet<*const Word> = text.iter().map(|word| std::ptr::from_ref(*word)).collect();
+        let items: HashSet<usize> = self
+            .on(number)
+            .filter(|item| self.word(*item).is_some_and(|word| text.contains(&std::ptr::from_ref(word))))
+            .collect();
+        for lines in [&mut self.rows, &mut self.lines] {
+            lines.entry(number).or_default().retain(|line| line.iter().any(|item| items.contains(item)));
         }
     }
 

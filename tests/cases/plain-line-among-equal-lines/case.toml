@@ -1,0 +1,38 @@
+id = "plain-line-among-equal-lines"
+spec = "levels"
+scenario = "A line is added among lines of one wording"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+# Lines 1 to 3 stay, a line goes in below them, and lines 4 to 9 move down by one line.
+[page.expect.before]
+rest = "shifted"
+unchanged = [
+  "Bed 1 gets two buckets of water every day.",
+  "Bed 2 gets two buckets of water every day.",
+  "Bed 3 gets two buckets of water every day.",
+]
+shifted = [
+  { text = "Bed 4 gets two buckets of water every day.", by = [0, 11.96] },
+  { text = "Bed 6 gets two buckets of water every day.", by = [0, 11.96] },
+  { text = "Bed 9 gets two buckets of water every day.", by = [0, 11.96] },
+]
+spots = [[17, 45, 23, 70]]
+
+[page.expect.after]
+rest = "shifted"
+unchanged = [
+  "Bed 1 gets two buckets of water every day.",
+  "Bed 2 gets two buckets of water every day.",
+  "Bed 3 gets two buckets of water every day.",
+]
+changed = ["The roses need no water at all."]
+shifted = [
+  { text = "Bed 4 gets two buckets of water every day.", by = [0, 11.96] },
+  { text = "Bed 6 gets two buckets of water every day.", by = [0, 11.96] },
+  { text = "Bed 9 gets two buckets of water every day.", by = [0, 11.96] },
+]

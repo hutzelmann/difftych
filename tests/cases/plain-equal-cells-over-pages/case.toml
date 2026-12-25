@@ -1,0 +1,70 @@
+id = "plain-equal-cells-over-pages"
+spec = "levels"
+scenario = "A table with equal cells flows over several pages"
+source = ["before.tex", "after.tex"]
+
+# Seven rows stand on a page. The new row pushes the last row of each page to the next one.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+rest = "shifted"
+unchanged = ["apple 10 kg ok", "birch 10 kg ok", "cedar 10 kg ok"]
+shifted = [
+  { text = "daisy 10 kg ok", by = [0, 11.96] },
+  { text = "fern 10 kg ok", by = [0, 11.96] },
+  { text = "garlic 10 kg ok", other_page = 2 },
+]
+spots = [[22, 45, 30, 70], [79, 45, 87, 70], [121, 45, 129, 70], [163, 45, 171, 70]]
+
+[page.expect.after]
+rest = "shifted"
+unchanged = ["apple 10 kg ok", "birch 10 kg ok", "cedar 10 kg ok"]
+changed = ["zinnia 10 kg ok"]
+shifted = [
+  { text = "daisy 10 kg ok", by = [0, 11.96] },
+  { text = "fern 10 kg ok", by = [0, 11.96] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+
+[page.expect.before]
+rest = "shifted"
+shifted = [
+  { text = "hazel 10 kg ok", by = [0, 11.96] },
+  { text = "maple 10 kg ok", by = [0, 11.96] },
+  { text = "nettle 10 kg ok", other_page = 3 },
+]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [
+  { text = "garlic 10 kg ok", other_page = 1 },
+  { text = "hazel 10 kg ok", by = [0, 11.96] },
+  { text = "maple 10 kg ok", by = [0, 11.96] },
+]
+
+[[page]]
+before = 3
+after = 3
+status = "shifted"
+
+[page.expect.before]
+rest = "shifted"
+shifted = [
+  { text = "olive 10 kg ok", by = [0, 11.96] },
+  { text = "rose 10 kg ok", by = [0, 11.96] },
+]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [
+  { text = "nettle 10 kg ok", other_page = 2 },
+  { text = "olive 10 kg ok", by = [0, 11.96] },
+  { text = "rose 10 kg ok", by = [0, 11.96] },
+]

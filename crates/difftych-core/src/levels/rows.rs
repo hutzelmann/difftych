@@ -59,8 +59,20 @@ impl Line {
     }
 }
 
-/// The place of each word, in the order of `words`.
-pub fn places(words: &[&Word]) -> Vec<Place> {
+/// Words from left to right, as indices.
+pub type Words = Vec<usize>;
+
+/// The words of a page in their order.
+pub struct Order {
+    /// The place of each word, in the order of the words given.
+    pub places: Vec<Place>,
+    /// All words at one height, from top to bottom: a row of a table, or lines side by side.
+    pub rows: Vec<Words>,
+    /// The same, but divided where a gap is wide.
+    pub lines: Vec<Words>,
+}
+
+pub fn order(words: &[&Word]) -> Order {
     let mut directions: BTreeMap<(i32, i32), Vec<Along>> = BTreeMap::new();
     for (index, word) in words.iter().enumerate() {
         let way = direction(word);
@@ -71,8 +83,13 @@ pub fn places(words: &[&Word]) -> Vec<Place> {
         directions.entry(key).or_default().push(placed);
     }
     let mut places = vec![Place::default(); words.len()];
+    let indices = |words: &[Along]| words.iter().map(|word| word.index).collect::<Words>();
+    let (mut all_rows, mut all_lines) = (Vec::new(), Vec::new());
     for words in directions.into_values() {
-        let lines = lines(words);
+        let rows = rows(words);
+        all_rows.extend(rows.iter().map(|row| indices(row)));
+        let lines = lines(rows);
+        all_lines.extend(lines.iter().map(|line| indices(&line.words)));
         let next = next_lines(&lines);
         for (line, next) in lines.iter().zip(next) {
             places[line.words[0].index].starts_line = true;
@@ -84,7 +101,7 @@ pub fn places(words: &[&Word]) -> Vec<Place> {
             }
         }
     }
-    places
+    Order { places, rows: all_rows, lines: all_lines }
 }
 
 fn join(places: &mut [Place], first: usize, second: usize) {
@@ -92,8 +109,8 @@ fn join(places: &mut [Place], first: usize, second: usize) {
     places[second].previous = Some(first);
 }
 
-/// Lines from top to bottom, those with a wide gap as two.
-fn lines(mut words: Vec<Along>) -> Vec<Line> {
+/// Words of about the same height, from top to bottom.
+fn rows(mut words: Vec<Along>) -> Vec<Vec<Along>> {
     words.sort_by(|a, b| a.down.total_cmp(&b.down).then(a.from.total_cmp(&b.from)));
     let mut rows: Vec<Vec<Along>> = Vec::new();
     for word in words {
@@ -107,9 +124,14 @@ fn lines(mut words: Vec<Along>) -> Vec<Line> {
             None => rows.push(vec![word]),
         }
     }
+    rows.iter_mut().for_each(|row| row.sort_by(|a, b| a.from.total_cmp(&b.from)));
+    rows
+}
+
+/// Lines from top to bottom: rows, those with a wide gap as two.
+fn lines(rows: Vec<Vec<Along>>) -> Vec<Line> {
     let mut lines = Vec::new();
-    for mut row in rows {
-        row.sort_by(|a, b| a.from.total_cmp(&b.from));
+    for row in rows {
         let mut line: Vec<Along> = Vec::new();
         for word in row {
             if let Some(last) =
@@ -160,7 +182,7 @@ fn next_lines(lines: &[Line]) -> Vec<Option<usize>> {
 
 #[cfg(test)]
 mod tests {
-    use super::places;
+    use super::order;
     use difftych_model::{Point, Rect, Word};
 
     fn word(x: f32, y: f32) -> Word {
@@ -174,7 +196,7 @@ mod tests {
         // Drawn row by row: left 0, right 1, left 2 and 3 in one line, right 4.
         let words =
             [word(10.0, 20.0), word(150.0, 21.0), word(10.0, 32.0), word(33.0, 32.0), word(150.0, 33.0)];
-        let places = places(&words.iter().collect::<Vec<_>>());
+        let places = order(&words.iter().collect::<Vec<_>>()).places;
         let next: Vec<_> = places.iter().map(|place| place.next).collect();
         assert_eq!(next, [Some(2), Some(4), Some(3), None, None]);
         assert_eq!(places.iter().filter(|place| place.starts_line).count(), 4);
@@ -183,6 +205,6 @@ mod tests {
     #[test]
     fn a_paragraph_far_below_is_another_text() {
         let words = [word(10.0, 20.0), word(10.0, 60.0)];
-        assert_eq!(places(&words.iter().collect::<Vec<_>>())[0].next, None);
+        assert_eq!(order(&words.iter().collect::<Vec<_>>()).places[0].next, None);
     }
 }

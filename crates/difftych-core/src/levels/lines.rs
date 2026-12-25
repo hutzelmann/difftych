@@ -1,0 +1,346 @@
+//! Finds partners for whole lines before single words are looked at.
+//!
+//! Lines of one wording and the rows of a table share most of their words, at the same places
+//! across. When such a line is added, a single word has a good partner in several lines, and only
+//! the line as a whole tells which one is right. The numbers in front of the lines may all change
+//! then, so lines that are nearly the same belong together too.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+
+use super::align::align;
+use super::items::Side;
+use super::links::{Links, far};
+use super::rows::Words;
+use super::travel::Named;
+
+/// A line of fewer words says little by itself, unless it stayed where it was.
+const FEWEST: usize = 2;
+/// What went down or up by more was pushed by something, in pt.
+const PUSHED: f32 = 2.0;
+/// So much of two lines must be the same, by what their words count.
+const ALIKE: f32 = 0.5;
+const EQUAL: f32 = 0.999;
+/// What two lines are worth that have just enough in common.
+const JUST: f32 = 0.01;
+/// A number counts less than another word, since inserting a line changes all numbers below it.
+const NUMBER: f32 = 0.25;
+/// So many lines at the end of the page before and at the start of the next one are looked at too.
+const BESIDE: usize = 8;
+/// Pages with more possible pairs of lines than this are left to the search for single words.
+const MOST: usize = 40_000;
+
+pub fn join(links: &mut Links<'_, '_>, named: &Named) {
+    let (before, after) = (links.sides.before, links.sides.after);
+    let groups = groups(links);
+    same(links, &all(&before.rows), &all(&after.rows));
+    flow(links, named, &groups, EQUAL);
+    let doubtful = similar(links, named, &groups, |side| &side.rows);
+    flow(links, named, &groups, ALIKE);
+    // Two columns make one row, but each has its own lines.
+    same(links, &all(&before.lines), &all(&after.lines));
+    similar(links, named, &groups, |side| &side.lines);
+    for (before, after) in doubtful {
+        if links.is_free(before, after) {
+            links.join(before, after);
+        }
+    }
+}
+
+type Lines = BTreeMap<usize, Vec<Words>>;
+
+fn all(lines: &Lines) -> Vec<&Words> {
+    lines.values().flatten().collect()
+}
+
+fn keys(side: &Side<'_>, words: &[usize]) -> Vec<u32> {
+    words.iter().map(|word| side.items[*word].key).collect()
+}
+
+/// Joins the lines that occur once on each side, and then equal ones that follow them or come
+/// before them.
+fn same(links: &mut Links<'_, '_>, old: &[&Words], new: &[&Words]) {
+    let (before, after) = (links.sides.before, links.sides.after);
+    let group = |side: &Side<'_>, line: &Words| side.items[line[0]].group;
+    let mut found: HashMap<(usize, Vec<u32>), [Vec<usize>; 2]> = HashMap::new();
+    for (side, which, lines) in [(before, 0, old), (after, 1, new)] {
+        for (n, line) in lines.iter().enumerate() {
+            found.entry((group(side, line), keys(side, line))).or_default()[which].push(n);
+        }
+    }
+    let mut once: Vec<(usize, usize)> = found
+        .into_values()
+        .filter_map(|[old, new]| (old.len() == 1 && new.len() == 1).then(|| (old[0], new[0])))
+        .filter(|(i, j)| are_free(links, old[*i], new[*j]))
+        .filter(|(i, j)| old[*i].len() >= FEWEST || far(links.way(old[*i][0], new[*j][0])) <= PUSHED)
+        .collect();
+    once.sort_unstable();
+    once.iter().for_each(|(i, j)| join_words(links, old[*i], new[*j]));
+    let fits = |links: &Links<'_, '_>, i: usize, j: usize| {
+        group(before, old[i]) == group(after, new[j])
+            && are_free(links, old[i], new[j])
+            && keys(before, old[i]) == keys(after, new[j])
+    };
+    for (first, second) in once {
+        let (mut i, mut j) = (first + 1, second + 1);
+        while i < old.len() && j < new.len() && fits(links, i, j) {
+            join_words(links, old[i], new[j]);
+            (i, j) = (i + 1, j + 1);
+        }
+        let (mut i, mut j) = (first, second);
+        while i > 0 && j > 0 && fits(links, i - 1, j - 1) {
+            join_words(links, old[i - 1], new[j - 1]);
+            (i, j) = (i - 1, j - 1);
+        }
+    }
+}
+
+fn are_free(links: &Links<'_, '_>, old: &[usize], new: &[usize]) -> bool {
+    old.iter().all(|word| links.before[*word].is_none())
+        && new.iter().all(|word| links.after[*word].is_none())
+}
+
+fn join_words(links: &mut Links<'_, '_>, old: &[usize], new: &[usize]) {
+    old.iter().zip(new).for_each(|(before, after)| links.join(*before, *after));
+}
+
+/// The pages of each group, before and after.
+fn groups(links: &Links<'_, '_>) -> Vec<[Vec<usize>; 2]> {
+    let mut groups: BTreeMap<usize, [Vec<usize>; 2]> = BTreeMap::new();
+    for (which, side) in [links.sides.before, links.sides.after].into_iter().enumerate() {
+        for page in side.pages() {
+            if let Some(first) = side.on(page).next() {
+                groups.entry(side.items[first].group).or_default()[which].push(page);
+            }
+        }
+    }
+    groups.into_values().filter(|[old, new]| !old.is_empty() && !new.is_empty()).collect()
+}
+
+/// Joins what is the same in lines that are nearly the same and stand in the same order. Returns the
+/// words of which this is doubtful.
+fn similar<'s>(
+    links: &mut Links<'s, '_>,
+    named: &Named,
+    groups: &[[Vec<usize>; 2]],
+    of: impl Fn(&'s Side<'_>) -> &'s Lines,
+) -> Vec<(usize, usize)> {
+    let (before, after) = (links.sides.before, links.sides.after);
+    let mut doubtful = Vec::new();
+    for pages in groups {
+        let all = |lines: &'s Lines, pages: &[usize]| -> Vec<&'s Words> {
+            let (first, last) = (pages[0], pages[pages.len() - 1]);
+            lines.range(first.saturating_sub(1)..=last + 1).flat_map(|(_, lines)| lines).collect()
+        };
+        let weights = Weights::new(links, &all(of(before), &pages[0]), &all(of(after), &pages[1]));
+        let old = with_beside(of(before), &pages[0], &named.before, |word| links.before[word].is_none());
+        let new = with_beside(of(after), &pages[1], &named.after, |word| links.after[word].is_none());
+        // What belongs to a line of another page stays free, until `flow` looks at it.
+        let is_own = |old: &Words, new: &Words| {
+            pages[0].contains(&before.items[old[0]].page) && pages[1].contains(&after.items[new[0]].page)
+        };
+        doubtful.extend(join_alike(links, &weights, &old, &new, ALIKE, is_own));
+    }
+    doubtful
+}
+
+/// The free lines of some pages, between the nearest ones of the pages before and behind. Pages the
+/// caller named stand for themselves.
+fn with_beside<'s>(
+    lines: &'s Lines,
+    pages: &[usize],
+    named: &BTreeSet<usize>,
+    is_free: impl Fn(usize) -> bool,
+) -> Vec<&'s Words> {
+    let free = |page: usize| -> Vec<&'s Words> {
+        let all = lines.get(&page).into_iter().flatten();
+        all.filter(|line| line.iter().all(|word| is_free(*word))).collect()
+    };
+    let own: Vec<&Words> = pages.iter().flat_map(|page| free(*page)).collect();
+    if pages.iter().any(|page| named.contains(page)) {
+        return own;
+    }
+    let mut found = pages[0].checked_sub(1).map(free).unwrap_or_default();
+    found.drain(..found.len().saturating_sub(BESIDE));
+    found.extend(own);
+    found.extend(free(pages[pages.len() - 1] + 1).into_iter().take(BESIDE));
+    found
+}
+
+/// Joins what is the same in lines of which at least the share `needed` is the same. Returns what
+/// two lines share that are not alike themselves, but stand beside others that are.
+fn join_alike(
+    links: &mut Links<'_, '_>,
+    weights: &Weights<'_, '_>,
+    old: &[&Words],
+    new: &[&Words],
+    needed: f32,
+    may_join: impl Fn(&Words, &Words) -> bool,
+) -> Vec<(usize, usize)> {
+    let mut doubtful = Vec::new();
+    if old.len() * new.len() > MOST {
+        return doubtful;
+    }
+    for (i, j) in align(old.len(), new.len(), |i, j| weights.worth(old[i], new[j], needed)) {
+        if !may_join(old[i], new[j]) {
+            continue;
+        }
+        let common = weights.held(old[i], new[j]);
+        // Of two lines side by side one may be another one now, and only share a word or two.
+        for line in old[i].chunk_by(|_, word| !links.sides.before.items[*word].place.starts_line) {
+            let of_line = || common.iter().copied().filter(|(word, _)| line.contains(word));
+            let shared: Vec<usize> = of_line().map(|(word, _)| word).collect();
+            if weights.sum(weights.before, &shared) >= ALIKE * weights.sum(weights.before, line) {
+                of_line().for_each(|(before, after)| links.join(before, after));
+            } else {
+                doubtful.extend(of_line());
+            }
+        }
+    }
+    doubtful
+}
+
+/// How much each word tells of its line.
+struct Weights<'s, 'a> {
+    before: &'s Side<'a>,
+    after: &'s Side<'a>,
+    of: HashMap<u32, f32>,
+}
+
+impl<'s, 'a> Weights<'s, 'a> {
+    /// The more lines hold a word, the less it tells which one this is.
+    fn new(links: &Links<'s, 'a>, old: &[&Words], new: &[&Words]) -> Self {
+        let (before, after) = (links.sides.before, links.sides.after);
+        let mut of: HashMap<u32, f32> = HashMap::new();
+        for (side, lines) in [(before, old), (after, new)] {
+            let mut times: HashMap<u32, (f32, bool)> = HashMap::new();
+            for line in lines {
+                let mut seen = HashSet::new();
+                for word in line.iter().filter(|word| seen.insert(side.items[**word].key)) {
+                    let has_letters =
+                        || side.word(*word).is_some_and(|word| word.text.contains(char::is_alphabetic));
+                    times.entry(side.items[*word].key).or_insert_with(|| (0.0, has_letters())).0 += 1.0;
+                }
+            }
+            for (key, (times, has_letters)) in times {
+                let weight = if has_letters { 1.0 } else { NUMBER } / times;
+                let least = of.entry(key).or_insert(weight);
+                *least = least.min(weight);
+            }
+        }
+        Self { before, after, of }
+    }
+
+    fn sum(&self, side: &Side<'_>, words: &[usize]) -> f32 {
+        words.iter().map(|word| self.of[&side.items[*word].key]).sum()
+    }
+
+    /// By how much the share that is the same in two lines exceeds `needed`, or 0. So one good pair is
+    /// worth more than two bad ones.
+    fn worth(&self, old: &[usize], new: &[usize], needed: f32) -> f32 {
+        let whole = self.sum(self.before, old).max(self.sum(self.after, new));
+        // Without the order there may be more in common, never less.
+        let keys: HashSet<u32> = new.iter().map(|word| self.after.items[*word].key).collect();
+        let most: Vec<usize> =
+            old.iter().copied().filter(|word| keys.contains(&self.before.items[*word].key)).collect();
+        if self.sum(self.before, &most) < needed * whole {
+            return 0.0;
+        }
+        let common: Vec<usize> = self.common(old, new).into_iter().map(|(i, _)| old[i]).collect();
+        let share = self.sum(self.before, &common) / whole;
+        if share < needed { 0.0 } else { share - needed + JUST }
+    }
+
+    /// The words two lines have in common that have the same word or the end of the line beside them.
+    /// Others may have gone elsewhere in their line.
+    fn held(&self, old: &[usize], new: &[usize]) -> Vec<(usize, usize)> {
+        let common = self.common(old, new);
+        let is_held = |(i, j): &(usize, usize)| {
+            let starts = *i == 0 && *j == 0;
+            let ends = i + 1 == old.len() && j + 1 == new.len();
+            starts
+                || ends
+                || common.contains(&(i + 1, j + 1))
+                || i.checked_sub(1).zip(j.checked_sub(1)).is_some_and(|before| common.contains(&before))
+        };
+        common.iter().copied().filter(is_held).map(|(i, j)| (old[i], new[j])).collect()
+    }
+
+    /// The places of the words two lines have in common, in the same order.
+    fn common(&self, old: &[usize], new: &[usize]) -> Vec<(usize, usize)> {
+        let worth = |i: usize, j: usize| {
+            let key = self.before.items[old[i]].key;
+            if key == self.after.items[new[j]].key { self.of[&key] } else { 0.0 }
+        };
+        let mut found = align(old.len(), new.len(), worth);
+        // Of two equal words the one beside the other words in common belongs to them.
+        let key = |side: &Side<'_>, word: usize| side.items[word].key;
+        for n in (1..found.len()).rev() {
+            let (next_old, next_new) = found[n];
+            let (i, j) = &mut found[n - 1];
+            if *j + 1 == next_new && key(self.before, old[next_old - 1]) == key(self.before, old[*i]) {
+                *i = next_old - 1;
+            } else if *i + 1 == next_old && key(self.after, new[next_new - 1]) == key(self.after, new[*j]) {
+                *j = next_new - 1;
+            }
+        }
+        found
+    }
+}
+
+/// Joins the rows that went over the end of a page, to the next one or back.
+fn flow(links: &mut Links<'_, '_>, named: &Named, groups: &[[Vec<usize>; 2]], needed: f32) {
+    for [old, new] in groups {
+        let (first, last) = ((old[0], new[0]), (old[old.len() - 1], new[new.len() - 1]));
+        over_the_end(links, named, (last.0, last.1 + 1), needed, true);
+        over_the_end(links, named, (last.0 + 1, last.1), needed, false);
+        // The page before or behind may have no partner, so ask from this side too.
+        if first.1 > 0 {
+            over_the_end(links, named, (first.0, first.1 - 1), needed, false);
+        }
+        if first.0 > 0 {
+            over_the_end(links, named, (first.0 - 1, first.1), needed, true);
+        }
+    }
+}
+
+/// The last rows of an earlier page may be the first ones of a later page (`is_down`), or its first
+/// rows the last ones there.
+fn over_the_end(
+    links: &mut Links<'_, '_>,
+    named: &Named,
+    (from, to): (usize, usize),
+    needed: f32,
+    is_down: bool,
+) {
+    let (before, after) = (links.sides.before, links.sides.after);
+    let (Some(old), Some(new)) = (before.rows.get(&from), after.rows.get(&to)) else { return };
+    if named.before.contains(&from) || named.after.contains(&to) {
+        return;
+    }
+    let way = |by: Option<f32>| by.is_some_and(|by| if is_down { by > PUSHED } else { by < -PUSHED });
+    let down = |links: &Links<'_, '_>, word: usize| links.before[word].map(|link| link.by[1]);
+    let down_after = |links: &Links<'_, '_>, word: usize| links.after[word].map(|link| link.by[1]);
+    let (gone, above) = edge(old, is_down, |word| down(links, word));
+    let (come, below) = edge(new, !is_down, |word| down_after(links, word));
+    if !way(above) && !way(below) {
+        return;
+    }
+    let weights = Weights::new(links, &old.iter().collect::<Vec<_>>(), &new.iter().collect::<Vec<_>>());
+    join_alike(links, &weights, &gone, &come, needed, |_, _| true);
+}
+
+/// The free rows nearest to the lower edge of a page, or to the upper one, from top to bottom, and
+/// how far the row beside them moved down. What stands still at the edge is a header or footer.
+fn edge(rows: &[Words], is_lower: bool, down: impl Fn(usize) -> Option<f32>) -> (Vec<&Words>, Option<f32>) {
+    let mut order: Vec<usize> = (0..rows.len()).collect();
+    if is_lower {
+        order.reverse();
+    }
+    let moved = |row: usize| rows[row].iter().find_map(|word| down(*word));
+    let still = order.iter().take_while(|row| moved(**row).is_some_and(|by| by.abs() <= PUSHED)).count();
+    let mut free: Vec<usize> =
+        order[still..].iter().copied().take_while(|row| moved(*row).is_none()).collect();
+    let beside = order.get(still + free.len()).and_then(|row| moved(*row));
+    free.sort_unstable();
+    (free.into_iter().map(|row| &rows[row]).collect(), beside)
+}

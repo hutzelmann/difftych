@@ -1,6 +1,7 @@
 //! Finds partners between words that already have one: a word that stayed while all around it were
 //! replaced, and words that a hyphen divides on one side only.
 
+use super::align::align;
 use super::items::Side;
 use super::links::{Link, Links, apart};
 use difftych_model::{Content, Point};
@@ -59,25 +60,8 @@ fn opposite(links: &Links<'_, '_>, old: &[usize]) -> Vec<usize> {
 fn longest_common(links: &Links<'_, '_>, old: &[usize], new: &[usize]) -> Vec<(usize, usize)> {
     let same =
         |i: usize, j: usize| links.sides.before.items[old[i]].key == links.sides.after.items[new[j]].key;
-    let mut length = vec![vec![0u32; new.len() + 1]; old.len() + 1];
-    for i in (0..old.len()).rev() {
-        for j in (0..new.len()).rev() {
-            length[i][j] =
-                if same(i, j) { length[i + 1][j + 1] + 1 } else { length[i + 1][j].max(length[i][j + 1]) };
-        }
-    }
-    let (mut i, mut j, mut found) = (0, 0, Vec::new());
-    while i < old.len() && j < new.len() {
-        if same(i, j) {
-            found.push((old[i], new[j]));
-            (i, j) = (i + 1, j + 1);
-        } else if length[i + 1][j] >= length[i][j + 1] {
-            i += 1;
-        } else {
-            j += 1;
-        }
-    }
-    found
+    let found = align(old.len(), new.len(), |i, j| if same(i, j) { 1.0 } else { 0.0 });
+    found.into_iter().map(|(i, j)| (old[i], new[j])).collect()
 }
 
 /// Joins a word with its two parts when the end of a line divides it on one side, or elsewhere.
