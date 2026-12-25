@@ -60,7 +60,9 @@ Open:
 - **Font names** of Type 1 fonts, which LaTeX uses, and of Type 3 fonts are missing. A change of
   font still shows in the outlines.
 - **Text used only as a clip** arrives as invisible text.
-- **Vertical text** comes without the way to the next glyph; one em is assumed.
+- **Vertical text** comes without the way to the next glyph; one em is assumed, which is the rule
+  when a font says nothing else. Glyphs stand where MuPDF puts them in any case. With another way in
+  the font the end of a word is off, and glyphs more than 1.18 em apart become words of one letter.
 - **Fonts that are not embedded** are stretched to their width, so the end of a word may be off.
 - **Damage that still reads well**, such as another digit in a number or a misspelt entry that may be
   left out, cannot be told from what the author wrote.
@@ -73,6 +75,10 @@ Open:
   in pictures. The PDF standard gives one only for round ends.
 - **Isolated and knockout groups** are drawn as plain ones in pictures. The model names them.
 - **UserUnit and XMP metadata** are not read.
+- **Passwords.** A PDF that opens without asking reads like a plain one, whatever its owner forbids.
+  One that needs a password is refused with a message; there is no way to give the password. Encrypted
+  for certificates is refused too. When an encrypted file has lost its end, the key may be lost with
+  it, and then its pages are unreadable.
 - **No limit** of time or memory can be set for a page.
 
 ## Risks / Trade-offs

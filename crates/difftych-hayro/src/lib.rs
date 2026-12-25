@@ -20,7 +20,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use difftych_model::{Digest, Document, Page, PageInfo, Picture, Problem, Rotation, words};
 use hayro_interpret::hayro_syntax::object::Rect as PdfRect;
 use hayro_interpret::hayro_syntax::page::{Page as PdfPage, Rotation as PdfRotation};
-use hayro_interpret::hayro_syntax::{DecryptionError, LoadPdfError};
+use hayro_interpret::hayro_syntax::{DecryptionError, LoadPdfError, PdfData};
 use hayro_interpret::{Context, InterpreterSettings, InterpreterWarning, interpret_page};
 
 use crate::recorder::{Caches, Recorder};
@@ -47,13 +47,19 @@ pub struct Pdf {
 impl Pdf {
     pub fn open(bytes: Vec<u8>) -> Result<Self, Unreadable> {
         let has_its_end = whole::has_its_end(&bytes);
-        let opened = guard::run(|| hayro_syntax::Pdf::new(bytes))?;
+        // Shares the bytes; nothing is copied.
+        let data = PdfData::from(bytes);
+        let opened = guard::run(|| hayro_syntax::Pdf::new(data.clone()))?;
         let inner = opened.map_err(|error| {
             Unreadable(match error {
                 LoadPdfError::Decryption(DecryptionError::PasswordProtected) => {
                     "the PDF needs a password".into()
                 }
                 LoadPdfError::Decryption(_) => "the PDF is encrypted in an unknown way".into(),
+                // In a damaged file hayro does not tell that the password is what it lacks.
+                LoadPdfError::Invalid if whole::names_encryption(data.as_ref()) => {
+                    "the PDF is damaged and encrypted, it may need a password".into()
+                }
                 LoadPdfError::Invalid => "not a readable PDF".into(),
             })
         })?;

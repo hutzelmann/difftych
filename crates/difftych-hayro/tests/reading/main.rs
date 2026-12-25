@@ -6,6 +6,8 @@ mod broken;
 #[cfg(test)]
 mod document;
 #[cfg(test)]
+mod encrypted;
+#[cfg(test)]
 mod properties;
 #[cfg(test)]
 mod referee;
@@ -13,3 +15,5 @@ mod referee;
 mod repeat;
 #[cfg(test)]
 mod support;
+#[cfg(test)]
+mod vertical;

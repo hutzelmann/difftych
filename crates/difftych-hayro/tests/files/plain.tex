@@ -1,0 +1,10 @@
+% A page with text, a rule, a link and a title. Build with: pdflatex plain.tex
+\documentclass{article}
+\usepackage[paperwidth=200bp, paperheight=100bp, margin=20bp]{geometry}
+\usepackage[hidelinks, pdftitle={Waves}]{hyperref}
+\pagestyle{empty}
+\begin{document}
+\noindent Water moves up and \href{https://example.org}{down}.
+
+\rule{40bp}{10bp}
+\end{document}

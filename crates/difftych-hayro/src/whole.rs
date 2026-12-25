@@ -267,6 +267,12 @@ pub(crate) fn has_its_end(file: &[u8]) -> bool {
     })
 }
 
+/// Whether the file seems to be encrypted. The entry that says so is never encrypted or packed.
+pub(crate) fn names_encryption(file: &[u8]) -> bool {
+    let entry = b"/Encrypt";
+    file.windows(entry.len()).any(|window| window == entry)
+}
+
 fn adler32(data: &[u8]) -> u32 {
     const MODULUS: u32 = 65_521;
     let (mut a, mut b) = (1, 0);

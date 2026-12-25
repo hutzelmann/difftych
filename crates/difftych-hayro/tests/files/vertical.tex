@@ -1,0 +1,10 @@
+% Letters below each other, in a font that writes downwards. Build with: xelatex vertical.tex
+% XeTeX sets such letters far apart; the letterspace brings them to about one em.
+\documentclass{article}
+\usepackage[paperwidth=100bp, paperheight=180bp, margin=20bp]{geometry}
+\usepackage{graphicx}
+\font\down="[lmroman10-regular.otf]:vertical;letterspace=-56" at 12bp
+\pagestyle{empty}
+\begin{document}
+Across \rotatebox[origin=l]{-90}{\down waves rise}
+\end{document}
