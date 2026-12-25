@@ -4,26 +4,55 @@
 
 ### Requirement: One versioned document
 The result SHALL be one JSON document with `format` "difftych-result" and `version` 1. `before` and
-`after` SHALL each have `sha256` and the number of `pages`. A reader SHALL ignore fields it does not
-know. The same input SHALL give the same bytes.
+`after` SHALL each have `sha256` and the number of `pages`. The same input, options and version of
+the program SHALL give the same bytes.
 
 #### Scenario: Same input, same bytes
 - **WHEN** the same two files are compared twice
 - **THEN** both answers are equal byte for byte
 - **TEST** `crates/difftych-cli/tests/cli.rs::the_same_input_gives_the_same_bytes`
 
+### Requirement: How the result came about
+`difftych` SHALL give the version of the program and `options` what the caller chose, or the
+defaults: `shift_limit` in pt, `without_rules` with the names of the rules that are switched off, and
+`pairs`, each with the page numbers `before` and `after`. The order in which options are given, and
+giving one twice, SHALL make no difference.
+
+#### Scenario: Options are named
+- **WHEN** the caller sets another shift limit, switches two rules off and names two pairs
+- **THEN** `options` holds all of them, and the same bytes come out in whatever order they were given
+- **TEST** `crates/difftych-cli/tests/result.rs::the_result_names_the_program_and_the_options`
+
+### Requirement: What a reader does not know
+A reader SHALL ignore fields it does not know, and SHALL show the `text` of a note whose `code` it
+does not know. New fields and new codes MAY come without a new `version`. A new value of `status` or
+`level` SHALL raise `version`.
+
+#### Scenario: An unknown note
+- **WHEN** a reader meets a note with a code it does not know
+- **THEN** the note has a text to show, and each `status` and `level` is one of those named here
+- **TEST** `crates/difftych-cli/tests/result.rs::every_note_has_a_text_and_every_status_and_level_is_known`
+
 ### Requirement: Page pairs
 `pages` SHALL list each pair that has something to say, with the page numbers `before` and `after`
 from 1, or null for a missing side, and `status`: `unchanged`, `shifted`, `changed`, `added` or
-`removed`. The status SHALL be that of the strongest mark. `moved` SHALL be true for a page at
-another place in the document. A removed page SHALL name in `follows` the later page it would
-follow, 0 for the start. All other pairs SHALL stand in `unchanged` as runs of `before`, `after` and
-`count`.
+`removed`. The status SHALL be that of the strongest mark. A removed page SHALL name in `follows` the
+later page it would follow, 0 for the start. All other pairs SHALL stand in `unchanged` as runs of
+`before`, `after` and `count`.
 
 #### Scenario: Many unchanged pages
 - **WHEN** one page of a long document changes
 - **THEN** `pages` has one entry and `unchanged` has one run before and one run after it
 - **TEST** `crates/difftych-cli/tests/cli.rs::unchanged_pages_stand_in_runs`
+
+### Requirement: Moved and unchanged
+`moved` SHALL be true for a page at another place in the document, whatever its status. So a pair in
+`pages` can be `unchanged` and `moved`: nothing on the page differs, only its place among the others.
+A pair can also be listed as `unchanged` because of a note alone.
+
+#### Scenario: An unchanged page at another place
+- **WHEN** a page goes to another place and stays as it is
+- **THEN** it is listed with the status `unchanged`, `moved` true and no region
 
 ### Requirement: Order of the pairs
 `pages` SHALL follow the order of the later document, a removed page behind the one it would follow.
@@ -40,6 +69,22 @@ page also stands in `unchanged`: then that pair is.
 - **WHEN** the caller names several pairs with the same page and one of them holds equal pages
 - **THEN** that pair is listed before the others with this page
 - **TEST** `crates/difftych-core/tests/matching.rs::an_equal_page_comes_before_the_other_pairs_of_its_partner`
+
+### Requirement: Size of the pages
+Each pair in `pages` SHALL give in `size` the width and height of the visible page, as `before` and
+`after`, null for a missing side. It SHALL be in the unit of the boxes, after cropping and rotation. A
+`UserUnit` in the PDF SHALL NOT be applied, neither to the size nor to the boxes. So a reader that
+shows a page at some width SHALL scale the boxes by that width over the width given here.
+
+#### Scenario: Sizes of cropped, rotated and scaled pages
+- **WHEN** pages have a crop box, a rotation, a `UserUnit`, or all three
+- **THEN** each size is that of the visible page in pt without the `UserUnit`, and the boxes fit it
+- **TEST** `crates/difftych-cli/tests/result.rs::sizes_and_boxes_are_those_of_the_visible_page`
+
+#### Scenario: An added page has one size
+- **WHEN** a page is added
+- **THEN** its `size` has null for `before`
+- **TEST** `crates/difftych-cli/tests/result.rs::a_missing_side_has_no_size`
 
 ### Requirement: Regions
 Each side of a pair SHALL list its regions as `{"box": [left, top, right, bottom], "level": …}` in
@@ -62,7 +107,7 @@ the other document it moved to or came from.
 
 #### Scenario: A page is spread over two pages
 - **WHEN** a paragraph of page 1 stands on page 2 and both later pages are paired with page 1
-- **THEN** its region has `other_page` 2 in the first pair and `by` in the second
+- **THEN** its region has `other_page` 2 in the pair of both first pages and `by` in the other pair
 
 ### Requirement: Notes
 A pair or the whole result SHALL carry `notes`, each with a fixed `code` for programs and a `text`

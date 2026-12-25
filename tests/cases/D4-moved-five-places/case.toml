@@ -1,6 +1,7 @@
 id = "D4-moved-five-places"
 spec = "page-matching"
 scenario = "One page moved"
+also = [{ spec = "result-format", scenario = "An unchanged page at another place" }]
 source = ["before.tex", "after.tex"]
 
 [[page]]

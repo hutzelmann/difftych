@@ -113,6 +113,7 @@ mod tests {
             status,
             moved,
             follows: None,
+            size: Sides::default(),
             notes: Vec::new(),
             regions: Sides { before: Vec::new(), after: after_side },
         }

@@ -22,7 +22,8 @@ pub struct Overview {
 pub type Pages = BTreeMap<usize, Page>;
 
 /// A noise rule that can be switched off.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum Rule {
     PageNumbers,
     Citations,
@@ -88,6 +89,7 @@ impl<'a> Plan<'a> {
                 status: brightest.map_or(Status::Unchanged, Status::from),
                 moved: *moved,
                 follows: None,
+                size: self.sizes(Some(*i), Some(*j)),
                 notes: self.notes(*i, *j).into_iter().chain(notes).collect(),
                 regions,
             };
@@ -99,6 +101,7 @@ impl<'a> Plan<'a> {
             status,
             moved: false,
             follows,
+            size: self.sizes(before.map(|page: usize| page - 1), after.map(|page: usize| page - 1)),
             notes: Vec::new(),
             regions: Sides::default(),
         };
@@ -117,6 +120,12 @@ impl<'a> Plan<'a> {
             pair.before.zip(pair.after).and_then(|pages| shared.get(&pages).copied()).unwrap_or(0)
         });
         comparison
+    }
+
+    /// The visible size of pages from 0.
+    fn sizes(&self, before: Option<usize>, after: Option<usize>) -> Sides<Option<[f32; 2]>> {
+        let size = |side: &Overview, page: Option<usize>| page.map(|page| side.document.pages[page].size);
+        Sides { before: size(self.sides.before, before), after: size(self.sides.after, after) }
     }
 
     /// Pages that were not read are equal, as their digests say.

@@ -59,6 +59,9 @@ pub struct PagePair {
     /// For a removed page: the later page it would follow, 0 for the start.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub follows: Option<usize>,
+    /// Width and height of the visible pages, which the boxes of the regions fit.
+    #[serde(serialize_with = "sizes")]
+    pub size: Sides<Option<[f32; 2]>>,
     pub notes: Vec<Note>,
     pub regions: Sides<Vec<Region>>,
 }
@@ -127,6 +130,11 @@ fn rounded(value: f32) -> f64 {
 
 fn corners<S: Serializer>(area: &Rect, serializer: S) -> Result<S::Ok, S::Error> {
     [area.left, area.top, area.right, area.bottom].map(rounded).serialize(serializer)
+}
+
+fn sizes<S: Serializer>(size: &Sides<Option<[f32; 2]>>, serializer: S) -> Result<S::Ok, S::Error> {
+    let side = |size: Option<[f32; 2]>| size.map(|size| size.map(rounded));
+    Sides { before: side(size.before), after: side(size.after) }.serialize(serializer)
 }
 
 fn shift<S: Serializer>(by: &Option<[f32; 2]>, serializer: S) -> Result<S::Ok, S::Error> {

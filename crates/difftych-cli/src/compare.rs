@@ -1,11 +1,11 @@
 //! `difftych compare`: reads two PDFs, compares them and writes the result.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::Path;
 
-use difftych_core::{Comparison, Overview, Pages, Plan, Settings};
+use difftych_core::{Comparison, Overview, Pages, Plan, Settings, Sides};
 use difftych_hayro::Pdf;
 use difftych_model::Problem;
 use serde::Serialize;
@@ -18,10 +18,28 @@ use crate::{Compare, Failure, Rule};
 struct Answer {
     format: &'static str,
     version: u32,
+    /// The version of the program.
+    difftych: &'static str,
+    options: Options,
     before: File,
     after: File,
     #[serde(flatten)]
     comparison: Comparison,
+}
+
+/// What the caller chose, or the defaults.
+#[derive(Serialize)]
+struct Options {
+    shift_limit: f32,
+    without_rules: Vec<difftych_core::Rule>,
+    pairs: Vec<Sides<usize>>,
+}
+
+impl From<&Settings> for Options {
+    fn from(settings: &Settings) -> Self {
+        let pairs = settings.pairs.iter().map(|[i, j]| Sides { before: i + 1, after: j + 1 }).collect();
+        Self { shift_limit: settings.shift_limit, without_rules: settings.without.clone(), pairs }
+    }
 }
 
 #[derive(Serialize)]
@@ -50,6 +68,8 @@ pub fn run(arguments: &Compare) -> Result<(), Failure> {
     let answer = Answer {
         format: "difftych-result",
         version: 1,
+        difftych: env!("CARGO_PKG_VERSION"),
+        options: Options::from(&settings),
         before: before.into_file(),
         after: after.into_file(),
         comparison,
@@ -84,10 +104,13 @@ pub fn settings(arguments: &Compare, before: &Side<'_>, after: &Side<'_>) -> Res
         Rule::Citations => difftych_core::Rule::Citations,
         Rule::References => difftych_core::Rule::References,
     };
+    // In which order the options came, and how often, has no say.
+    let without: BTreeSet<_> = arguments.without_rule.iter().map(rule).collect();
+    let pairs: BTreeSet<_> = arguments.pair.iter().map(|[i, j]| [i - 1, j - 1]).collect();
     Ok(Settings {
         shift_limit: arguments.shift_limit,
-        without: arguments.without_rule.iter().map(rule).collect(),
-        pairs: arguments.pair.iter().map(|[i, j]| [i - 1, j - 1]).collect(),
+        without: without.into_iter().collect(),
+        pairs: pairs.into_iter().collect(),
     })
 }
 
