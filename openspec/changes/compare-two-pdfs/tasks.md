@@ -7,8 +7,8 @@
 
 ## 2. Reading
 
-- [ ] 2.1 The page model: glyphs, paths, images, links, clips, page boxes, bookmarks, metadata
-- [ ] 2.2 Reading PDFs into the page model, checked against an outside program
+- [x] 2.1 The page model: glyphs, paths, images, links, clips, page boxes, bookmarks, metadata
+- [x] 2.2 Reading PDFs into the page model, checked against an outside program
 
 ## 3. Comparing
 

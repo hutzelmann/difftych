@@ -28,6 +28,35 @@ start difftych, read its answer and show it in their own way.
 - **Command line and JSON are the interface.** Starting the program is cheap, so there is no
   server and no binding.
 
+## What hayro does not give
+
+Seen with the pinned version. The page model works around the first group; the second one is open.
+
+Worked around in `difftych-hayro`:
+
+- **Words.** hayro gives glyphs; `difftych-model` builds words from their places.
+- **Crashes.** Some broken PDFs make it panic or recurse deeply. Pages are read on threads with a
+  large stack, and a crash makes the page unreadable, not the program end.
+- **Damaged content.** It unpacks what it can and says nothing. The checksum of the packed data and
+  missing objects are checked beside it.
+- **Shadings.** ICC profiles are not visible, so a shading is told apart by sampled colours too.
+- **Type 3 fonts.** Their matrix is not visible. When the size makes no sense, as after
+  Ghostscript, it is estimated from the tallest glyph.
+- **Filled and stroked** things arrive as two, and a glyph as two glyphs at one place. They make
+  one word.
+
+Open:
+
+- **Font names** of Type 1 fonts, which LaTeX uses, and of Type 3 fonts are missing. A change of
+  font still shows in the outlines.
+- **Text used only as a clip** arrives as invisible text.
+- **Vertical text** comes without the way to the next glyph; one em is assumed.
+- **Fonts that are not embedded** are stretched to their width, so the end of a word may be off.
+- **Missing forms and images** that cannot be decoded are left out without a warning.
+- **Isolated and knockout groups** are drawn as plain ones in pictures. The model names them.
+- **UserUnit and XMP metadata** are not read.
+- **No limit** of time or memory can be set for a page.
+
 ## Risks / Trade-offs
 
 - hayro is young → an outside program checks glyph positions in the tests, as a referee.
