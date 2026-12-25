@@ -65,6 +65,10 @@ Worked around in `difftych-hayro`:
   document has a problem, since any part may be missing. Other data after the end of the file is no
   problem, but objects there are: they belong to a later version whose end is lost. A file without
   its last `%%EOF` was cut, so it keeps its problem even when all of it can be read.
+- **Packed objects.** Pages, fonts and links are often packed together in object streams. Damage
+  there can change or empty a page, so each must fit its checksum and its own list of objects. If one
+  does not, the file is damaged, since it is not known what is missing. The same checksum is asked
+  of a packed list of the objects of the file.
 - **Faults that keep their problem.** An unknown operator, one with missing or surplus operands, and
   operands left over at the end look the same whether an author or damage put them there.
 - **Shadings.** ICC profiles are not visible, so a shading is told apart by sampled colours too.
@@ -89,7 +93,8 @@ Open:
   a problem only when nothing of it can be decoded. JPEG 2000, JBIG2 and fax images are decoded only
   when a page is drawn, so reading a page does not tell of broken ones.
 - **Damage that still reads well**, such as another digit in a number or a misspelt entry that may be
-  left out, cannot be told from what the author wrote.
+  left out, cannot be told from what the author wrote. Nor can damage in a packed list of the objects
+  of the file when the list then no longer names itself.
 - **Nested drawings.** hayro draws a pattern or a glyph as often as it is used. In a broken file
   where glyphs hold each other a picture may take for ever; reading the page does not.
 - **Filled moves.** A path of moves alone draws nothing and is left out. But when such places lie on

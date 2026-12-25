@@ -107,7 +107,7 @@ pub enum Problem {
     /// The document announces more pages than can be found.
     MissingPages,
     /// The end of the file is missing or does not say where the parts are, so they were searched
-    /// for. Any of them may be missing.
+    /// for, or parts that are packed together are damaged. Any of them may be missing.
     DamagedFile,
 }
 

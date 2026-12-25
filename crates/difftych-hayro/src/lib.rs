@@ -7,6 +7,7 @@ mod convert;
 mod guard;
 mod labels;
 mod navigation;
+mod object_streams;
 mod outlines;
 mod packing;
 mod picture;
@@ -80,10 +81,11 @@ impl Pdf {
             let (bookmarks, all_bookmarks) = navigation.bookmarks();
             let all_pages = navigation.announced_pages().is_some_and(|count| count <= self.page_count());
             let all_annotations = self.inner.pages().iter().all(tree::has_its_annotations);
+            let all_objects = object_streams::are_whole(&self.inner);
             let faults = [
                 (!all_annotations, Problem::UnreadableAnnotation),
                 (!all_pages, Problem::MissingPages),
-                (!self.has_its_end || !all_bookmarks, Problem::DamagedFile),
+                (!self.has_its_end || !all_bookmarks || !all_objects, Problem::DamagedFile),
             ];
             Document {
                 pages: pages.map(|(page, label)| info(page, label, &navigation)).collect(),
