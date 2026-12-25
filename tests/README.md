@@ -80,7 +80,7 @@ left of the visible page. Pages count from 1.
 | --- | --- |
 | `before`, `after` | page numbers; leave one out for an added or a removed page. The same page may stand in several pairs, as when a page was split |
 | `status` | `unchanged`, `shifted`, `changed`, `added`, `removed` |
-| `moved` | `true` if the page stands at another place in the document |
+| `moved` | whether the page stands at another place in the document: `false` (default), `true`, `"any"` (not checked), or `{ one_of = "a name" }`: exactly one of the pairs with this name is moved, see below |
 | `follows` | for a removed page: the later page it would follow, 0 for the start |
 | `notes` | exactly these notes, in any order: a code, or `{ code = "…", text = "a part of it", by = [x, y] }`. Not checked when left out |
 | `expect.before`, `expect.after` | the levels on each side. Both are required for `shifted` and `changed`; an empty table means that nothing is marked. An `unchanged` page must have no mark. Not checked for added and removed pages unless given |
@@ -110,12 +110,21 @@ Where areas overlap, the smaller one counts. A mark where nothing allows it is a
 ### `[document]`
 
 `notes` as above, and `links`, `outline`, `metadata`: lists of tables with any of `status`, `field`,
-`text`, `before`, `after`. Each list must match exactly, in any order; keys left out are not
+`text`, `page`, `before`, `after`. Each list must match exactly, in any order; keys left out are not
 compared. A list that is left out is not checked.
 
 ### `[tolerance]`
 
 Change these only with a comment why.
+`page` is where a link stands, or where a bookmark leads; metadata has none. `page = 8` means page 8
+in every PDF that has the entry, `page = { before = 4, after = 5 }` names each side. For a bookmark
+that leads to no page in one of the PDFs name only the other side.
+
+```toml
+[document]              # the only link that differs stands on page 8
+links = [{ status = "changed", text = "the steps", page = 8 }]
+```
+
 
 | Key | Meaning | Default |
 | --- | --- | --- |
@@ -136,6 +145,23 @@ status = "added"
 ## Ties to the specs
 
 A scenario is proven by a case that names it, or by a test that the spec names in a line
+When two pages change places, either of them can be called the moved one. Pairs that share a name in
+`one_of` leave that open, but exactly one of them must be moved:
+
+```toml
+[[page]]
+before = 1
+after = 2
+status = "unchanged"
+moved = { one_of = "swap" }
+
+[[page]]
+before = 2
+after = 1
+status = "unchanged"
+moved = { one_of = "swap" }
+```
+
 ``- **TEST** `path/file.rs::function` ``. Otherwise it stands in `waiting.toml` with a reason. The
 test `every_scenario_has_a_proof_and_every_case_a_scenario` fails for a scenario without any of
 these, for a case that names an unknown scenario, and for a line in `waiting.toml` that is no longer

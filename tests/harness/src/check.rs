@@ -1,6 +1,6 @@
 //! Holds a result against the expectation of a case. Returns every difference, in words.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::area::Place;
 use crate::case::{Allowed, Loaded, OtherPages, Page, Side, Tolerance, pair_name};
@@ -40,6 +40,7 @@ fn check_outcome(loaded: &Loaded, outcome: &Outcome) -> Vec<String> {
         let texts = found.unwrap_or_else(|| vec!["the result has no such pair".into()]);
         failures.extend(texts.into_iter().map(|text| format!("{}: {text}", page.name())));
     }
+    failures.extend(check_moved_groups(&case.moved_groups(), &pairs));
     if case.other_pages == OtherPages::Unchanged {
         failures.extend(check_other_pages(&case.pages, outcome, &pairs));
     }
@@ -56,6 +57,21 @@ fn check_outcome(loaded: &Loaded, outcome: &Outcome) -> Vec<String> {
         failures.extend(wanted.iter().flat_map(|wanted| check_facts(kind, wanted, got)));
     }
     failures
+}
+
+/// Of the pairs that share a name exactly one must be moved.
+fn check_moved_groups(groups: &BTreeMap<&str, Vec<&Page>>, pairs: &[Pair]) -> Vec<String> {
+    let is_moved = |page: &&&Page| {
+        pairs.iter().any(|pair| pair.moved && (pair.before, pair.after) == (page.before, page.after))
+    };
+    let count = |pages: &[&Page]| pages.iter().filter(is_moved).count();
+    let wrong = groups.iter().filter(|(_, pages)| count(pages) != 1);
+    wrong
+        .map(|(name, pages)| {
+            let names: Vec<String> = pages.iter().map(|page| page.name()).collect();
+            format!("{name:?}: one of {} should be moved, {} are", names.join(", "), count(pages))
+        })
+        .collect()
 }
 
 /// Every page of both PDFs must be somewhere in the result, whatever the case says.
@@ -111,11 +127,12 @@ fn marks(pair: &Pair) -> usize {
 
 fn check_page(loaded: &Loaded, page: &Page, pair: &Pair) -> Vec<String> {
     let mut failures = Vec::new();
-    if (pair.status, pair.moved) != (page.status, page.moved) {
+    let moved = page.moved.fixed();
+    if pair.status != page.status || moved.is_some_and(|moved| moved != pair.moved) {
         let words = |status, moved| format!("{status:?}{}", if moved { " and moved" } else { "" });
         failures.push(format!(
             "should be {}, is {}",
-            words(page.status, page.moved),
+            words(page.status, moved.unwrap_or(false)),
             words(pair.status, pair.moved)
         ));
     }

@@ -28,8 +28,45 @@ pub struct Fact {
     pub status: Option<String>,
     pub field: Option<String>,
     pub text: Option<String>,
+    pub page: Option<PageWanted>,
     pub before: Option<String>,
     pub after: Option<String>,
+}
+
+/// The page of an entry: one number for every side it exists on, or a number for each side.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(untagged, expecting = "a page is a number or { before = 4, after = 5 }")]
+pub enum PageWanted {
+    Same(usize),
+    Each(EachPage),
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EachPage {
+    pub before: Option<usize>,
+    pub after: Option<usize>,
+}
+
+impl PageWanted {
+    fn fits(self, entry: &Entry) -> bool {
+        let Some(page) = entry.page else { return false };
+        match self {
+            Self::Each(each) => {
+                let same = |wanted: Option<usize>, got| wanted.is_none() || wanted == got;
+                same(each.before, page.before) && same(each.after, page.after)
+            }
+            Self::Same(wanted) => {
+                // A side may lack the page only where the entry has no value either.
+                let same = |got: Option<usize>, value: &Option<String>| {
+                    got.map_or(value.is_none(), |got| got == wanted)
+                };
+                (page.before.is_some() || page.after.is_some())
+                    && same(page.before, &entry.before)
+                    && same(page.after, &entry.after)
+            }
+        }
+    }
 }
 
 /// The shift fits within `tolerance`.
@@ -57,6 +94,7 @@ pub fn check_facts(kind: &str, wanted: &[Fact], got: &[Entry]) -> Vec<String> {
         same(&a.status, &b.status)
             && same(&a.field, &b.field)
             && same(&a.text, &b.text)
+            && a.page.is_none_or(|page| page.fits(b))
             && same(&a.before, &b.before)
             && same(&a.after, &b.after)
     };

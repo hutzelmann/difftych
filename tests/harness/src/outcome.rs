@@ -104,8 +104,17 @@ pub struct Entry {
     pub status: Option<String>,
     pub field: Option<String>,
     pub text: Option<String>,
+    /// Where a link stands or a bookmark leads. Metadata has no page.
+    pub page: Option<Sides>,
     pub before: Option<String>,
     pub after: Option<String>,
+}
+
+/// The page of an entry in each PDF, none where the entry does not exist.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct Sides {
+    pub before: Option<usize>,
+    pub after: Option<usize>,
 }
 
 impl Outcome {

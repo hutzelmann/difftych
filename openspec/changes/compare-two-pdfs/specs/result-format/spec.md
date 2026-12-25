@@ -44,11 +44,14 @@ for people. A note about a shift SHALL give it in `by`.
 
 ### Requirement: Differences without a place
 Changed links, bookmarks and metadata SHALL be listed in `links`, `outline` and `metadata` with
-their old and new value.
+their old and new value. A link SHALL name in `page` the page it stands on, as `before` and `after`,
+and a bookmark the page it leads to. A side without the entry SHALL be null there, and so SHALL the
+side of a bookmark that leads to no page. Metadata has no `page`.
 
 #### Scenario: A link leads elsewhere
 - **WHEN** a link keeps its text and gets another address
-- **THEN** `links` has one entry with both addresses, and the text is unchanged
+- **THEN** `links` has one entry with both addresses and the page on each side, and the text is
+  unchanged
 
 #### Scenario: A bookmark is renamed
 - **WHEN** a bookmark gets another title

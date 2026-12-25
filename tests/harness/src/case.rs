@@ -105,12 +105,47 @@ pub struct Page {
     pub status: Status,
     /// The page stands at another place in the document.
     #[serde(default)]
-    pub moved: bool,
+    pub moved: Moved,
     /// For a removed page: the page of the later PDF it would follow, 0 for the start.
     pub follows: Option<usize>,
     pub notes: Option<Vec<NoteWanted>>,
     #[serde(default)]
     pub expect: Expect,
+}
+
+/// Whether a pair must be reported as moved.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged, expecting = "moved is true, false, \"any\" or { one_of = \"a name\" }")]
+pub enum Moved {
+    Is(bool),
+    Unchecked(Unchecked),
+    OneOf(OneOf),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Unchecked {
+    Any,
+}
+
+/// Exactly one of the pairs with the same name is moved.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OneOf {
+    pub one_of: String,
+}
+
+impl Default for Moved {
+    fn default() -> Self {
+        Self::Is(false)
+    }
+}
+
+impl Moved {
+    /// What this pair alone must say; none when that is open.
+    pub fn fixed(&self) -> Option<bool> {
+        if let Self::Is(moved) = self { Some(*moved) } else { None }
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -226,6 +261,9 @@ impl Loaded {
                 side.places(words, number).map_err(|error| format!("{}: {error}", page.name()))?;
             }
         }
+        if let Some((name, _)) = self.case.moved_groups().iter().find(|(_, pages)| pages.len() < 2) {
+            return Err(format!("moved: only one pair is one_of {name:?}, there must be two or more"));
+        }
         Ok(())
     }
 }
@@ -294,6 +332,17 @@ impl Case {
             return Err(format!("{}: there is no source {}", path.display(), missing.display()));
         }
         Ok(case)
+    }
+
+    /// The pairs of which exactly one is moved, by the name they share.
+    pub fn moved_groups(&self) -> BTreeMap<&str, Vec<&Page>> {
+        let mut groups: BTreeMap<&str, Vec<&Page>> = BTreeMap::new();
+        for page in &self.pages {
+            if let Moved::OneOf(group) = &page.moved {
+                groups.entry(&group.one_of).or_default().push(page);
+            }
+        }
+        groups
     }
 
     /// All scenarios the case proves.
