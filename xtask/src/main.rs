@@ -1,0 +1,63 @@
+//! Checks and helpers for working on difftych: `cargo xtask check` runs all checks.
+
+mod case;
+mod check;
+mod files;
+mod imports;
+mod limits;
+mod private;
+
+use std::process::ExitCode;
+
+use clap::{Parser, Subcommand};
+
+/// Checks and helpers for working on difftych.
+#[derive(Parser)]
+#[command(name = "cargo xtask")]
+struct Arguments {
+    #[command(subcommand)]
+    task: Task,
+}
+
+#[derive(Subcommand)]
+enum Task {
+    /// Run all checks and tests; everything must pass before a change is done
+    Check,
+    /// Hold files to the limits of limits.toml
+    Limits,
+    /// Check which crate may use which
+    Imports,
+    /// Look for the private words of openspec/local.md in files, history and commit messages
+    Private,
+    /// Work with the cases of tests/cases
+    Case {
+        #[command(subcommand)]
+        action: case::Action,
+    },
+}
+
+fn main() -> ExitCode {
+    if let Err(error) = std::env::set_current_dir(difftych_harness::repository()) {
+        eprintln!("cannot enter the repository: {error}");
+        return ExitCode::FAILURE;
+    }
+    let result = match Arguments::parse().task {
+        Task::Check => check::run(),
+        Task::Limits => limits::run(),
+        Task::Imports => imports::run(),
+        Task::Private => private::run(),
+        Task::Case { action } => case::run(&action),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Turns found violations into a message under `title`.
+fn report(title: &str, violations: &[String]) -> Result<(), String> {
+    if violations.is_empty() { Ok(()) } else { Err(format!("{title}:\n  {}", violations.join("\n  "))) }
+}
