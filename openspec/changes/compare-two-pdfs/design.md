@@ -47,8 +47,17 @@ Worked around in `difftych-hayro`:
   operands, each name must be in the resources, and packed data must fit its checksum. This holds
   for forms, patterns, masks, Type 3 glyphs and annotations too. What fails is a problem of the
   page.
+- **Pairs that are not closed**, such as `q` without `Q` or `BT` without `ET`. hayro reads all of
+  such a content, so this alone is no problem when the data is known to be whole: its checksum fits,
+  or it is not packed, has the promised length and no run of zeros. In other data, such as LZW,
+  ASCII packing or Flate with a predictor, the open pair may be the only sign of a loss, so it stays
+  a problem even if nothing is missing.
 - **Damaged files.** hayro searches a file without a usable list of objects for them. Then the
-  document has a problem, since any part may be missing.
+  document has a problem, since any part may be missing. Other data after the end of the file is no
+  problem, but objects there are: they belong to a later version whose end is lost. A file without
+  its last `%%EOF` was cut, so it keeps its problem even when all of it can be read.
+- **Faults that keep their problem.** An unknown operator, one with missing or surplus operands, and
+  operands left over at the end look the same whether an author or damage put them there.
 - **Shadings.** ICC profiles are not visible, so a shading is told apart by sampled colours too.
 - **Type 3 fonts.** Their matrix is not visible. When the size makes no sense, as after
   Ghostscript, it is estimated from the tallest glyph.

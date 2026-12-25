@@ -24,6 +24,9 @@ pub(crate) enum Kind {
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Syntax {
     /// Something cannot be understood, so a part of the content is missing.
+    pub(crate) unread: bool,
+    /// The same, or operators that come in pairs do not. hayro reads all of such a content, but it
+    /// can be a sign that something is gone.
     pub(crate) faulty: bool,
     /// Each once, in the order of their first use.
     pub(crate) uses: Vec<(Kind, Vec<u8>)>,
@@ -37,17 +40,20 @@ pub(crate) fn read(data: &[u8]) -> Syntax {
     let mut operators = UntypedIter::new(&data);
     loop {
         let Some(instruction) = operators.next() else {
+            syntax.unread = true;
             syntax.faulty = true;
             return syntax;
         };
         let name: &[u8] = instruction.operator;
         if name == &END[1..] {
             // Operands without an operator are left over when one was cut off.
-            syntax.faulty |= !nesting.is_closed() || instruction.operands().next().is_some();
+            syntax.unread |= instruction.operands().next().is_some();
+            syntax.faulty |= syntax.unread || !nesting.is_closed();
             return syntax;
         }
         let known = operands(name).map(|expected| fits(expected, &instruction));
-        syntax.faulty |= !nesting.follow(name) || !known.unwrap_or(nesting.compatible > 0);
+        syntax.faulty |= !nesting.follow(name);
+        syntax.unread |= !known.unwrap_or(nesting.compatible > 0);
         if let Some(used) = used(name, &instruction)
             && !syntax.uses.contains(&used)
         {
@@ -190,6 +196,17 @@ mod tests {
             "0 0 9 9",
         ] {
             assert!(read(content.as_bytes()).faulty, "{content}");
+        }
+    }
+
+    #[test]
+    fn pairs_that_are_not_closed_leave_nothing_out() {
+        for content in ["q 0 0 9 9 re f", "0 0 9 9 re f Q", "BT (a) Tj", "(a) Tj ET", "BT BT ET", "BX", "EX"]
+        {
+            assert!(!read(content.as_bytes()).unread, "{content}");
+        }
+        for content in ["q re f", "1 2 foo Q", "BT (a)", "q (never closed"] {
+            assert!(read(content.as_bytes()).unread, "{content}");
         }
     }
 

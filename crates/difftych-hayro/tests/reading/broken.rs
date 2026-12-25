@@ -210,6 +210,47 @@ fn a_file_without_its_end_is_a_problem_of_the_document() {
     assert_eq!(document(whole[..end].to_vec()), [Problem::DamagedFile]);
 }
 
+#[test]
+fn what_follows_the_end_of_a_file_is_no_problem() {
+    let mut file = pages("", &[("0 0 9 9 re f", "")]).bytes();
+    file.extend([b'x'; 6000]);
+    let pdf = Pdf::open(file.clone()).unwrap();
+    assert_eq!((pdf.page_count(), pdf.document().unwrap().problems), (1, vec![]));
+    assert_eq!(problems(file), []);
+}
+
+/// Pairs that are not closed, in a page and in a form. The text after them is read.
+#[test]
+fn a_state_left_open_is_no_problem_when_the_content_is_whole() {
+    let shape = "0 0 9 9 re f";
+    for pair in ["q", "Q", "q q Q", "BT", "ET", "EX"] {
+        let content = format!("{shape} {pair} BT /F1 12 Tf 60 100 Td (Ab) Tj ET /X Do");
+        let resources = "/Resources << /Font << /F1 3 0 R >> /XObject << /X 6 0 R >> >>";
+        let mut file = pages("", &[(&content, resources)]);
+        file.stream("/Subtype /Form /BBox [0 0 200 200]", format!("{shape} {pair} {shape}").as_bytes());
+        let page = read(&file).remove(0).unwrap();
+        assert_eq!((page.words[0].text.as_str(), page.drawing.elements.len()), ("Ab", 5), "{pair}");
+        assert_eq!(problems(file.bytes()), [], "{pair}");
+    }
+}
+
+/// Without a checksum the open state may be all that tells of a loss.
+#[test]
+fn a_state_left_open_is_a_problem_when_content_may_be_missing() {
+    let page = |entries: &str, content: &[u8]| {
+        let mut file = pages("", &[("", "")]);
+        let part = file.stream(entries, content);
+        let bytes = String::from_utf8(file.bytes()).unwrap();
+        problems(bytes.replace("/Contents 4 0 R", &format!("/Contents {part} 0 R")).into_bytes())
+    };
+    let gone = [b"q 0 0 9 9 re f ".as_slice(), &[0; 40], b" 0 0 5 5 re f"].concat();
+    assert_eq!(page("", &gone), [Problem::DamagedContent]);
+    let hex: String = "q 0 0 9 9 re f".bytes().map(|byte| format!("{byte:02x}")).collect();
+    assert_eq!(page("/Filter /ASCIIHexDecode", hex.as_bytes()), [Problem::DamagedContent]);
+    // The first of two lengths counts.
+    assert_eq!(page("/Length 99", b"q 0 0 9 9 re f"), [Problem::DamagedContent]);
+}
+
 /// Glyphs that show each other: written out in full they would fill the memory.
 #[test]
 fn glyphs_that_hold_each_other_are_read_quickly() {

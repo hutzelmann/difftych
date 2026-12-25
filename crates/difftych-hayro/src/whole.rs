@@ -22,10 +22,10 @@ pub(crate) struct Known {
 /// forms, patterns, fonts, images and annotations that is missing or damaged.
 pub(crate) fn check(page: &Page<'_>, known: &mut Known) -> Result<BTreeSet<Problem>, Unreadable> {
     let mut check = Check { known, problems: BTreeSet::new(), seen: HashSet::new(), next: Vec::new() };
-    check.streams_of(page)?;
+    let state = check.streams_of(page)?;
     let resources = Rc::new(page.resources().clone());
     let syntax = syntax::read(page.page_stream().unwrap_or_default());
-    check.uses(&syntax, &resources);
+    check.uses(&syntax, state, &resources);
     check.annotations(page, &resources);
     // A list and not a recursion, so that deep nesting does no harm; each part is looked at once.
     while let Some((stream, resources)) = check.next.pop() {
@@ -43,7 +43,8 @@ struct Check<'k, 'a> {
 }
 
 impl<'a> Check<'_, 'a> {
-    fn streams_of(&mut self, page: &Page<'_>) -> Result<(), Unreadable> {
+    /// The state of the content as a whole.
+    fn streams_of(&mut self, page: &Page<'_>) -> Result<State, Unreadable> {
         let parts: Vec<Option<Stream<'_>>> = match page.raw().get::<Object<'_>>(b"Contents") {
             Some(Object::Stream(stream)) => vec![Some(stream)],
             Some(Object::Array(array)) => array
@@ -61,12 +62,12 @@ impl<'a> Check<'_, 'a> {
         if !states.is_empty() && states.iter().all(|state| *state == State::Lost) {
             return Err(Unreadable("the content of the page cannot be decoded".into()));
         }
-        let whole = states.iter().all(|state| *state == State::Whole);
+        let state = states.iter().copied().max().unwrap_or(State::Whole);
         // An empty page needs no fonts and no images of its own.
         let own = page.raw().get::<Dict<'_>>(b"Resources").unwrap_or_default();
         let promised = own.contains_key(b"Font") || own.contains_key(b"XObject");
-        self.expect(whole && !(states.is_empty() && promised), Problem::DamagedContent);
-        Ok(())
+        self.expect(state <= State::Unproven && !(states.is_empty() && promised), Problem::DamagedContent);
+        Ok(state)
     }
 
     fn expect(&mut self, fine: bool, otherwise: Problem) {
@@ -80,22 +81,25 @@ impl<'a> Check<'_, 'a> {
         if !self.seen.insert(id) {
             return;
         }
-        self.whole(stream, Problem::DamagedContent);
+        let state = self.whole(stream, Problem::DamagedContent);
         let new = || Rc::new(syntax::read(&stream.decoded_data().unwrap_or_default()));
         let syntax = Rc::clone(self.known.contents.entry(id).or_insert_with(new));
         let own = stream.dict().get::<Dict<'_>>(b"Resources");
         let resources = own.map_or_else(|| Rc::clone(outer), |own| Rc::new(Resources::new(own)));
-        self.uses(&syntax, &resources);
+        self.uses(&syntax, state, &resources);
     }
 
     /// Whether the data of a stream can be unpacked and fits its checksum.
-    fn whole(&mut self, stream: &Stream<'_>, otherwise: Problem) {
+    fn whole(&mut self, stream: &Stream<'_>, otherwise: Problem) -> State {
         let state = *self.known.states.entry(stream.obj_id()).or_insert_with(|| state(stream));
-        self.expect(state == State::Whole, otherwise);
+        self.expect(state <= State::Unproven, otherwise);
+        state
     }
 
-    fn uses(&mut self, syntax: &Syntax, resources: &Rc<Resources<'a>>) {
-        self.expect(!syntax.faulty, Problem::DamagedContent);
+    fn uses(&mut self, syntax: &Syntax, state: State, resources: &Rc<Resources<'a>>) {
+        // In data that is known to be whole, a pair that is not closed is how the author wrote it.
+        let missing = if state == State::Whole { syntax.unread } else { syntax.faulty };
+        self.expect(!missing, Problem::DamagedContent);
         for (kind, name) in &syntax.uses {
             let found = match kind {
                 Kind::Font => {
@@ -173,7 +177,9 @@ impl<'a> Check<'_, 'a> {
         let file =
             descriptor.and_then(|descriptor| files.iter().find_map(|key| descriptor.get::<Stream<'_>>(key)));
         match file {
-            Some(file) => self.whole(&file, Problem::UnreadableFont),
+            Some(file) => {
+                self.whole(&file, Problem::UnreadableFont);
+            }
             // The name of a part of a font promises that this part is in the PDF.
             None => {
                 let part = tree::name(font, b"BaseFont").is_some_and(|name| name.get(6) == Some(&b'+'));
@@ -204,9 +210,12 @@ impl<'a> Check<'_, 'a> {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+/// From good to bad.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum State {
     Whole,
+    /// It can be unpacked, but nothing says whether all of it is there.
+    Unproven,
     Damaged,
     Lost,
 }
@@ -221,10 +230,16 @@ fn state(stream: &Stream<'_>) -> State {
         return State::Whole;
     }
     let Ok(data) = stream.decoded_data() else { return State::Lost };
-    if !plain {
-        return State::Whole;
-    }
     let packed = stream.raw_data();
+    if filters.is_empty() {
+        // Zeros count as space in a content, so what they took the place of is gone unseen.
+        let zeros = || data.split(|byte| *byte != 0).any(|run| run.len() >= 8);
+        let promised = stream.dict().get::<u32>(b"Length").and_then(|length| usize::try_from(length).ok());
+        return if promised == Some(packed.len()) && !zeros() { State::Whole } else { State::Unproven };
+    }
+    if !plain {
+        return State::Unproven;
+    }
     if packed.is_empty() {
         return State::Lost;
     }
@@ -241,11 +256,10 @@ fn state(stream: &Stream<'_>) -> State {
 /// Whether the file ends as a PDF does and the list of its objects is where the end says. If not,
 /// hayro searches the file for objects, and what it does not find is missing without a word.
 pub(crate) fn has_its_end(file: &[u8]) -> bool {
-    let find = |data: &[u8], what: &[u8]| data.windows(what.len()).rposition(|window| window == what);
-    let tail = &file[file.len().saturating_sub(4096)..];
-    let Some(place) = find(tail, b"startxref") else { return false };
-    let after = &tail[place + b"startxref".len()..];
-    if find(after, b"%%EOF").is_none() {
+    let word = b"startxref";
+    let Some(place) = file.windows(word.len()).rposition(|window| window == word) else { return false };
+    let after = &file[place + word.len()..];
+    if !after.windows(5).any(|window| window == b"%%EOF") || has_objects(after) {
         return false;
     }
     let digits: String = after
@@ -271,6 +285,15 @@ pub(crate) fn has_its_end(file: &[u8]) -> bool {
 pub(crate) fn names_encryption(file: &[u8]) -> bool {
     let entry = b"/Encrypt";
     file.windows(entry.len()).any(|window| window == entry)
+}
+
+/// After the end of a PDF there may be anything, but objects there belong to a later version of it
+/// whose own end is missing.
+fn has_objects(data: &[u8]) -> bool {
+    let start =
+        |window: &[u8]| window.starts_with(b" obj") && !window.get(4).is_some_and(u8::is_ascii_alphanumeric);
+    let starts = (1..data.len()).any(|i| data[i - 1].is_ascii_digit() && start(&data[i..]));
+    starts || data.windows(6).any(|window| window == b"endobj")
 }
 
 fn adler32(data: &[u8]) -> u32 {
@@ -309,5 +332,17 @@ mod tests {
         assert!(!has_its_end(file("xref\n0 1", 9999).as_bytes()));
         assert!(!has_its_end(file("xref\n0 1", 9).trim_end_matches("%%EOF\n").as_bytes()));
         assert!(!has_its_end(b"%PDF-1.7"));
+    }
+
+    #[test]
+    fn after_the_end_there_may_be_anything_but_objects() {
+        let file = |rest: &str| format!("%PDF-1.7\nxref\n0 1\nstartxref\n9\n%%EOF\n{rest}");
+        for rest in ["\0", "x", "\n", "<p>5 objects</p>", "%%EOF"] {
+            assert!(has_its_end(file(&rest.repeat(6000)).as_bytes()), "{rest}");
+        }
+        for rest in ["7 0 obj\n<< /Type", "7 0 obj<<", "(cut) >>\nendobj"] {
+            assert!(!has_its_end(file(rest).as_bytes()), "{rest}");
+            assert!(!has_its_end(file(&format!("{rest}{}", " ".repeat(6000))).as_bytes()), "{rest}");
+        }
     }
 }
