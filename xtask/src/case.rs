@@ -86,11 +86,22 @@ fn start(command: &mut Command) -> Result<(), String> {
 fn write_words(id: &str) -> Result<(), String> {
     let folder = Path::new(CASES).join(id);
     let case = Case::read(&folder)?;
+    if case.fails.is_some() {
+        println!("{id}: no word files, the comparison is meant to fail");
+        return Ok(());
+    }
     for file in [&case.files.before, &case.files.after] {
         let pdf = folder.join(file);
         let bytes = std::fs::read(&pdf).map_err(|error| format!("{}: {error}", pdf.display()))?;
-        let xml = files::output("mutool", &["draw", "-q", "-F", "stext", &pdf.to_string_lossy()])?;
-        let words = read_words(&String::from_utf8_lossy(&xml))?;
+        let name = pdf.to_string_lossy();
+        // mutool refuses to draw a PDF without pages.
+        let count = files::output("mutool", &["show", &name, "trailer/Root/Pages/Count"])?;
+        let words = if count.trim_ascii() == b"0" {
+            Vec::new()
+        } else {
+            let xml = files::output("mutool", &["draw", "-q", "-F", "stext", &name])?;
+            read_words(&String::from_utf8_lossy(&xml))?
+        };
         let target = pdf.with_extension("words");
         std::fs::write(&target, words::write(&bytes, &words))
             .map_err(|error| format!("{}: {error}", target.display()))?;
