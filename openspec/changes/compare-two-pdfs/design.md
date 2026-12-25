@@ -36,6 +36,20 @@ start difftych, read its answer and show it in their own way.
 - **Command line and JSON are the interface.** Starting the program is cheap, so there is no
   server and no binding.
 
+### What a reader sees
+
+- **Small shifts.** A shift below 10 pt gives a note and no mark. The caller can set another limit.
+- **Moved and also changed.** What changed is bright, the rest of what moved is half lit.
+- **Text on another page** is half lit on both pages, with a note.
+- **Numbers that only counted on.** Page numbers, citations and references are ignored and named in a
+  note; each rule can be switched off. Numbers of tasks and figures are marked.
+- **No place on the page.** Links, bookmarks, the title and the page size are told in lists and
+  notes. Links are tinted only on request.
+- **Dark pages.** The rest fades to grey, since less light can hardly be seen there.
+- **A frame that grew with its text.** Only the new text is changed, and what it pushed on is only
+  shifted. The frame, and a connector that got longer, get no mark; the frame gets a note. A frame
+  that changed without changed content inside is changed as a whole.
+
 ## What hayro does not give
 
 Seen with the pinned version. The page model works around the first group; the second one is open.
@@ -121,16 +135,5 @@ Open:
 ## Risks / Trade-offs
 
 - hayro is young → an outside program checks glyph positions in the tests, as a referee.
-- A frame that grew with its text gets no mark of its own, so only its words tell that it changed. A
-  frame that changed without changed content inside is changed as a whole.
-
-## Open Questions
-
-These defaults are provisional and may still change:
-
-- the shift limit of 10 pt
-- text that went to another page is only shifted
-- the noise rules that are on by default
-- how dark pages are dimmed
-- a frame that grew with its text, and a connector that got longer, get no mark of their own; the
-  cases leave both unchecked until this is settled
+- A frame that grew with its text gets no mark, so in the picture only its words tell of it → the note
+  `frame-grown` does.
