@@ -1,0 +1,3 @@
+# Lines a file may have; `cargo xtask limits` checks it. The limits for functions are in clippy.toml.
+source = 600
+test = 800

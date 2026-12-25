@@ -1,0 +1,49 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "tests/harness", "xtask"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+difftych-model = { path = "crates/difftych-model" }
+difftych-hayro = { path = "crates/difftych-hayro" }
+difftych-core = { path = "crates/difftych-core" }
+difftych-harness = { path = "tests/harness" }
+
+# Every release of hayro may break something, so it is pinned exactly and updated on its own.
+hayro = "=0.10.0"
+hayro-interpret = "=0.10.0"
+hayro-syntax = "=0.10.0"
+
+clap = { version = "4.6", features = ["derive"] }
+flate2 = "1.1"
+libtest-mimic = "0.8"
+regex = "1.13"
+roxmltree = "0.21"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+toml = "1.1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+# Limits for functions; the numbers are in clippy.toml. `cargo xtask limits` refuses to switch
+# these two off in the code.
+[workspace.lints.clippy]
+too_many_lines = "warn"
+cognitive_complexity = "warn"
+allow_attributes_without_reason = "warn"
+# A broken PDF must give a message, never a panic.
+unwrap_used = "warn"
+panic = "warn"
+todo = "warn"
+dbg_macro = "warn"
+
+[profile.release]
+lto = "thin"

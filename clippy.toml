@@ -1,0 +1,5 @@
+# Lines of code in a function; blank lines and comments do not count.
+too-many-lines-threshold = 80
+cognitive-complexity-threshold = 15
+allow-unwrap-in-tests = true
+allow-panic-in-tests = true

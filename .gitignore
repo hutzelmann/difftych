@@ -1,0 +1,5 @@
+/target/
+openspec/local.md
+# Generated skills of coding agents (`openspec init` and `openspec update` write them).
+.agents/
+.claude/

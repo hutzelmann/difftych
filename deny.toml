@@ -1,0 +1,27 @@
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "Unicode-3.0",
+]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+# Only difftych-hayro may know a PDF library; `cargo xtask imports` says so too.
+deny = [
+  { crate = "hayro", wrappers = ["difftych-hayro"] },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
