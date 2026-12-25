@@ -1,0 +1,18 @@
+id = "M25-line-added"
+spec = "levels"
+scenario = "A line is added to a figure that moved"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+# The grid of six lines only moved down. The upright line and the sentence are new.
+[page.expect.before]
+shifted = [{ box = [19.9, 42.8, 139.5, 92.6], by = [0, 11.96] }]
+spots = [[17, 31, 22, 46]]
+
+[page.expect.after]
+changed = ["A new sentence pushes the figure down.", [79.5, 54.7, 79.9, 104.6]]
+shifted = [{ box = [19.9, 54.7, 139.5, 104.6], by = [0, 11.96] }]

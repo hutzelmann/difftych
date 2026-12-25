@@ -1,0 +1,30 @@
+id = "M19"
+spec = "levels"
+scenario = "A line flows to the next page"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+shifted = [{ text = "Steam fills the kitchen.", other_page = 2 }]
+
+[page.expect.after]
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+shifted = [{ text = "Salt changes both temperatures.", by = [0, 11.96] }]
+
+[page.expect.after]
+shifted = [
+  { text = "Steam fills the kitchen.", other_page = 1 },
+  { text = "Salt changes both temperatures.", by = [0, 11.96] },
+]

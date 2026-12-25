@@ -1,0 +1,142 @@
+# Cases
+
+A case is a pair of PDFs and what a comparison of them must say. Each one stands for a problem that
+a comparison once got wrong or could get wrong.
+
+```
+tests/cases/<id>/
+  case.toml                  what must come out
+  before.tex   after.tex     the source, small enough that the difference can be read
+  before.pdf   after.pdf     built from it
+  before.words after.words   where each word stands, written by an outside program
+tests/waiting.toml           cases that do not pass yet, scenarios without a case
+tests/harness/               reads all this and checks a result
+```
+
+## Running
+
+```sh
+cargo test -p difftych-cli --test cases                 # all cases, by id and scenario
+cargo test -p difftych-cli --test cases M25             # those with M25 in the name
+WAITING=show cargo test -p difftych-cli --test cases    # also say what is wrong with the waiting ones
+cargo xtask case list                                   # ids, scenarios, state
+```
+
+A case listed in `waiting.toml` must fail. Once it passes, the tests fail until its line is gone.
+A case that cannot be loaded fails in any event.
+
+## A new case
+
+1. Write `before.tex` and `after.tex`: a standard class, only the packages needed, one `pdflatex`
+   call each. If the trap needs something unusual, say why in one comment. For Typst, Marp or a
+   script give the command in `build`.
+2. Write a `case.toml` with `id`, `spec`, `scenario` and `source`.
+3. `cargo xtask case build <id>` makes the PDFs and the word files (needs `pdflatex` and `mutool`).
+   For PDFs that come from elsewhere `cargo xtask case words <id>` makes the word files alone.
+4. Look at the pages and write down what must come out. Do not copy it from an answer of difftych.
+5. Add the scenario to the spec if it is new. If the case does not pass yet, list it in
+   `waiting.toml` with the reason.
+
+## `case.toml`
+
+```toml
+id = "M25-line-added"           # the name of the folder
+spec = "levels"                 # the capability and the scenario it proves, as in the heading
+scenario = "A line is added to a figure that moved"
+source = ["before.tex", "after.tex"]
+
+[[page]]                        # one page pair
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]            # one side of the pair
+shifted = [{ box = [19.9, 42.8, 139.5, 92.6], by = [0, 11.96] }]
+spots = [[17, 31, 22, 46]]
+
+[page.expect.after]
+changed = ["A new sentence pushes the figure down.", [79.5, 54.7, 79.9, 104.6]]
+shifted = [{ box = [19.9, 54.7, 139.5, 104.6], by = [0, 11.96] }]
+```
+
+Unknown keys are errors. All lengths are in pt; boxes are `[left, top, right, bottom]` from the top
+left of the visible page. Pages count from 1.
+
+### The case
+
+| Key | Meaning | Default |
+| --- | --- | --- |
+| `id`, `spec`, `scenario`, `source` | as above | required |
+| `also` | further scenarios it proves: `[{ spec = "…", scenario = "…" }]` | none |
+| `build` | shell command that makes both PDFs, run in the folder | `pdflatex` for each `.tex` source |
+| `files` | `{ before = "…", after = "…" }`, relative to the folder; may point into another case | `before.pdf`, `after.pdf` |
+| `args` | further arguments for `difftych compare` | none |
+| `fails` | the comparison must fail with a message containing this; no pages then | |
+| `other_pages` | pages no `[[page]]` names: `"unchanged"` (they meet in order, without a mark) or `"any"` | `"unchanged"` |
+
+### `[[page]]`
+
+| Key | Meaning |
+| --- | --- |
+| `before`, `after` | page numbers; leave one out for an added or a removed page. The same page may stand in several pairs, as when a page was split |
+| `status` | `unchanged`, `shifted`, `changed`, `added`, `removed` |
+| `moved` | `true` if the page stands at another place in the document |
+| `follows` | for a removed page: the later page it would follow, 0 for the start |
+| `notes` | exactly these notes, in any order: a code, or `{ code = "…", text = "a part of it", by = [x, y] }`. Not checked when left out |
+| `expect.before`, `expect.after` | the levels on each side. Both are required for `shifted` and `changed`; an empty table means that nothing is marked. An `unchanged` page must have no mark. Not checked for added and removed pages unless given |
+
+### Levels on one side
+
+| Key | Meaning |
+| --- | --- |
+| `changed`, `shifted`, `unchanged` | areas with this level |
+| `not_changed` | areas that are shifted or unchanged, both are right |
+| `any` | areas that are not checked |
+| `spots` | boxes that each hold exactly one insertion spot: a changed region at most 3 pt wide, wholly inside |
+| `rest` | the level of all words and places not named: `unchanged` (default), `shifted`, `changed`, `not_changed`, `any` |
+| `boxes_at_most` | the result may have at most this many boxes here, insertion spots not counted |
+
+An **area** is one of
+
+- `"a word or phrase"`: consecutive words of the page, as the word file lists them. Punctuation at
+  the ends of a word may be left out. It must be unique, or be `{ text = "the", nth = 2 }`.
+- `[left, top, right, bottom]`: a drawing. The regions of the level must span the box; they need
+  not fill it. For `unchanged` most of the box must be free of brighter marks.
+- a table with `text` or `box`, and `by = [right, down]` for the shift from before to after, or
+  `other_page` for the page of the other PDF it went to or came from.
+
+Where areas overlap, the smaller one counts. A mark where nothing allows it is an error.
+
+### `[document]`
+
+`notes` as above, and `links`, `outline`, `metadata`: lists of tables with any of `status`, `field`,
+`text`, `before`, `after`. Each list must match exactly, in any order; keys left out are not
+compared. A list that is left out is not checked.
+
+### `[tolerance]`
+
+Change these only with a comment why.
+
+| Key | Meaning | Default |
+| --- | --- | --- |
+| `place` | reported boxes count this much larger | 0.5 pt |
+| `spill` | how far a reported box may reach beyond its area | 4 pt |
+| `cover` | share of an area that must have its level | 0.6 |
+| `stray` | share of a reported box that may lie where nothing is expected | 0.1 |
+| `by` | how far a reported shift may be off | 0.1 pt |
+
+### Several pages
+
+```toml
+[[page]]                # page 2 is new; pages 1 → 1 and 2 → 3 are unchanged and need no entry
+after = 2
+status = "added"
+```
+
+## Ties to the specs
+
+A scenario is proven by a case that names it, or by a test that the spec names in a line
+``- **TEST** `path/file.rs::function` ``. Otherwise it stands in `waiting.toml` with a reason. The
+test `every_scenario_has_a_proof_and_every_case_a_scenario` fails for a scenario without any of
+these, for a case that names an unknown scenario, and for a line in `waiting.toml` that is no longer
+true.

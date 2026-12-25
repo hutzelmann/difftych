@@ -1,0 +1,43 @@
+# Cases that do not pass yet and scenarios without a case or a test, each with the reason.
+# What is not listed must work: a listed case that starts to pass fails the tests until its line
+# is gone, and so does a listed scenario that got a case or a test.
+
+[cases]
+M19 = "the comparison is not built yet"
+M25-line-added = "the comparison is not built yet"
+
+[scenarios]
+"command-line: Differences are no error" = "no case written yet"
+"levels: One word replaced" = "no case written yet"
+"levels: Text pushed down" = "no case written yet"
+"levels: A word gets another colour" = "no case written yet"
+"levels: A shift below the limit" = "no case written yet"
+"levels: A lower limit" = "no case written yet"
+"levels: A figure moves and the text stays" = "no case written yet"
+"levels: A pale colour changes" = "no case written yet"
+"levels: Words inserted in a line" = "no case written yet"
+"levels: No mark for an added page" = "no case written yet"
+"noise-rules: Built twice" = "no case written yet"
+"noise-rules: Rounded positions" = "no case written yet"
+"noise-rules: Page numbers move on" = "no case written yet"
+"noise-rules: Citations renumbered" = "no case written yet"
+"noise-rules: Rule switched off" = "no case written yet"
+"noise-rules: Renumbered and recoloured" = "no case written yet"
+"noise-rules: Plain numbers count" = "no case written yet"
+"page-matching: One page inserted" = "no case written yet"
+"page-matching: Pages removed" = "no case written yet"
+"page-matching: An edited page keeps its partner" = "no case written yet"
+"page-matching: Unrelated documents" = "no case written yet"
+"page-matching: Pages without text" = "no case written yet"
+"page-matching: One page moved" = "no case written yet"
+"page-matching: One page split into two" = "no case written yet"
+"pictures: Three kinds of brightness" = "pictures are not built yet"
+"pictures: Added page" = "pictures are not built yet"
+"pictures: Pages of different size" = "pictures are not built yet"
+"result-format: Same input, same bytes" = "no case written yet"
+"result-format: Many unchanged pages" = "no case written yet"
+"result-format: Cropped and rotated pages" = "no case written yet"
+"result-format: Another page size" = "no case written yet"
+"result-format: A link leads elsewhere" = "no case written yet"
+"result-format: A bookmark is renamed" = "no case written yet"
+"result-format: Another author" = "no case written yet"
