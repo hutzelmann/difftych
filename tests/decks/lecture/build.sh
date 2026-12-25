@@ -1,6 +1,7 @@
 #!/bin/sh
 # Builds deck.pdf, deck_v2.pdf, rebuilt.pdf (deck.tex again, with another date and another producer) and
 # cut.pdf (the first half of deck_v2.pdf). Two runs of this script give the same bytes.
+# Needs pdflatex and qpdf.
 set -e
 cd "$(dirname "$0")"
 folder=$(mktemp -d)
@@ -16,4 +17,7 @@ build() { # build <source> <name of the PDF> <date in seconds since 1970> <produ
 build deck.tex deck 1000000000 "first build"
 build deck_v2.tex deck_v2 1000000000 "first build"
 build deck.tex rebuilt 1100000000 "second build"
-head -c $(($(wc -c < deck_v2.pdf) / 2)) deck_v2.pdf > cut.pdf
+# LaTeX writes the list of the pages last, so any program refuses half a file. In the order for the
+# web it comes first: some programs open the half and take the missing pages for removed ones.
+qpdf --linearize --object-streams=disable --deterministic-id deck_v2.pdf "$folder/web.pdf"
+head -c $(($(wc -c < "$folder/web.pdf") / 2)) "$folder/web.pdf" > cut.pdf
