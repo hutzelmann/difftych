@@ -1,5 +1,7 @@
 //! Broken PDFs: a message for what cannot be read, and never a panic.
 
+use std::time::{Duration, Instant};
+
 use crate::support::{File, pages};
 use difftych_hayro::{Pdf, Unreadable};
 use difftych_model::{Page, Problem};
@@ -251,20 +253,76 @@ fn a_state_left_open_is_a_problem_when_content_may_be_missing() {
     assert_eq!(page("/Length 99", b"q 0 0 9 9 re f"), [Problem::DamagedContent]);
 }
 
-/// Glyphs that show each other: written out in full they would fill the memory.
-#[test]
-fn glyphs_that_hold_each_other_are_read_quickly() {
-    let resources = "/Resources << /Font << /F 6 0 R >> >>";
-    let mut file = pages("", &[("BT /F 9 Tf (abcd) Tj ET", resources)]);
-    file.add(format!(
+/// A page with "abcd" in a Type 3 font. What each glyph shows in turn is given. Neither glyphs nor
+/// font have resources, so the font is found in those of the page, over and over.
+fn nested_glyphs(shown: [&str; 4]) -> Pdf {
+    let mut file = pages("", &[("BT /F 90 Tf (abcd) Tj ET", "/Resources << /Font << /F 6 0 R >> >>")]);
+    file.add(
         "<< /Type /Font /Subtype /Type3 /FontMatrix [1 0 0 1 0 0] /FontBBox [0 0 1 1] /FirstChar 97 \
          /LastChar 100 /Widths [1 1 1 1] /Encoding << /Differences [97 /a /b /c /d] >> \
-         /CharProcs << /a 7 0 R /b 8 0 R /c 7 0 R /d 8 0 R >> {resources} >>"
-    ));
-    for text in ["bdbdbdbd", "acacacac"] {
-        file.stream("", format!("1 0 d0 0 0 1 1 re f BT /F 1 Tf ({text}) Tj ET").as_bytes());
+         /CharProcs << /a 7 0 R /b 8 0 R /c 9 0 R /d 10 0 R >> >>",
+    );
+    for text in shown {
+        file.stream("", format!("1 0 d0 0 0 .5 .5 re f BT /F .5 Tf ({text}) Tj ET").as_bytes());
     }
-    assert!(read(&file)[0].is_ok());
+    Pdf::open(file.bytes()).unwrap()
+}
+
+/// Glyphs that show each other: written out in full they would fill the memory, and drawing them
+/// would never end.
+#[test]
+fn glyphs_that_hold_each_other_end_quickly() {
+    let start = Instant::now();
+    for shown in [["bdbdbdbd", "acacacac", "bdbdbdbd", "acacacac"], ["aa", "", "", ""]] {
+        let pdf = nested_glyphs(shown);
+        assert!(pdf.read(&[0], 1)[0].is_ok());
+        let error = pdf.picture(0, 1.0).unwrap_err();
+        assert_eq!(error.to_string(), "a picture of it would take too long, the PDF may be broken");
+    }
+    assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());
+}
+
+/// Nesting alone is no harm, not even in a circle that hayro leaves after some rounds.
+#[test]
+fn glyphs_in_glyphs_are_drawn() {
+    for shown in [["bbbb", "cccc", "dddd", ""], ["b", "a", "", ""]] {
+        let picture = nested_glyphs(shown).picture(0, 1.0).unwrap();
+        assert!(picture.problems.is_empty());
+        assert!(picture.pixels.contains(&0), "nothing is drawn");
+    }
+}
+
+/// Patterns and masks that need others for each of their parts, twelve levels deep.
+#[test]
+fn patterns_and_masks_in_each_other_end_quickly() {
+    let start = Instant::now();
+    let pattern = |next: usize| {
+        let entries = format!(
+            "/PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 300 200] /XStep 300 /YStep 200 \
+             /Resources << /Pattern << /N {next} 0 R >> >>"
+        );
+        (entries, "/Pattern cs /N scn 0 0 300 200 re f ".repeat(10))
+    };
+    let mask = |next: usize| {
+        let entries = format!(
+            "/Subtype /Form /BBox [0 0 300 200] /Group << /S /Transparency /CS /DeviceGray >> /Resources \
+             << /ExtGState << /N << /SMask << /S /Luminosity /G {next} 0 R >> >> >> >>"
+        );
+        (entries, (0..10).map(|i| format!("q 1 0 0 1 {i} 0 cm /N gs 0 0 300 200 re f Q ")).collect())
+    };
+    let nested = |first: &str, resources: &str, part: &dyn Fn(usize) -> (String, String)| {
+        let mut file = pages("", &[(first, resources)]);
+        for next in 7..18 {
+            let (entries, content) = part(next);
+            file.stream(&entries, content.as_bytes());
+        }
+        file.stream(&part(17).0, b"0 0 9 9 re f");
+        Pdf::open(file.bytes()).unwrap().picture(0, 1.0)
+    };
+    let first = "/Pattern cs /N scn 0 0 300 200 re f";
+    assert!(nested(first, "/Resources << /Pattern << /N 6 0 R >> >>", &pattern).is_err());
+    assert!(nested("/N Do", "/Resources << /XObject << /N 6 0 R >> >>", &mask).is_err());
+    assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());
 }
 
 /// One byte after another replaced, and the file cut at many places.

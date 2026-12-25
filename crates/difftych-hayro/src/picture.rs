@@ -7,7 +7,7 @@ use hayro_interpret::hayro_syntax::page::Page;
 
 use crate::content::Contents;
 use crate::whole::{self, Known};
-use crate::{Unreadable, Warnings};
+use crate::{Unreadable, Warnings, effort};
 
 /// More pixels than this would take gigabytes: an A4 page at 900 dpi fits.
 const MOST_PIXELS: f32 = 100e6;
@@ -25,6 +25,9 @@ pub(crate) fn draw(page: &Page<'_>, scale: f32) -> Result<Picture, Unreadable> {
         && width * height <= MOST_PIXELS;
     if !fits {
         return Err(Unreadable(format!("a picture of {width:.0} x {height:.0} pixels cannot be drawn")));
+    }
+    if !effort::is_bearable(page) {
+        return Err(Unreadable("a picture of it would take too long, the PDF may be broken".into()));
     }
     let warnings = Warnings::default();
     let size = PixmapSettings { x_scale: scale, y_scale: scale, bg_color: WHITE };

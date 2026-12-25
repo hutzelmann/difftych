@@ -95,8 +95,13 @@ Open:
 - **Damage that still reads well**, such as another digit in a number or a misspelt entry that may be
   left out, cannot be told from what the author wrote. Nor can damage in a packed list of the objects
   of the file when the list then no longer names itself.
-- **Nested drawings.** hayro draws a pattern or a glyph as often as it is used. In a broken file
-  where glyphs hold each other a picture may take for ever; reading the page does not.
+- **Nested drawings.** hayro draws a pattern, a glyph or a form as often as it is used, and in a
+  broken file where they hold each other that may never end. So before a picture is drawn its effort
+  is added up, and a page beyond a fixed limit gives an error. This takes about 2 ms a page. The
+  limit is 60 times what the largest page at hand needs, and what stands in the page itself does not
+  count. A sound page with several hundred masks as large as the page would be refused too. Reading
+  a page looks at each pattern and glyph once, but at forms as often as they are used: forms that
+  hold each other can still keep it busy without end.
 - **Filled moves.** A path of moves alone draws nothing and is left out. But when such places lie on
   one level or upright line and are filled (`10 20 m 50 20 m f`), hayro makes a line of them, in the
   model and in pictures. Level or upright is meant in the path's own coordinates, also when the page
