@@ -434,6 +434,108 @@ fn single_words_that_change_places_in_a_line_are_changed() {
     }
 }
 
+/// The levels of the only pair of pages by line, before and after, of lines from (40, 100).
+fn by_line(before: &[&str], after: &[&str]) -> [Vec<Vec<Level>>; 2] {
+    let [old, new] = boxes(lines(before, 40.0, 100.0), lines(after, 40.0, 100.0));
+    [levels_of(&old, before, 40.0, 100.0), levels_of(&new, after, 40.0, 100.0)]
+}
+
+#[test]
+fn equal_lines_go_with_the_line_above_them() {
+    let before = ["set the sum to one", "add one to the sum", "add one to the sum"];
+    let after = ["add one to the sum", before[0], before[1], before[2]];
+    let [old, new] = by_line(&before, &after);
+    assert_eq!(old, [[Level::Shifted], [Level::Shifted], [Level::Shifted]]);
+    assert_eq!(new, [[Level::Changed], [Level::Shifted], [Level::Shifted], [Level::Shifted]]);
+}
+
+#[test]
+fn a_word_left_in_a_changed_cell_goes_with_its_row() {
+    // The new row holds "May" where the row below it had it.
+    let old = [["apple wine from the cellar", "drunk at noon"], ["birch bark for the tea", "sold in May"]];
+    let new = [old[0], ["wild herbs and seeds", "kept to May"], [old[1][0], "gone before May"]];
+    let table = |rows: &[[&str; 2]]| {
+        let [names, notes] = [0, 1].map(|column| rows.iter().map(|row| row[column]).collect::<Vec<_>>());
+        [lines(&names, 40.0, 100.0), lines(&notes, 220.0, 100.0)].concat()
+    };
+    let [before, after] = boxes(table(&old), table(&new));
+    let of = |regions: &[Region], text: &str, row: f32| -> Vec<Level> {
+        line(text, 220.0, 100.0 + row * LINE).iter().map(|word| level(regions, word)).collect()
+    };
+    assert_eq!(of(&before, old[1][1], 1.0), [Level::Changed, Level::Changed, Level::Shifted]);
+    assert_eq!(of(&after, new[1][1], 1.0), [Level::Changed; 3], "the new row");
+    assert_eq!(of(&after, new[2][1], 2.0), [Level::Changed, Level::Changed, Level::Shifted]);
+}
+
+/// The levels by line of two pages with lines from (40, 100) and (40, `second`), before and after.
+fn on_two_pages(before: [&[&str]; 2], after: [&[&str]; 2], second: [f32; 2]) -> [[Vec<Vec<Level>>; 2]; 2] {
+    let pages = |texts: [&[&str]; 2], second| [lines(texts[0], 40.0, 100.0), lines(texts[1], 40.0, second)];
+    let found = compare(&pages(before, second[0]), &pages(after, second[1]));
+    let regions = |page: usize| {
+        let pair = found.pages.iter().find(|pair| (pair.before, pair.after) == (Some(page), Some(page)));
+        pair.map(|pair| pair.regions.clone()).unwrap_or_default()
+    };
+    [(1, 100.0, 100.0), (2, second[0], second[1])].map(|(page, old, new)| {
+        let regions = regions(page);
+        [
+            levels_of(&regions.before, before[page - 1], 40.0, old),
+            levels_of(&regions.after, after[page - 1], 40.0, new),
+        ]
+    })
+}
+
+#[test]
+fn a_line_that_goes_over_the_end_is_not_taken_for_the_new_line() {
+    let bed =
+        |number: usize| format!("bed {number} gets two large buckets of clear water every warm summer day");
+    let beds: Vec<String> = (0..30).map(bed).collect();
+    let pick = |numbers: &[usize]| -> Vec<&str> { numbers.iter().map(|n| beds[*n].as_str()).collect() };
+    // Line 21 is new and pushes line 5 to the next page, where line 6 is removed.
+    let before = [pick(&[1, 2, 3, 4, 5]), pick(&[6, 7, 8, 9, 10])];
+    let after = [pick(&[1, 2, 21, 3, 4]), pick(&[5, 7, 8, 9, 10])];
+    let [one, two] = on_two_pages([&before[0], &before[1]], [&after[0], &after[1]], [100.0, 100.0]);
+    let whole = |lines: &[Vec<Level>], rows: &[usize]| -> Vec<Level> {
+        rows.iter().flat_map(|row| lines[*row].clone()).collect()
+    };
+    let (same, moved) = (Level::Unchanged, Level::Shifted);
+    assert_eq!(whole(&one[0], &[0, 1, 2, 3, 4]), [same, same, moved, moved, moved]);
+    assert_eq!(whole(&one[1], &[0, 1, 3, 4]), [same, same, moved, moved]);
+    assert_eq!(whole(&two[0], &[1, 2, 3, 4]), [same; 4]);
+    assert_eq!(whole(&two[1], &[0, 1, 2, 3, 4]), [moved, same, same, same, same]);
+    // The words that lines 6 and 21 share may count as moved, but not their numbers.
+    assert!(two[0][0].contains(&Level::Changed), "the removed line: {two:?}");
+    assert!(one[1][2].contains(&Level::Changed), "the new line: {one:?}");
+}
+
+#[test]
+fn a_word_alone_on_a_line_goes_with_its_sentence_and_not_to_the_new_one() {
+    let old = ["we water the garden with rain", "today"];
+    let new = ["we clean every tool", "and paint the shed", "today", old[0]];
+    let rest = ["the kitchen stays closed", "until the plums are ripe"];
+    let [one, two] = on_two_pages([&old, &rest], [&new, &[old[1], rest[0], rest[1]]], [100.0, 100.0]);
+    let (moved, changed) = ([Level::Shifted], [Level::Changed]);
+    assert_eq!(one[0], [moved; 2], "nothing is gone");
+    assert_eq!(one[1], [changed, changed, changed, moved]);
+    assert_eq!(two[0], [moved; 2]);
+    assert_eq!(two[1], [moved; 3]);
+}
+
+#[test]
+fn a_removed_row_does_not_go_to_a_new_one_when_nothing_was_pushed() {
+    // The new row stands above the others of its page, which stay where they were.
+    let (first, second) = (["apple 7 g", "birch 8 l"], ["kale 9 t", "leek 6 m"]);
+    let gone = "31 kg ok";
+    let new = "52 kg ok";
+    let [one, two] = on_two_pages(
+        [&[first[0], first[1], gone], &second],
+        [&first, &[new, second[0], second[1]]],
+        [100.0 + LINE, 100.0],
+    );
+    let (same, changed) = (vec![Level::Unchanged], vec![Level::Changed]);
+    assert_eq!(one, [vec![same.clone(), same.clone(), changed.clone()], vec![same.clone(); 2]]);
+    assert_eq!(two, [vec![same.clone(); 2], vec![changed, same.clone(), same]]);
+}
+
 /// A table with three columns from (20, 100): the line above, and for each row its words, the borders to
 /// the left and right of its cells and the line below it, in one piece for each column.
 fn table(rows: &[&str], columns: [f32; 4]) -> Vec<Thing> {
