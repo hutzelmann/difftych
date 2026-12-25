@@ -29,6 +29,15 @@ start difftych, read its answer and show it in their own way.
   then come moved pages, then weaker pairs at the same place, then parts of a split page.
 - **Reading order is a hint.** Words are matched by text and place. The order inside a PDF changes
   without a visible reason.
+- **Partners by what stands around.** Many words and bullets occur several times. So each possible
+  pair is weighed by the things around it that went the same way and by the words before and behind.
+  Pairs with much support come first, then runs of words and drawings that went to another page, then
+  weaker pairs. A pair of pages the caller names is compared by itself, without other pages.
+- **Drawings are compared as drawings.** The same shape may be written down in another way, a pen may
+  be turned over, a Type 3 letter may be drawn larger and shrunk again, and a profile may say no more
+  than sRGB. None of this can be seen, so it is no change. An image with other pixels has changed as a
+  whole.
+- **Which thing is on top** counts only where one covers the other; then the smaller one is changed.
 - **Baselines, not boxes.** The height a font claims to have differs between builds.
 - **Tolerance for positions.** Rounding moves things by up to 0.015 pt between equal builds.
 - **Poppler is the referee for places.** The start and end of each word must agree with Poppler
