@@ -1,7 +1,7 @@
 id = "D22-cut-file"
 spec = "command-line"
 scenario = "A file that was cut off"
-source = ["../../decks/lecture/deck.py"]
-build = "python3 -I ../../tools/write_pdfs.py ../../decks/lecture/deck.py"
+source = ["../../decks/lecture/deck.tex"]
+build = "sh ../../decks/lecture/build.sh"
 files = { before = "../../decks/lecture/deck.pdf", after = "../../decks/lecture/cut.pdf" }
 fails = "cut.pdf"

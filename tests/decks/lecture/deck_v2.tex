@@ -1,0 +1,86 @@
+% A lecture of 90 pages. Each slide is a page for every step, and all steps have the label of the slide.
+\documentclass{article}
+\usepackage[paperwidth=454pt, paperheight=255pt, margin=24pt]{geometry}
+\usepackage{xcolor, pgffor}
+% With hyperref the PDF names each page by its \thepage.
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\newcounter{slide}
+% \chapter{number}{title}{colour of the page}
+\newcommand{\chapter}[3]{%
+  \pagecolor[rgb]{#3}%
+  \setcounter{slide}{0}%
+  \renewcommand{\thepage}{#1:\ifnum\value{slide}<10 0\fi\arabic{slide}}%
+  \slide{1}{Chapter #1: #2}{}}
+% \slide{number of steps}{title}{text}
+\newcommand{\slide}[3]{%
+  \stepcounter{slide}%
+  \foreach \step in {1,...,#1}{%
+    \section*{#2}
+    Slide \thepage, step \step\ of #1
+
+    #3
+    \newpage}}
+\begin{document}
+\section*{A small lecture}
+\newpage
+\section*{Index of chapters}
+\newpage
+
+\chapter{0}{Harbours}{0.93, 0.96, 1}
+\slide{1}{Repairs 0.1.1}{}
+\slide{3}{Tickets 0.1.2}{}
+\slide{1}{Signals 0.1.3}{This line is new in the later version}
+\slide{2}{Storage 0.1.4}{}
+\slide{1}{Storage 0.2.1}{}
+\slide{3}{Opening hours 0.2.2}{}
+\slide{1}{Visitors 0.2.3}{}
+\slide{2}{Maps 0.2.4}{}
+\slide{1}{Maps 0.3.1}{As shown before [42]}
+\slide{3}{Weather 0.3.2}{}
+\slide{1}{Repairs 0.3.3}{[42] A. Author\par [43] B. Writer}
+\slide{2}{Tickets 0.3.4}{}
+
+\chapter{1}{Tides}{0.95, 1, 0.94}
+\slide{1}{Visitors 1.1.1}{}
+\slide{3}{Maps 1.1.2}{}
+\slide{1}{An inserted slide}{Seagulls follow every boat}
+\slide{1}{Weather 1.1.3}{}
+\slide{2}{Repairs 1.1.4}{}
+\slide{1}{Repairs 1.2.1}{}
+\slide{3}{Tickets 1.2.2}{}
+\slide{1}{Signals 1.2.3}{}
+\slide{2}{Storage 1.2.4}{}
+\slide{1}{Storage 1.3.1}{}
+\slide{3}{Opening hours 1.3.2}{}
+\slide{1}{Visitors 1.3.3}{}
+\slide{2}{Maps 1.3.4}{}
+
+\chapter{2}{Lighthouses}{1, 0.96, 0.9}
+\slide{1}{Signals 2.1.1}{}
+\slide{3}{Storage 2.1.2}{}
+\slide{1}{Opening hours 2.1.3}{}
+\slide{2}{Visitors 2.1.4}{}
+\slide{1}{Visitors 2.2.1}{\vspace{20pt}\hspace*{126pt}\textcolor[rgb]{0.1,0.2,0.6}{\rule{150pt}{100pt}}}
+\slide{3}{Maps 2.2.2}{}
+\slide{1}{Weather 2.2.3}{}
+\slide{2}{Repairs 2.2.4}{}
+\slide{1}{Repairs 2.3.1}{}
+\slide{3}{Tickets 2.3.2}{}
+\slide{1}{Signals 2.3.3}{}
+\slide{2}{Storage 2.3.4}{}
+
+\chapter{3}{Ferries}{0.97, 0.94, 1}
+\slide{1}{Weather 3.1.1}{}
+\slide{3}{Repairs 3.1.2}{}
+\slide{2}{Signals 3.1.4}{}
+\slide{1}{Signals 3.2.1}{}
+\slide{3}{Storage 3.2.2}{}
+\slide{1}{Weather 3.3.3}{}
+\slide{1}{Opening hours 3.2.3}{}
+\slide{2}{Visitors 3.2.4}{}
+\slide{1}{Visitors 3.3.1}{}
+\slide{3}{Maps 3.3.2}{}
+\slide{2}{Repairs 3.3.4}{}
+\end{document}

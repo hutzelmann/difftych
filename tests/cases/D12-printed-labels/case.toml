@@ -1,8 +1,8 @@
 id = "D12-printed-labels"
 spec = "noise-rules"
 scenario = "Page labels printed in the text"
-source = ["../../decks/lecture/deck.py"]
-build = "python3 -I ../../tools/write_pdfs.py ../../decks/lecture/deck.py"
+source = ["../../decks/lecture/deck.tex", "../../decks/lecture/deck_v2.tex"]
+build = "sh ../../decks/lecture/build.sh"
 files = { before = "../../decks/lecture/deck.pdf", after = "../../decks/lecture/deck_v2.pdf" }
 other_pages = "any"
 

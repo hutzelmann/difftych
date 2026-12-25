@@ -1,8 +1,8 @@
 id = "D9-every-kind-of-edit"
 spec = "page-matching"
 scenario = "All kinds of edit at once"
-source = ["../../decks/lecture/deck.py"]
-build = "python3 -I ../../tools/write_pdfs.py ../../decks/lecture/deck.py"
+source = ["../../decks/lecture/deck.tex", "../../decks/lecture/deck_v2.tex"]
+build = "sh ../../decks/lecture/build.sh"
 files = { before = "../../decks/lecture/deck.pdf", after = "../../decks/lecture/deck_v2.pdf" }
 
 # Pages 1 to 90 of both; the pages not named here meet in order and are unchanged.
@@ -12,7 +12,7 @@ after = 8
 status = "changed"
 
 [page.expect.before]
-spots = [[22, 76, 27, 93]]
+spots = [[21, 56, 26, 71]]
 
 [page.expect.after]
 changed = ["This line is new in the later version"]
@@ -47,7 +47,7 @@ status = "changed"
 [page.expect.before]
 
 [page.expect.after]
-changed = [[150, 115, 300, 215]]
+changed = [[149.4, 78.6, 298.9, 178.2]]
 
 [[page]]
 before = 74
