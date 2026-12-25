@@ -41,9 +41,42 @@ impl std::fmt::Display for Rect {
     }
 }
 
+/// How marks lie along one side of a box, as shares of its length.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Reach {
+    /// The share that has a mark somewhere.
+    pub marked: f64,
+    /// The longest piece without any mark.
+    pub gap: f64,
+}
+
+/// Looks along the side `from..to` at marks that lie within it.
+pub fn reach((from, to): (f64, f64), mut marks: Vec<(f64, f64)>) -> Reach {
+    let length = to - from;
+    if length <= 0.0 {
+        return Reach { marked: 1.0, gap: 0.0 };
+    }
+    marks.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (mut end, mut open, mut gap) = (from, 0.0, 0.0f64);
+    for (start, stop) in marks.into_iter().chain([(to, to)]) {
+        open += (start - end).max(0.0);
+        gap = gap.max(start - end);
+        end = end.max(stop);
+    }
+    Reach { marked: 1.0 - open / length, gap: gap / length }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::Rect;
+    use super::{Reach, Rect, reach};
+
+    #[test]
+    fn marks_along_a_side() {
+        let marks = vec![(6.0, 7.0), (0.0, 2.0), (1.0, 4.0)];
+        assert_eq!(reach((0.0, 10.0), marks), Reach { marked: 0.5, gap: 0.3 });
+        assert_eq!(reach((0.0, 10.0), vec![]), Reach { marked: 0.0, gap: 1.0 });
+        assert_eq!(reach((3.0, 3.0), vec![]), Reach { marked: 1.0, gap: 0.0 });
+    }
 
     #[test]
     fn half_of_a_box_and_all_of_a_line() {

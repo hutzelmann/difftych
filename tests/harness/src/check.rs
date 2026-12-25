@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::area::Place;
 use crate::case::{Allowed, Loaded, OtherPages, Page, Side, Tolerance, pair_name};
 use crate::facts::{check_facts, check_notes, same_shift};
-use crate::geometry::Rect;
+use crate::geometry::{Rect, reach};
 use crate::outcome::{Level, Outcome, Pair, Region, Status};
 use crate::words::Word;
 
@@ -240,7 +240,7 @@ impl Look<'_> {
         Some(format!("{name} at {rect} should be {}, is mostly {shown:?}", describe(allowed)))
     }
 
-    /// A drawing is not solid: what is reported inside the box must span it.
+    /// A drawing is not solid: what is reported inside the box must span it, but need not fill it.
     fn check_box(&self, rect: Rect, allowed: Allowed) -> Option<String> {
         if allowed.0 == Level::Unchanged {
             // Whatever is too bright in here is found by `check_stray` or covers most of the box.
@@ -249,15 +249,34 @@ impl Look<'_> {
                 .then(|| format!("{rect} should be {}, is brighter", describe(allowed)));
         }
         let fits = |region: &&Region| (allowed.0..=allowed.1).contains(&region.level);
-        let parts = self
-            .regions
-            .iter()
-            .filter(fits)
-            .filter_map(|region| clip(region.rect.grown(self.tolerance.place), rect));
-        let hull = parts.reduce(|a, b| Rect(a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)));
+        let marks = self.regions.iter().filter(fits).map(|region| region.rect.grown(self.tolerance.place));
+        let mut parts: Vec<Rect> = marks.filter_map(|mark| clip(mark, rect)).collect();
+        let hull =
+            parts.iter().copied().reduce(|a, b| Rect(a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)));
         let covered = hull.map_or(0.0, |hull| rect.share(|point| hull.contains(point)));
-        (covered < self.tolerance.cover).then(|| {
-            format!("{rect} should be {}, only {:.0} % of it is", describe(allowed), covered * 100.0)
+        if covered < self.tolerance.cover {
+            return Some(format!(
+                "{rect} should be {}, only {:.0} % of it is",
+                describe(allowed),
+                covered * 100.0
+            ));
+        }
+        // A smaller area inside has a level of its own and is no gap.
+        let inner = self.boxes().filter(|(level, inner)| *level != allowed && size(*inner) < size(rect));
+        parts.extend(inner.filter_map(|(_, inner)| clip(inner, rect)));
+        let sides = [
+            reach((rect.0, rect.2), parts.iter().map(|part| (part.0, part.2)).collect()),
+            reach((rect.1, rect.3), parts.iter().map(|part| (part.1, part.3)).collect()),
+        ];
+        let along = sides[0].marked.max(sides[1].marked);
+        let gap = sides[0].gap.max(sides[1].gap);
+        (along < self.tolerance.cover || gap > 1.0 - self.tolerance.cover).then(|| {
+            format!(
+                "{rect} should be {}, has only scattered marks: along {:.0} % of a side, with a gap of {:.0} %",
+                describe(allowed),
+                along * 100.0,
+                gap * 100.0
+            )
         })
     }
 
@@ -304,7 +323,6 @@ impl Look<'_> {
 
     /// The smallest named area at a point says what is allowed there, else the rest.
     fn governing(&self, point: (f64, f64)) -> Allowed {
-        let size = |rect: Rect| (rect.2 - rect.0) * (rect.3 - rect.1);
         let here = self.boxes().filter(|(_, rect)| rect.contains(point));
         here.min_by(|a, b| size(a.1).total_cmp(&size(b.1))).map_or(self.rest, |(allowed, _)| allowed)
     }
@@ -316,6 +334,10 @@ impl Look<'_> {
     fn is_named(&self, rect: Rect) -> bool {
         self.boxes().any(|(_, named)| named == rect)
     }
+}
+
+fn size(rect: Rect) -> f64 {
+    (rect.2 - rect.0) * (rect.3 - rect.1)
 }
 
 fn center(rect: Rect) -> (f64, f64) {

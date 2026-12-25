@@ -100,8 +100,11 @@ An **area** is one of
 
 - `"a word or phrase"`: consecutive words of the page, as the word file lists them. Punctuation at
   the ends of a word may be left out. It must be unique, or be `{ text = "the", nth = 2 }`.
-- `[left, top, right, bottom]`: a drawing. The regions of the level must span the box; they need
-  not fill it. For `unchanged` most of the box must be free of brighter marks.
+- `[left, top, right, bottom]`: a drawing. For `changed` and `shifted` the marks of that level must
+  span the box, but need not fill it: they reach along at least `cover` of one side, and on neither
+  side is there a gap of more than 1 − `cover` between them. Words and smaller areas inside are
+  checked on their own. Two parts that lie far apart need a box each. For `unchanged` most of the
+  box must be free of brighter marks.
 - a table with `text` or `box`, and `by = [right, down]` for the shift from before to after, or
   `other_page` for the page of the other PDF it went to or came from.
 
@@ -113,9 +116,6 @@ Where areas overlap, the smaller one counts. A mark where nothing allows it is a
 `text`, `page`, `before`, `after`. Each list must match exactly, in any order; keys left out are not
 compared. A list that is left out is not checked.
 
-### `[tolerance]`
-
-Change these only with a comment why.
 `page` is where a link stands, or where a bookmark leads; metadata has none. `page = 8` means page 8
 in every PDF that has the entry, `page = { before = 4, after = 5 }` names each side. For a bookmark
 that leads to no page in one of the PDFs name only the other side.
@@ -125,6 +125,9 @@ that leads to no page in one of the PDFs name only the other side.
 links = [{ status = "changed", text = "the steps", page = 8 }]
 ```
 
+### `[tolerance]`
+
+Change these only with a comment why.
 
 | Key | Meaning | Default |
 | --- | --- | --- |
@@ -142,9 +145,6 @@ after = 2
 status = "added"
 ```
 
-## Ties to the specs
-
-A scenario is proven by a case that names it, or by a test that the spec names in a line
 When two pages change places, either of them can be called the moved one. Pairs that share a name in
 `one_of` leave that open, but exactly one of them must be moved:
 
@@ -162,6 +162,9 @@ status = "unchanged"
 moved = { one_of = "swap" }
 ```
 
+## Ties to the specs
+
+A scenario is proven by a case that names it, or by a test that the spec names in a line
 ``- **TEST** `path/file.rs::function` ``. Otherwise it stands in `waiting.toml` with a reason. The
 test `every_scenario_has_a_proof_and_every_case_a_scenario` fails for a scenario without any of
 these, for a case that names an unknown scenario, and for a line in `waiting.toml` that is no longer
