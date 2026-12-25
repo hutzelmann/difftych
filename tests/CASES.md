@@ -62,7 +62,7 @@ in the [README](README.md).
 | P1 | A moved slide meets the wrong page | `P1-slide-moved` |
 | P3 | A slide behind a generated overview is not found | `P3-overview` |
 | P4 | Of ten removed slides one is shown | `P4-picture-inserted-with-footer`, `P4-removed-and-added`, `P4-ten-removed` |
-| P5 | Steps of a slide are missing | `P5-coloured-step-removed`, `P5-coloured-steps-swapped`, `P5-handout`, `P5-item-inserted-with-footer`, `P5-step-added`, `P5-step-changed` |
+| P5 | Steps of a slide are missing | `P5-coloured-step-removed`, `P5-coloured-steps-swapped`, `P5-handout`, `P5-highlight-step-moved`, `P5-highlight-step-removed`, `P5-item-inserted-with-footer`, `P5-marker-step-removed`, `P5-step-added`, `P5-step-changed` |
 | P6 | Tasks meet by page number instead of content | `P6-task-meets-itself` |
 | P9 | A whole document is paired page by page | `P9-whole-files` |
 

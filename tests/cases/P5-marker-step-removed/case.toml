@@ -1,0 +1,92 @@
+id = "P5-marker-step-removed"
+spec = "page-matching"
+scenario = "A step of a figure is removed and text is added above the figure"
+source = ["before.tex", "after.tex"]
+
+# The day in the footer differs, so every page that stays is changed. This case is about which pages
+# meet; other cases look at the marks.
+# On pages 2 to 6 a red dot goes from label to label. The step with the dot at "Sprout" is taken out,
+# and a new sentence on each other step pushes the figure down.
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday", "This sentence is new and long enough to take two lines, and it pushes the picture down."]
+
+[[page]]
+before = 3
+status = "removed"
+follows = 2
+
+[[page]]
+before = 4
+after = 3
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday", "This sentence is new and long enough to take two lines, and it pushes the picture down."]
+
+[[page]]
+before = 5
+after = 4
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday", "This sentence is new and long enough to take two lines, and it pushes the picture down."]
+
+[[page]]
+before = 6
+after = 5
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday", "This sentence is new and long enough to take two lines, and it pushes the picture down."]
+
+[[page]]
+before = 7
+after = 6
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]

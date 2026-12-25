@@ -1,0 +1,79 @@
+id = "P5-highlight-step-removed"
+spec = "page-matching"
+scenario = "A step that differs only in the place of a highlight is removed"
+source = ["before.tex", "after.tex"]
+
+# The day in the footer differs, so every page that stays is changed. This case is about which pages
+# meet; other cases look at the marks.
+# Pages 2 to 5 show the same four boxes, each with another one filled. The step with the second box
+# filled is taken out.
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
+
+[[page]]
+before = 3
+status = "removed"
+follows = 2
+
+[[page]]
+before = 4
+after = 3
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
+
+[[page]]
+before = 5
+after = 4
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
+
+[[page]]
+before = 6
+after = 5
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]

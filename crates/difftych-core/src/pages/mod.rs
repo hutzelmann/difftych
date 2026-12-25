@@ -13,6 +13,7 @@
 mod chain;
 mod content;
 mod known;
+mod places;
 mod running;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -239,8 +240,9 @@ impl<'a> Matcher<'a> {
     /// Pages that stand at the same place among the others and have less in common, the same title,
     /// or both no text by which they could be told apart.
     fn related(&mut self, likenesses: &[Likeness]) {
-        let mut common: BTreeMap<(usize, usize), f64> =
-            likenesses.iter().map(|one| ((one.before, one.after), one.common)).collect();
+        // What they have in common, and their worth, which decides between several partners.
+        let mut found: BTreeMap<(usize, usize), (f64, f64)> =
+            likenesses.iter().map(|one| ((one.before, one.after), (one.common, one.worth))).collect();
         for before in &self.free.before {
             let gap = gap(&self.chain, *before, |fit| fit.before);
             let start = gap.checked_sub(1).map(|last| &self.chain[last]);
@@ -257,15 +259,17 @@ impl<'a> Matcher<'a> {
                 let same_title = old.title.is_some() && old.title == new.title;
                 let only_drawn = |page: &Contents| page.words.is_empty() && !page.is_blank();
                 if same_title || only_drawn(old) && only_drawn(new) {
-                    *common.entry((*before, *after)).or_default() += RELATED;
+                    let (common, worth) = found.entry((*before, *after)).or_default();
+                    *common += RELATED;
+                    *worth += RELATED;
                 }
             }
         }
-        let fits = common.into_iter().filter(|(_, common)| *common >= RELATED);
-        let fits = fits.map(|((before, after), common)| Fit {
+        let fits = found.into_iter().filter(|(_, (common, _))| *common >= RELATED);
+        let fits = fits.map(|((before, after), (_, worth))| Fit {
             before,
             after,
-            weight: common + self.nearness(before, after),
+            weight: worth + self.nearness(before, after),
         });
         let fits = fits.collect();
         self.extend_chain(fits);

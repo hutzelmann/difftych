@@ -77,6 +77,16 @@ meet one that merely has the same words.
   out
 - **THEN** that step is removed and every other page is unchanged
 
+#### Scenario: A step that differs only in the place of a highlight is removed
+- **WHEN** the steps of a slide show the same boxes, each with another one filled, one step is taken
+  out and every page has another footer
+- **THEN** that step is removed and each other step meets its own earlier version
+
+#### Scenario: A step of a figure is removed and text is added above the figure
+- **WHEN** a marker goes from label to label of a figure in steps, one step is taken out, and new
+  text pushes the figure down on all others
+- **THEN** that step is removed and each other step meets the one with the marker at the same label
+
 #### Scenario: An item is inserted in a list shown in steps
 - **WHEN** a list is built up in steps, a new item goes in the middle and every page has a number
 - **THEN** the first step that shows the item is added, and each other step meets its own earlier
@@ -130,6 +140,11 @@ fact beside its status, since a moved page can also be changed.
 #### Scenario: Steps that differ only in colour change places
 - **WHEN** two steps with the same words, each with another line in red, change places
 - **THEN** both are unchanged and exactly one of them is moved
+
+#### Scenario: A step that differs only in the place of a highlight moves
+- **WHEN** the steps of a slide show the same boxes, each with another one filled, the last step goes
+  behind the first and every page has another footer
+- **THEN** that step is moved, no other page is, and each step meets its own earlier version
 
 ### Requirement: Every page is accounted for
 Every page of both documents SHALL be part of the result. A page MAY be in several pairs, when one

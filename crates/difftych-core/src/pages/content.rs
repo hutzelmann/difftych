@@ -5,10 +5,11 @@ use std::collections::{BTreeMap, HashMap};
 
 use difftych_model::{Content, Digest, Drawing, Hasher, Mode, Page, Paint, Rect, Word};
 
+use super::places::{Beside, Places};
 use super::running::Running;
 use crate::look;
 
-/// Words, title and drawings of one page, without headers and footers. Places do not count.
+/// Words, title and drawings of one page, without headers and footers.
 #[derive(Debug, Clone, Default)]
 pub struct Contents {
     /// How often each word occurs, by its number in the [`Vocabulary`].
@@ -16,6 +17,8 @@ pub struct Contents {
     /// The same with the look of each word: its letters and their colours.
     pub looks: Vec<(u32, u32)>,
     pub drawings: Vec<(u32, u32)>,
+    /// The drawings by where they stand, each once on the page and once beside a word.
+    pub places: Vec<(u32, u32)>,
     pub title: Option<String>,
 }
 
@@ -33,6 +36,7 @@ pub struct Vocabulary {
     /// The word of each look.
     word_of: Vec<u32>,
     drawings: HashMap<Digest, u32>,
+    places: Places,
 }
 
 impl Vocabulary {
@@ -40,9 +44,11 @@ impl Vocabulary {
         let words = running.without(page);
         let mut counts: BTreeMap<u32, u32> = BTreeMap::new();
         let mut looks: BTreeMap<u32, u32> = BTreeMap::new();
+        let mut numbers = Vec::with_capacity(words.len());
         for word in &words {
             let next = self.words.len() as u32;
             let number = *self.words.entry(bare(&word.text).to_owned()).or_insert(next);
+            numbers.push(number);
             *counts.entry(number).or_default() += 1;
             let look = *self.looks.entry((number, look_of(word, &page.drawing))).or_insert_with(|| {
                 self.word_of.push(number);
@@ -51,15 +57,22 @@ impl Vocabulary {
             *looks.entry(look).or_default() += 1;
         }
         let mut drawings: BTreeMap<u32, u32> = BTreeMap::new();
+        let mut places: BTreeMap<u32, u32> = BTreeMap::new();
+        let beside = Beside::new(numbers.into_iter().zip(words.iter().copied()));
         let frame = &page.drawing.frame;
-        for (key, _) in keys(&page.drawing).filter(|(key, area)| !running.holds(*key, area, frame)) {
+        for (key, area) in keys(&page.drawing).filter(|(key, area)| !running.holds(*key, area, frame)) {
             let next = self.drawings.len() as u32;
-            *drawings.entry(*self.drawings.entry(key).or_insert(next)).or_default() += 1;
+            let number = *self.drawings.entry(key).or_insert(next);
+            *drawings.entry(number).or_default() += 1;
+            for place in self.places.numbers(number, &area, &beside) {
+                *places.entry(place).or_default() += 1;
+            }
         }
         Contents {
             words: counts.into_iter().collect(),
             looks: looks.into_iter().collect(),
             drawings: drawings.into_iter().collect(),
+            places: places.into_iter().collect(),
             title: title(&words, &page.drawing.frame),
         }
     }
@@ -156,6 +169,7 @@ pub struct Library<'a> {
     /// A look weighs as much as its word.
     looks: Vec<f64>,
     drawings: Vec<f64>,
+    places: Vec<f64>,
 }
 
 /// How much two pages have in common.
@@ -165,8 +179,8 @@ pub struct Likeness {
     pub after: usize,
     /// Words and drawings, 0 to 1. It tells whether they can be versions of each other.
     pub common: f64,
-    /// The same, but less where the words look different. It tells which of several partners is
-    /// the better one, and is 1 only for equal pages.
+    /// The same, but less where words look different or drawings stand elsewhere. It tells which of
+    /// several partners is the better one, and is 1 only for equal pages.
     pub worth: f64,
 }
 
@@ -180,6 +194,8 @@ const MOST: usize = 64;
 const DRAWN: f64 = 0.1;
 /// What is left of the worth when all words look different, as after a change of the theme.
 const RECOLOURED: f64 = 0.5;
+/// What is left of the worth when all drawings stand elsewhere.
+const ELSEWHERE: f64 = 0.7;
 /// Keeps pages that only seem equal below those that are.
 const UNPROVEN: f64 = 0.999;
 
@@ -195,6 +211,16 @@ fn kept(alike: f64, common: f64) -> f64 {
     // would decide between equally good pages.
     let share = if common > 0.0 { (alike / common * 1e6).round() / 1e6 } else { 1.0 };
     UNPROVEN * (RECOLOURED + (1.0 - RECOLOURED) * share)
+}
+
+/// Which part of the worth stays when the drawings that stand at the same places weigh `common`.
+/// What only one page holds counts among the drawings already, so the page with less is the
+/// measure. Drawings that stand on most pages, at one place or another, say little.
+fn kept_in_place(common: f64, before: f64, after: f64) -> f64 {
+    let all = before.min(after);
+    // Each drawing has two places.
+    let elsewhere = if all > 0.0 { (1.0 - common / all) * (all / 2.0).min(1.0) } else { 0.0 };
+    1.0 - (1.0 - ELSEWHERE) * (elsewhere * 1e6).round() / 1e6
 }
 
 impl<'a> Library<'a> {
@@ -213,7 +239,8 @@ impl<'a> Library<'a> {
         // A word that only pages outside of this library hold has no weight here.
         let weight = |word: &u32| words.get(*word as usize).copied().unwrap_or(0.0);
         let looks = vocabulary.word_of.iter().map(weight).collect();
-        Self { before, after, words, looks, drawings }
+        let places = of(|page| &page.places);
+        Self { before, after, words, looks, drawings, places }
     }
 
     /// All pairs of pages with something in common, for each earlier page the best ones.
@@ -224,13 +251,16 @@ impl<'a> Library<'a> {
         let words = later(|page| &page.words, &self.words);
         let looks = later(|page| &page.looks, &self.looks);
         let drawings = later(|page| &page.drawings, &self.drawings);
-        let [mut in_words, mut in_looks, mut in_drawings] = [(); 3].map(|()| vec![0.0; self.after.len()]);
+        let places = later(|page| &page.places, &self.places);
+        let [mut in_words, mut in_looks, mut in_drawings, mut in_places] =
+            [(); 4].map(|()| vec![0.0; self.after.len()]);
         let mut found = Vec::new();
         let count = |page: &Contents| page.words.iter().map(|(_, count)| count).sum::<u32>();
         for (before, page) in &self.before {
             let text = words.common(&page.words, &self.words, &mut in_words);
             looks.common(&page.looks, &self.looks, &mut in_looks);
             let drawn = drawings.common(&page.drawings, &self.drawings, &mut in_drawings);
+            let placed = places.common(&page.places, &self.places, &mut in_places);
             let mut best: Vec<Likeness> = Vec::new();
             for (j, (after, _)) in self.after.iter().enumerate() {
                 let (all_text, all_drawn) = (text + words.totals[j], drawn + drawings.totals[j]);
@@ -244,7 +274,9 @@ impl<'a> Library<'a> {
                     (1.0 - drawn) * share(in_words[j], all_text) + drawn * share(in_drawings[j], all_drawn)
                 };
                 if common > LEAST {
-                    let worth = common * kept(in_looks[j], in_words[j]);
+                    let worth = common
+                        * kept(in_looks[j], in_words[j])
+                        * kept_in_place(in_places[j], placed, places.totals[j]);
                     best.push(Likeness { before: *before, after: *after, common, worth });
                 }
             }
