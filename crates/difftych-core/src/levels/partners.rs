@@ -331,8 +331,14 @@ fn around(side: &Side<'_>) -> Vec<Vec<(usize, f32)>> {
                     (across + 4.0 * down, *index, if in_line { IN_LINE } else { BESIDE })
                 })
                 .collect();
-            near.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-            around[*item] = near.into_iter().take(AROUND).map(|(_, index, counts)| (index, counts)).collect();
+            let nearer =
+                |a: &(f32, usize, f32), b: &(f32, usize, f32)| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1));
+            if near.len() > AROUND {
+                near.select_nth_unstable_by(AROUND, nearer);
+                near.truncate(AROUND);
+            }
+            near.sort_by(nearer);
+            around[*item] = near.into_iter().map(|(_, index, counts)| (index, counts)).collect();
         }
     }
     around
