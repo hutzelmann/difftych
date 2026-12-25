@@ -94,9 +94,12 @@ Open:
   where glyphs hold each other a picture may take for ever; reading the page does not.
 - **Filled moves.** A path of moves alone draws nothing and is left out. But when such places lie on
   one level or upright line and are filled (`10 20 m 50 20 m f`), hayro makes a line of them, in the
-  model and in pictures. No PDF at hand has such a fill.
+  model and in pictures. Level or upright is meant in the path's own coordinates, also when the page
+  turns it, and the line comes with `B` too. No PDF at hand has such a fill.
 - **Dots with square ends.** A line without length drawn with square ends is a dot in the model and
   in pictures. The PDF standard gives one only for round ends.
+- **Closed places.** A place that is only closed, drawn with round ends (`1 J x y m h S`), gives no
+  dot, in the model and in pictures. MuPDF draws none either, Poppler and Ghostscript draw one.
 - **Isolated and knockout groups** are drawn as plain ones in pictures. The model names them.
 - **UserUnit and XMP metadata** are not read.
 - **Passwords.** A PDF that opens without asking reads like a plain one, whatever its owner forbids.
