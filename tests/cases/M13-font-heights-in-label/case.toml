@@ -4,17 +4,17 @@ scenario = "Words are inserted in a frame and the fonts claim other heights"
 source = ["before.tex", "after.tex"]
 build = "python3 -I ../../tools/zero_font_heights.py before.tex before.pdf && python3 -I ../../tools/zero_font_heights.py after.tex after.pdf --as-is"
 
-# The frame grew with its text. Whether the words in it light up with it is still open, so those that
-# did not change are not checked.
+# The frame grew with its text. Whether it is marked, and lights up the words in it, is still open, so
+# neither the frame nor the words that stayed are checked.
 [[page]]
 before = 1
 after = 1
 status = "changed"
 
 [page.expect.before]
-changed = ["name,", [19.9, 41.7, 124.6, 56.9]]
-any = ["Large", "seen by all"]
+changed = ["name,"]
+any = ["Large", "seen by all", [19.9, 41.7, 124.6, 56.9]]
 
 [page.expect.after]
-changed = ["name in red,", [19.9, 41.7, 151.7, 56.9]]
-any = ["Large", "seen by all"]
+changed = ["name in red,"]
+any = ["Large", "seen by all", [19.9, 41.7, 151.7, 56.9]]

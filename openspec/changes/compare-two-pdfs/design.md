@@ -64,8 +64,8 @@ Open:
 ## Risks / Trade-offs
 
 - hayro is young → an outside program checks glyph positions in the tests, as a referee.
-- A frame that grew with its text is changed as a whole, so words in it look lit. The words keep
-  their own level in the result.
+- A frame that grew with its text gets no mark of its own, so only its words tell that it changed. A
+  frame that changed without changed content inside is changed as a whole.
 
 ## Open Questions
 
@@ -75,3 +75,5 @@ These defaults are provisional and may still change:
 - text that went to another page is only shifted
 - the noise rules that are on by default
 - how dark pages are dimmed
+- a frame that grew with its text, and a connector that got longer, get no mark of their own; the
+  cases leave both unchecked until this is settled

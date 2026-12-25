@@ -176,13 +176,16 @@ and the rest of the block it belongs to only shifted.
 
 #### Scenario: A label in a diagram changes
 - **WHEN** a label in a drawn diagram gets longer and its box wider
-- **THEN** the label and its box are changed, and the other boxes have the level that their own
-  shift gives
+- **THEN** the label is changed, its box gets no mark of its own, and the other boxes have the level
+  that their own shift gives
 
 ### Requirement: Drawings
 A new drawing SHALL be changed on the later side only and a removed one on the earlier side only. A
 drawing with another shape, colour or content SHALL be changed on both sides, as one region with
 its inside. The words inside keep their own level.
+
+A frame that only grew or shrank with changed content inside it SHALL get no mark of its own, and
+neither SHALL a connector that only got longer or shorter because what it leads to moved.
 
 #### Scenario: A pale colour changes
 - **WHEN** the fill of a box goes from one light grey to another light grey
@@ -223,7 +226,8 @@ its inside. The words inside keep their own level.
 #### Scenario: Words are inserted in a frame and the fonts claim other heights
 - **WHEN** words are inserted in a frame that grows with them, and the fonts of the two PDFs claim
   other heights
-- **THEN** the words and the frame are changed, and the text outside keeps its own level
+- **THEN** the new words are changed, the frame gets no mark of its own, and the text outside keeps
+  its own level
 
 ### Requirement: Insertion spots
 Where words were inserted, the side that lacks them SHALL carry a mark at most 3 pt wide at the
