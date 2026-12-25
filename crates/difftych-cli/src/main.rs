@@ -39,7 +39,7 @@ fn run(command: &Command) -> Result<(), String> {
     for path in [before, after] {
         let named = |error: &dyn std::fmt::Display| format!("{}: {error}", path.display());
         let bytes = std::fs::read(path).map_err(|error| named(&error))?;
-        difftych_hayro::page_count(bytes).map_err(|error| named(&error))?;
+        difftych_hayro::Pdf::open(bytes).map_err(|error| named(&error))?;
     }
     Err("the comparison is not built yet".into())
 }

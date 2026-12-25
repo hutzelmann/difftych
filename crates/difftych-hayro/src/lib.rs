@@ -2,38 +2,187 @@
 //!
 //! No type of hayro may appear in a public signature here (`cargo xtask imports`).
 
-use hayro_syntax::Pdf;
+mod content;
+mod convert;
+mod guard;
+mod labels;
+mod navigation;
+mod outlines;
+mod picture;
+mod recorder;
+mod strings;
+mod tree;
 
-/// A PDF that could not be opened.
+use std::sync::{Arc, Mutex, PoisonError};
+
+use difftych_model::{Digest, Document, Page, PageInfo, Picture, Problem, Rotation, words};
+use hayro_interpret::hayro_syntax::object::Rect as PdfRect;
+use hayro_interpret::hayro_syntax::page::{Page as PdfPage, Rotation as PdfRotation};
+use hayro_interpret::hayro_syntax::{DecryptionError, LoadPdfError};
+use hayro_interpret::{Context, InterpreterSettings, InterpreterWarning, interpret_page};
+
+use crate::recorder::{Caches, Recorder};
+
+/// A PDF or a page that could not be read, with the reason.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Unreadable(pub String);
 
 impl std::fmt::Display for Unreadable {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "not a readable PDF: {}", self.0)
+        f.write_str(&self.0)
     }
 }
 
 impl std::error::Error for Unreadable {}
 
-/// Number of pages of the PDF in `bytes`.
-pub fn page_count(bytes: Vec<u8>) -> Result<usize, Unreadable> {
-    let pdf = Pdf::new(bytes).map_err(|error| Unreadable(format!("{error:?}")))?;
-    Ok(pdf.pages().len())
+/// An open PDF. Pages count from 0.
+pub struct Pdf {
+    inner: hayro_syntax::Pdf,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::page_count;
-
-    #[test]
-    fn counts_the_pages_of_a_pdf_from_latex() {
-        let pdf = include_bytes!("../../../tests/cases/M19/before.pdf");
-        assert_eq!(page_count(pdf.to_vec()), Ok(2));
+impl Pdf {
+    pub fn open(bytes: Vec<u8>) -> Result<Self, Unreadable> {
+        let opened = guard::run(|| hayro_syntax::Pdf::new(bytes))?;
+        let inner = opened.map_err(|error| {
+            Unreadable(match error {
+                LoadPdfError::Decryption(DecryptionError::PasswordProtected) => {
+                    "the PDF needs a password".into()
+                }
+                LoadPdfError::Decryption(_) => "the PDF is encrypted in an unknown way".into(),
+                LoadPdfError::Invalid => "not a readable PDF".into(),
+            })
+        })?;
+        Ok(Self { inner })
     }
 
-    #[test]
-    fn refuses_what_is_no_pdf() {
-        assert!(page_count(b"plain text".to_vec()).is_err());
+    pub fn page_count(&self) -> usize {
+        self.inner.pages().len()
+    }
+
+    /// Sizes, labels, links, bookmarks and metadata, without reading what is drawn.
+    pub fn document(&self) -> Result<Document, Unreadable> {
+        guard::run(|| {
+            let navigation = navigation::Navigation::new(&self.inner);
+            let labels = labels::read(&self.inner);
+            let pages = self.inner.pages().iter().zip(labels);
+            let missing = navigation.announced_pages().is_some_and(|count| count > self.page_count());
+            Document {
+                pages: pages.map(|(page, label)| info(page, label, &navigation)).collect(),
+                bookmarks: navigation.bookmarks(),
+                metadata: strings::metadata(self.inner.metadata()),
+                problems: if missing { vec![Problem::MissingPages] } else { Vec::new() },
+            }
+        })
+    }
+
+    /// For each page a digest of all it is drawn from, by content: neither object numbers nor the
+    /// compression of the page count. Pages with equal digests look equal. Pages that look equal
+    /// can still have different ones, for instance when a font holds one more letter. `None` for a
+    /// page that has to be read to be compared. Links are not part of it.
+    pub fn digests(&self) -> Result<Vec<Option<Digest>>, Unreadable> {
+        guard::run(|| content::digests(&self.inner))
+    }
+
+    /// Reads some pages in up to `threads` threads. The result does not depend on their number.
+    pub fn read(&self, pages: &[usize], threads: usize) -> Vec<Result<Page, Unreadable>> {
+        let part = |pages: &[usize]| {
+            let mut caches = Caches::new(self.inner.xref());
+            let read = |page: &usize| self.read_page(*page, &mut caches);
+            pages.iter().map(read).collect::<Vec<_>>()
+        };
+        let size = pages.len().div_ceil(threads.max(1)).max(1);
+        guard::spread(pages.chunks(size).collect(), part)
+    }
+
+    /// Draws a page on white paper, `scale` pixels for each pt.
+    pub fn picture(&self, page: usize, scale: f32) -> Result<Picture, Unreadable> {
+        let page = self.page(page)?;
+        guard::run(|| picture::draw(page, scale))?
+    }
+
+    fn page(&self, page: usize) -> Result<&PdfPage<'_>, Unreadable> {
+        self.inner.pages().get(page).ok_or_else(|| Unreadable(format!("there is no page {}", page + 1)))
+    }
+
+    fn read_page<'a>(&'a self, page: usize, caches: &mut Caches<'a>) -> Result<Page, Unreadable> {
+        let page = self.page(page)?;
+        let read = guard::catch(|| {
+            let mut problems = content::check(page)?;
+            let warnings = Warnings::default();
+            let transform = convert::affine(page.initial_transform(true).as_coeffs());
+            let frame = frame(page);
+            let mut context = Context::new(
+                transform,
+                convert::to_kurbo(&frame),
+                &caches.interpreter,
+                page.xref(),
+                warnings.settings(),
+            );
+            let mut recorder = Recorder::new(caches, frame);
+            interpret_page(page, &mut context, &mut recorder);
+            let mut drawing = recorder.finish();
+            outlines::mend_sizes(&mut drawing);
+            problems.extend(warnings.problems());
+            problems.sort_unstable();
+            problems.dedup();
+            Ok(Page { words: words(&drawing), drawing, problems })
+        });
+        // After a crash the caches may hold half of something.
+        read.unwrap_or_else(|error| {
+            *caches = Caches::new(self.inner.xref());
+            Err(error)
+        })
+    }
+}
+
+/// The visible page, from its top left corner.
+fn frame(page: &PdfPage<'_>) -> difftych_model::Rect {
+    let (width, height) = page.render_dimensions();
+    difftych_model::Rect::new(0.0, 0.0, width, height)
+}
+
+fn info(page: &PdfPage<'_>, label: Option<String>, navigation: &navigation::Navigation<'_>) -> PageInfo {
+    let rect =
+        |PdfRect { x0, y0, x1, y1 }| difftych_model::Rect::new(x0 as f32, y0 as f32, x1 as f32, y1 as f32);
+    let (width, height) = page.render_dimensions();
+    PageInfo {
+        size: [width, height],
+        media_box: rect(page.media_box()),
+        crop_box: rect(page.intersected_crop_box()),
+        rotation: match page.rotation() {
+            PdfRotation::None => Rotation::None,
+            PdfRotation::Horizontal => Rotation::Quarter,
+            PdfRotation::Flipped => Rotation::Half,
+            PdfRotation::FlippedHorizontal => Rotation::ThreeQuarters,
+        },
+        label,
+        links: navigation.links(page),
+    }
+}
+
+/// Collects what hayro warns of.
+#[derive(Default)]
+struct Warnings(Arc<Mutex<Vec<Problem>>>);
+
+impl Warnings {
+    fn settings(&self) -> InterpreterSettings {
+        let found = Arc::clone(&self.0);
+        let sink = move |warning: InterpreterWarning| {
+            let problem = match warning {
+                InterpreterWarning::UnsupportedFont => Problem::UnreadableFont,
+                InterpreterWarning::ImageDecodeFailure => Problem::UnreadableImage,
+                _ => Problem::UnreadableAnnotation,
+            };
+            found.lock().unwrap_or_else(PoisonError::into_inner).push(problem);
+        };
+        InterpreterSettings { warning_sink: Arc::new(sink), ..InterpreterSettings::default() }
+    }
+
+    /// Each kind once.
+    fn problems(&self) -> Vec<Problem> {
+        let mut problems = self.0.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        problems.sort_unstable();
+        problems.dedup();
+        problems
     }
 }
