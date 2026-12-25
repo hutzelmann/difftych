@@ -1,0 +1,12 @@
+/* @theme sample */
+@import 'default';
+@font-face { font-family: "Sample Inter"; font-weight: 100 900; src: url("inter.woff2") format("woff2-variations"); }
+:root { --accent: #1f6feb; }
+section { font-family: "Sample Inter", sans-serif; font-size: 26px; background: #ffffff; color: #1d1d1b; }
+section h1 { color: var(--accent); font-weight: 700; }
+section.dark { background: linear-gradient(135deg, #10131a, #28324a); color: #f2f2f2; }
+section.dark h1 { color: #9cc4ff; }
+section pre, section code { font-family: "Noto Sans Mono", monospace; }
+.card { display: inline-block; padding: 18px 28px; border-radius: 12px; background: #ffffff; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.glass { display: inline-block; padding: 18px 28px; margin-left: 24px; background: rgba(31,111,235,.18); }
+.faded { opacity: .55; }
