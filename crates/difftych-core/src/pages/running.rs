@@ -19,6 +19,8 @@ const FEWEST_NUMBERS: usize = 2;
 
 /// A place near the edge: how far down it is, in pt.
 type Height = i32;
+/// A page, from 0, and the numbers in one of its words.
+type Numbered = (usize, Vec<u64>);
 
 /// The headers and footers of some documents.
 #[derive(Debug, Default)]
@@ -34,7 +36,7 @@ impl Running {
     pub fn add(&mut self, pages: &Pages) {
         let largest = LARGEST * usual_size(pages);
         let mut words: BTreeMap<(String, Height), usize> = BTreeMap::new();
-        let mut numbers: BTreeMap<(String, Height, usize), Vec<(usize, Vec<u64>)>> = BTreeMap::new();
+        let mut numbers: BTreeMap<(String, Height, usize), Vec<Numbered>> = BTreeMap::new();
         let mut drawings: BTreeMap<(u128, Height), usize> = BTreeMap::new();
         for (page, held) in pages {
             let edge = edge_words(held).into_iter().filter(|word| word.size <= largest);
@@ -158,8 +160,8 @@ fn numbers_in(text: &str) -> (String, Vec<u64>) {
 /// Whether a number goes up with the pages. All steps of a slide may have one number, and "2:01"
 /// may follow "1:38". A few pages may break the order, since they may have been moved with their
 /// old number.
-fn counts_with_pages(found: &[(usize, Vec<u64>)]) -> bool {
-    let goes_on = |two: &&[(usize, Vec<u64>)]| {
+fn counts_with_pages(found: &[Numbered]) -> bool {
+    let goes_on = |two: &&[Numbered]| {
         let (from, to) = (&two[0], &two[1]);
         let pages = (to.0 - from.0) as u64;
         let step = from.1.iter().zip(&to.1).find(|(from, to)| from != to);
