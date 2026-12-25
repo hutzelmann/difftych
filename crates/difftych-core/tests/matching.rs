@@ -253,6 +253,52 @@ fn printed_page_numbers_have_no_say() {
     assert_eq!(swapped.pages.iter().filter(|pair| pair.moved).count(), 1);
 }
 
+/// A page without words but for the last line, which stands at the lower edge.
+fn only_below(below: &str) -> Lines {
+    let mut lines = vec![String::new(); 18];
+    lines[17] = below.to_owned();
+    lines
+}
+
+/// The pages differ in one word. All have roman numbers, or only the first ones.
+#[test]
+fn roman_page_numbers_have_no_say() {
+    let numbered = |topics: &[usize], roman: usize| -> Vec<Lines> {
+        let page = |(at, topic): (usize, &usize)| {
+            let number = ["i", "ii", "iii", "iv", "v", "vi", "vii"].get(at).filter(|_| at < roman);
+            let number = number.map_or_else(|| (at + 1 - roman).to_string(), |it| (*it).to_owned());
+            // Twice, so that it would win against the one word that differs.
+            let mut lines = only_below(&format!("{number} page-{number}"));
+            lines[0] = "Same title".into();
+            lines[5] = format!("all pages say this but topic{topic}");
+            lines
+        };
+        topics.iter().enumerate().map(page).collect()
+    };
+    let all_roman = [numbered(&[1, 2, 3, 4, 5, 6], 6), numbered(&[1, 2, 4, 5, 6], 5)];
+    let result = compare(&all_roman[0], &all_roman[1], true, &Settings::default());
+    assert_eq!(pairs(&result), [(1, 1), (2, 2), (4, 3), (5, 4), (6, 5)]);
+    // As many pages with roman numbers as before, so that three of them keep the number of another.
+    let first_roman = [numbered(&[1, 2, 3, 4, 5, 6, 7, 8, 9], 4), numbered(&[1, 3, 4, 10, 5, 6, 7, 8, 9], 4)];
+    // Without digests all pages are read, and the roman numbers stand on less than half of them.
+    let result = compare(&first_roman[0], &first_roman[1], false, &Settings::default());
+    let found = pairs(&result);
+    for pair in [(1, 1), (3, 2), (4, 3), (5, 5), (6, 6), (7, 7), (8, 8), (9, 9)] {
+        assert!(found.contains(&pair), "{pair:?} in {found:?}");
+    }
+}
+
+/// "I", "mix" and "did" are words as long as they do not count with the pages.
+#[test]
+fn words_that_look_like_roman_numbers_keep_their_say() {
+    let document = |words: &[&str]| words.iter().map(|word| only_below(word)).collect::<Vec<_>>();
+    let before = document(&["mix", "I", "civil", "di", "xi", "vim"]);
+    let after = document(&["mix", "civil", "di", "xi", "vim"]);
+    let result = compare(&before, &after, true, &Settings::default());
+    assert_eq!(alone(&result, Status::Removed), [2]);
+    assert_eq!(pairs(&result), [(1, 1), (3, 2), (4, 3), (5, 4), (6, 5)]);
+}
+
 /// A page of words that no other page has, but for the lines that are given.
 fn own(name: &str, title: &str, shared: &[&str]) -> Lines {
     let line = |row: usize| (0..4).map(|i| format!("{name}{row}{i}")).collect::<Vec<_>>().join(" ");

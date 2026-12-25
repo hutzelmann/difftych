@@ -17,6 +17,11 @@ const FEWEST: usize = 3;
 /// The same for numbers, which must count with the pages too.
 const FEWEST_NUMBERS: usize = 2;
 
+/// What a pattern holds in place of a number, by the way the number is written.
+const ARABIC: char = '#';
+const SMALL_ROMAN: char = 'ⅰ';
+const LARGE_ROMAN: char = 'Ⅰ';
+
 /// A place near the edge: how far down it is, in pt.
 type Height = i32;
 /// A page, from 0, and the numbers in one of its words.
@@ -26,7 +31,7 @@ type Numbered = (usize, Vec<u64>);
 #[derive(Debug, Default)]
 pub struct Running {
     words: HashSet<(String, Height)>,
-    /// Words that hold a number, with "#" for each one, and which of its kind in the line it is.
+    /// The pattern of words that hold a number, and which of its kind in the line it is.
     numbers: HashSet<(String, Height, usize)>,
     drawings: HashSet<(u128, Height)>,
 }
@@ -57,9 +62,17 @@ impl Running {
             .extend(words.into_iter().filter(|(_, count)| often(*count, FEWEST)).map(|(place, _)| place));
         self.drawings
             .extend(drawings.into_iter().filter(|(_, count)| often(*count, FEWEST)).map(|(place, _)| place));
-        let counting = numbers
-            .into_iter()
-            .filter(|(_, found)| often(found.len(), FEWEST_NUMBERS) && counts_with_pages(found));
+        // The first pages may have roman numbers and the others arabic ones. Each kind counts for
+        // itself, but it takes both to stand on half of the pages.
+        let mut numbered: BTreeMap<_, BTreeSet<usize>> = BTreeMap::new();
+        for ((pattern, height, rank), found) in &numbers {
+            let pages = numbered.entry((any_kind(pattern), *height, *rank)).or_default();
+            pages.extend(found.iter().map(|(page, _)| *page));
+        }
+        let counting = numbers.into_iter().filter(|((pattern, height, rank), found)| {
+            let of_any_kind = numbered[&(any_kind(pattern), *height, *rank)].len();
+            found.len() >= FEWEST_NUMBERS && often(of_any_kind, FEWEST_NUMBERS) && counts_with_pages(found)
+        });
         self.numbers.extend(counting.map(|(place, _)| place));
     }
 
@@ -89,7 +102,7 @@ struct EdgeWord<'a> {
     text: &'a str,
     height: Height,
     size: f32,
-    /// The text with "#" for each number.
+    /// The text with a sign for each number: `ARABIC`, `SMALL_ROMAN` or `LARGE_ROMAN`.
     pattern: String,
     values: Vec<u64>,
     /// How many words with this pattern stand before it in its line.
@@ -136,25 +149,78 @@ fn usual_size(pages: &Pages) -> f32 {
     sizes.get(sizes.len() / 2).copied().unwrap_or(0.0)
 }
 
-/// "3:07" is "#:#" with 3 and 7.
+/// "3:07" is "#:#" with 3 and 7. A roman number is one only if no letter or digit touches it. It may
+/// still be a word, such as "I" or "mix"; whether it counts with the pages decides that.
 fn numbers_in(text: &str) -> (String, Vec<u64>) {
-    let (mut pattern, mut values) = (String::new(), Vec::<u64>::new());
-    let mut in_number = false;
-    for char in text.chars() {
-        let digit = char.to_digit(10).map(u64::from);
-        match (digit, values.last_mut()) {
-            (Some(digit), Some(value)) if in_number => {
-                *value = value.saturating_mul(10).saturating_add(digit)
-            }
-            (Some(digit), _) => {
-                pattern.push('#');
-                values.push(digit);
-            }
-            (None, _) => pattern.push(char),
+    let (mut pattern, mut values) = (String::new(), Vec::new());
+    let chars: Vec<char> = text.chars().collect();
+    for part in chars.chunk_by(|a, b| a.is_alphanumeric() == b.is_alphanumeric()) {
+        if let Some((sign, value)) = roman(part) {
+            pattern.push(sign);
+            values.push(value);
+            continue;
         }
-        in_number = digit.is_some();
+        for run in part.chunk_by(|a, b| a.is_ascii_digit() == b.is_ascii_digit()) {
+            if run[0].is_ascii_digit() {
+                let digits = run.iter().filter_map(|char| char.to_digit(10));
+                let value =
+                    digits.fold(0_u64, |value, digit| value.saturating_mul(10).saturating_add(digit.into()));
+                pattern.push(ARABIC);
+                values.push(value);
+            } else {
+                pattern.extend(run);
+            }
+        }
     }
     (pattern, values)
+}
+
+/// The pattern with one sign for all kinds of numbers.
+fn any_kind(pattern: &str) -> String {
+    pattern.replace([SMALL_ROMAN, LARGE_ROMAN], "#")
+}
+
+/// The sign and the value of a roman number in its usual form, all small or all large: "iv", not
+/// "iiii" or "Iv".
+fn roman(part: &[char]) -> Option<(char, u64)> {
+    const NUMERALS: [(&str, u64); 13] = [
+        ("m", 1000),
+        ("cm", 900),
+        ("d", 500),
+        ("cd", 400),
+        ("c", 100),
+        ("xc", 90),
+        ("l", 50),
+        ("xl", 40),
+        ("x", 10),
+        ("ix", 9),
+        ("v", 5),
+        ("iv", 4),
+        ("i", 1),
+    ];
+    let sign = if part.iter().all(char::is_ascii_lowercase) {
+        SMALL_ROMAN
+    } else if part.iter().all(char::is_ascii_uppercase) {
+        LARGE_ROMAN
+    } else {
+        return None;
+    };
+    let text: String = part.iter().map(char::to_ascii_lowercase).collect();
+    let (mut rest, mut value) = (text.as_str(), 0);
+    for (numeral, worth) in NUMERALS {
+        while let Some(after) = rest.strip_prefix(numeral) {
+            (rest, value) = (after, value + worth);
+        }
+    }
+    // Written again it must be the same, which "iiii" and "ixi" are not.
+    let (mut usual, mut left) = (String::new(), value);
+    for (numeral, worth) in NUMERALS {
+        while left >= worth {
+            usual.push_str(numeral);
+            left -= worth;
+        }
+    }
+    (value > 0 && usual == text).then_some((sign, value))
 }
 
 /// Whether a number goes up with the pages. All steps of a slide may have one number, and "2:01"
@@ -174,7 +240,7 @@ fn counts_with_pages(found: &[Numbered]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{counts_with_pages, numbers_in};
+    use super::{any_kind, counts_with_pages, numbers_in};
 
     fn counts(texts: &[(usize, &str)]) -> bool {
         counts_with_pages(&texts.iter().map(|(page, text)| (*page, numbers_in(text).1)).collect::<Vec<_>>())
@@ -189,11 +255,23 @@ mod tests {
     }
 
     #[test]
+    fn roman_numbers_are_told_from_words() {
+        assert_eq!(numbers_in("xlviii"), ("ⅰ".to_owned(), vec![48]));
+        assert_eq!(numbers_in("MCMXCIV"), ("Ⅰ".to_owned(), vec![1994]));
+        assert_eq!(numbers_in("(iv/12)"), ("(ⅰ/#)".to_owned(), vec![4, 12]));
+        assert_eq!(any_kind("(ⅰ/Ⅰ)"), any_kind("(#/#)"));
+        for word in ["iiii", "ixi", "vx", "iix", "cmd", "dim", "Iv", "Mix", "v2", "in", "–", ""] {
+            assert!(numbers_in(word).1.iter().all(|value| *value == 2), "{word}");
+        }
+    }
+
+    #[test]
     fn page_numbers_count_with_the_pages() {
         assert!(counts(&[(0, "1"), (1, "2"), (2, "3")]));
         assert!(counts(&[(4, "1"), (5, "1"), (6, "2"), (9, "4")]), "steps, and pages without one");
         assert!(counts(&[(0, "1:07"), (1, "1:08"), (2, "2:01"), (3, "2:02")]), "chapters");
         assert!(counts(&[(0, "9/12"), (1, "10/12")]), "with the number of pages");
+        assert!(counts(&[(0, "iii"), (1, "iv"), (2, "v"), (4, "vi")]), "roman");
     }
 
     #[test]
@@ -201,5 +279,7 @@ mod tests {
         assert!(!counts(&[(0, "2026"), (1, "2026"), (2, "2026")]), "always the same");
         assert!(!counts(&[(0, "5"), (1, "3"), (2, "8"), (3, "2")]), "up and down");
         assert!(!counts(&[(0, "10"), (1, "20"), (2, "30")]), "faster than the pages");
+        assert!(!counts(&[(0, "I"), (3, "I"), (4, "I")]), "a word");
+        assert!(!counts(&[(0, "I"), (1, "mix"), (2, "I"), (3, "did")]), "words");
     }
 }
