@@ -186,11 +186,13 @@ The answer is right in these problems and only its display is not.
 
 ## Not from LaTeX alone
 
-All other cases are plain LaTeX, one `pdflatex` call for each side.
+All other cases are plain LaTeX, one `pdflatex` call for each side. The images some of them
+show are made as the [README](README.md#images) says.
 
 | Cases | Made with | Why |
 | --- | --- | --- |
 | `D18-no-pages-before`, `D18-no-pages-after` | one PDF written by hand | LaTeX writes no file when there is no page |
 | `M12-font-heights`, `M13-font-heights-in-label`, `M14-only-font-heights` | LaTeX, then `tools/zero_font_heights.py` | LaTeX always writes the true heights of its fonts |
+| `D17-rebuilt-deck`, `N1-nothing-visible`, `N9-other-dates` | LaTeX, called by `decks/lecture/build.sh` | the same source is built twice, with another date, file ID and producer |
 | `D22-cut-file` | LaTeX, then `qpdf` and a cut in `decks/lecture/build.sh` | the file has to be broken |
 | most of `G1` to `G15`, `D1-slide-inserted`, `M16-page-split`, `plain-line-in-list`, `plain-word-and-lines` | Marp, `decks/garden/build.sh` | they are about PDFs that Marp writes, or use the same deck |

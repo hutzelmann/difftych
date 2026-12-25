@@ -47,6 +47,27 @@ A case that cannot be loaded fails in any event.
 5. Add the scenario to the spec if it is new. If the case does not pass yet, list it in
    `waiting.toml` with the reason.
 
+## Images
+
+The small images beside some `.tex` files are made with ImageMagick, each with one command. It gives
+the same pixels, but not always the same bytes, so the PDFs change when an image is made again.
+
+```sh
+# D11-pictures-only
+magick -size 20x14 xc: -fx 'floor(i/2)%2' +level-colors '#1e5aa0,#f0c83c' narrow-stripes.png
+magick -size 20x14 xc: -fx 'floor(i/5)%2' +level-colors '#1e5aa0,#f0c83c' wide-stripes.png
+# D25-image-swapped
+magick -size 32x32 xc: -fx '(floor(i/4)+floor(j/4))%2' +level-colors '#dce6f0,#1e5aa0' squares.png
+magick -size 32x32 xc: -fx '(floor(i/4)+floor(j/4))%2' +level-colors '#1e5aa0,#dce6f0' other-squares.png
+# G9-photo-with-equal-parts
+magick -size 40x24 'gradient:#5a8cdc-#cde8dc' -fill '#b43c28' -draw 'rectangle 20,9 39,23' red-wall.png
+magick -size 40x24 'gradient:#5a8cdc-#cde8dc' -fill '#3c783c' -draw 'rectangle 20,9 39,23' green-wall.png
+# L7-image-jumps
+magick -size 6x4 xc: -fx '(i+j)%2' +level-colors '#dce6f0,#1e5aa0' squares.png
+# N8-rounded-positions
+magick -size 8x8 xc: -fx '(i+j)%2' +level-colors '#dce6f0,#1e5aa0' squares.png
+```
+
 ## `case.toml`
 
 ```toml
