@@ -44,7 +44,7 @@ const CELL: f32 = 4.0;
 
 /// The words of a drawing, in the order in which they are painted.
 pub fn words(drawing: &Drawing) -> Vec<Word> {
-    let mut runs = Runs { drawing, runs: Vec::new(), places: HashMap::new() };
+    let mut runs = Runs { drawing, runs: Vec::new(), places: HashMap::new(), twins: HashMap::new() };
     let mut open = false;
     for (i, element) in drawing.elements.iter().enumerate() {
         let Content::Glyph(glyph) = &element.content else { continue };
@@ -101,10 +101,9 @@ fn glyph(drawing: &Drawing, index: u32) -> Option<&Glyph> {
     }
 }
 
-/// Glyphs that follow each other on the page and in the order of drawing.
+/// Glyphs that follow each other on the page and in the order of drawing, without the twins.
 pub(crate) struct Run<'a> {
     elements: Vec<u32>,
-    /// Without the twins, as all below.
     pub first: &'a Glyph,
     pub last: &'a Glyph,
     /// Between its glyphs.
@@ -121,7 +120,6 @@ pub(crate) struct Run<'a> {
 struct Placed<'a> {
     glyph: &'a Glyph,
     index: u32,
-    run: usize,
     sight: Sight,
 }
 
@@ -130,15 +128,15 @@ struct Runs<'a> {
     runs: Vec<Run<'a>>,
     /// The glyphs placed so far, by their cell.
     places: HashMap<(i32, i32), Vec<Placed<'a>>>,
+    /// The glyphs painted over another one, by that one.
+    twins: HashMap<u32, Vec<u32>>,
 }
 
 impl<'a> Runs<'a> {
     /// `open` tells that no space came after the last glyph.
     fn add(&mut self, index: u32, next: &'a Glyph, sight: Sight, open: bool) {
-        if let Some((twin, run)) = self.twin(next, sight) {
-            let elements = &mut self.runs[run].elements;
-            let place = elements.iter().rposition(|i| *i == twin).map_or(elements.len(), |place| place + 1);
-            elements.insert(place, index);
+        if let Some(twin) = self.twin(next, sight) {
+            self.twins.entry(twin).or_default().push(index);
             return;
         }
         let fits = |run: &&mut Run| open && run.sight[1].goes_with(sight) && follows(run.last, next);
@@ -163,12 +161,12 @@ impl<'a> Runs<'a> {
                 closed: false,
             });
         }
-        let placed = Placed { glyph: next, index, run: self.runs.len() - 1, sight };
+        let placed = Placed { glyph: next, index, sight };
         self.places.entry(cell(next.origin)).or_default().push(placed);
     }
 
     /// A glyph with the same text already painted at this place.
-    fn twin(&self, next: &Glyph, sight: Sight) -> Option<(u32, usize)> {
+    fn twin(&self, next: &Glyph, sight: Sight) -> Option<u32> {
         let reach = (TWIN * next.size).min(0.5);
         let near = around(next.origin, reach).filter_map(|cell| self.places.get(&cell)).flatten();
         let mut twins = near.filter(|placed| {
@@ -176,12 +174,15 @@ impl<'a> Runs<'a> {
             let (x, y) = (other.origin.x - next.origin.x, other.origin.y - next.origin.y);
             placed.sight == sight && other.text == next.text && x.hypot(y) < reach
         });
-        twins.next().map(|placed| (placed.index, placed.run))
+        twins.next().map(|placed| placed.index)
     }
 
     fn word(&self, parts: &[usize]) -> Word {
         let parts: Vec<&Run> = parts.iter().map(|i| &self.runs[*i]).collect();
-        let elements: Vec<u32> = parts.iter().flat_map(|run| &run.elements).copied().collect();
+        // The last twin comes first.
+        let twins = |i: &u32| self.twins.get(i).into_iter().flatten().rev().copied();
+        let with_twins = |i: &u32| std::iter::once(*i).chain(twins(i));
+        let elements: Vec<u32> = parts.iter().flat_map(|run| &run.elements).flat_map(with_twins).collect();
         let glyphs = || elements.iter().filter_map(|i| glyph(self.drawing, *i));
         let first = parts[0].first;
         let last = parts[parts.len() - 1].last;
