@@ -129,6 +129,12 @@ be changed, and so SHALL two single words that change places there: the line say
 - **WHEN** a line is added among lines that share all words but one
 - **THEN** only the new line is changed, and each line below it is only shifted by the same distance
 
+#### Scenario: A line is added among hundreds of lines on one page
+- **WHEN** a line is added near the top of a very long page with more than 200 numbered lines that
+  share most words
+- **THEN** only the new line and the numbers in front of the lines below it are changed, and the
+  other words below it are only shifted
+
 #### Scenario: Lines of one wording flow over several pages
 - **WHEN** a line is added on the first of several pages with lines that share all words but one
 - **THEN** only the new line is changed, and the last line of each page is only shifted and names the

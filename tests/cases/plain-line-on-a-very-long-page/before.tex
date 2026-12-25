@@ -1,0 +1,10 @@
+\documentclass{article}
+\usepackage[paperwidth=160pt, paperheight=2700pt, margin=20pt]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\newcount\row \newcount\bed
+\def\gardenline#1{\advance\row by 1 \leavevmode\hbox to 18pt{\hss\the\row.} #1 grows well.\par}
+\def\beds#1{\loop\ifnum\bed<#1 \advance\bed by 1 \gardenline{Bed b\the\bed}\repeat}
+\begin{document}
+\beds{220}
+\end{document}

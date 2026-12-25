@@ -3,6 +3,12 @@
 /// Pairs with the greatest sum of `worth`, which is 0 for two things that do not belong together.
 pub fn align(old: usize, new: usize, worth: impl Fn(usize, usize) -> f32) -> Vec<(usize, usize)> {
     let worths: Vec<Vec<f32>> = (0..old).map(|i| (0..new).map(|j| worth(i, j)).collect()).collect();
+    align_rows(&worths)
+}
+
+/// The same for worths that are known already, a row for each thing of the first sequence.
+pub fn align_rows(worths: &[Vec<f32>]) -> Vec<(usize, usize)> {
+    let (old, new) = (worths.len(), worths.first().map_or(0, Vec::len));
     let mut best = vec![vec![0.0_f32; new + 1]; old + 1];
     for i in (0..old).rev() {
         for j in (0..new).rev() {

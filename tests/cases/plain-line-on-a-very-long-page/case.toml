@@ -1,0 +1,38 @@
+id = "plain-line-on-a-very-long-page"
+spec = "levels"
+scenario = "A line is added among hundreds of lines on one page"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+# Lines 1 to 5 stay, a line goes in below them, and the 215 others move down by one line. A number may
+# belong to its line, which has another one now, or to its place, where it stayed; both are right.
+# The boxes are the column of the numbers.
+[page.expect.before]
+rest = "shifted"
+unchanged = ["Bed b1 grows well", "Bed b2 grows well", "Bed b3 grows well", "Bed b4 grows well", "Bed b5 grows well"]
+any = [[17, 20, 41, 2670]]
+shifted = [
+  { text = "Bed b6 grows well", by = [0, 11.96] },
+  { text = "Bed b7 grows well", by = [0, 11.96] },
+  { text = "Bed b120 grows well", by = [0, 11.96] },
+  { text = "Bed b219 grows well", by = [0, 11.96] },
+  { text = "Bed b220 grows well", by = [0, 11.96] },
+]
+spots = [[37, 68, 45, 95]]
+
+[page.expect.after]
+rest = "shifted"
+unchanged = ["Bed b1 grows well", "Bed b2 grows well", "Bed b3 grows well", "Bed b4 grows well", "Bed b5 grows well"]
+any = [[17, 20, 41, 2670]]
+changed = ["A zinnia grows well"]
+shifted = [
+  { text = "Bed b6 grows well", by = [0, 11.96] },
+  { text = "Bed b7 grows well", by = [0, 11.96] },
+  { text = "Bed b120 grows well", by = [0, 11.96] },
+  { text = "Bed b219 grows well", by = [0, 11.96] },
+  { text = "Bed b220 grows well", by = [0, 11.96] },
+]

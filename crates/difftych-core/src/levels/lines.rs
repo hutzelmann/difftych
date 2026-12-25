@@ -7,7 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use super::align::align;
+use super::align::{align, align_rows};
 use super::items::Side;
 use super::links::{Links, far};
 use super::rows::Words;
@@ -29,8 +29,9 @@ const JUST: f32 = 0.01;
 const NUMBER: f32 = 0.25;
 /// So many lines at the end of the page before and at the start of the next one are looked at too.
 const BESIDE: usize = 8;
-/// Pages with more possible pairs of lines than this are left to the search for single words.
-const MOST: usize = 40_000;
+/// Pages with more possible pairs of lines than this are left to the search for single words. That is
+/// a page with 2000 free lines on each side.
+const MOST: usize = 4_000_000;
 
 pub fn join(links: &mut Links<'_, '_>, named: &Named) {
     let (before, after) = (links.sides.before, links.sides.after);
@@ -183,7 +184,7 @@ fn join_alike(
     if old.len() * new.len() > MOST {
         return doubtful;
     }
-    for (i, j) in align(old.len(), new.len(), |i, j| weights.worth(old[i], new[j], needed)) {
+    for (i, j) in align_rows(&weights.worths(old, new, needed)) {
         if !may_join(old[i], new[j]) {
             continue;
         }
@@ -237,17 +238,34 @@ impl<'s, 'a> Weights<'s, 'a> {
         words.iter().map(|word| self.of[&side.items[*word].key]).sum()
     }
 
-    /// By how much the share that is the same in two lines exceeds `needed`, or 0. So one good pair is
-    /// worth more than two bad ones.
-    fn worth(&self, old: &[usize], new: &[usize], needed: f32) -> f32 {
-        let whole = self.sum(self.before, old).max(self.sum(self.after, new));
-        // Without the order there may be more in common, never less.
-        let keys: HashSet<u32> = new.iter().map(|word| self.after.items[*word].key).collect();
-        let most: Vec<usize> =
-            old.iter().copied().filter(|word| keys.contains(&self.before.items[*word].key)).collect();
-        if self.sum(self.before, &most) < needed * whole {
-            return 0.0;
+    /// By how much the share that is the same in two lines exceeds `needed`, or 0, for each earlier
+    /// line and each later one. So one good pair is worth more than two bad ones.
+    fn worths(&self, old: &[&Words], new: &[&Words], needed: f32) -> Vec<Vec<f32>> {
+        let mut holding: HashMap<u32, Vec<usize>> = HashMap::new();
+        for (j, line) in new.iter().enumerate() {
+            let keys: HashSet<u32> = keys(self.after, line).into_iter().collect();
+            keys.into_iter().for_each(|key| holding.entry(key).or_default().push(j));
         }
+        let sums: Vec<f32> = new.iter().map(|line| self.sum(self.after, line)).collect();
+        let row = |line: &&Words| {
+            let sum = self.sum(self.before, line);
+            // Without the order there may be more in common, never less. Few pairs get past this, and
+            // only for them the order is looked at.
+            let mut most = vec![0.0; new.len()];
+            for key in keys(self.before, line) {
+                let weight = self.of[&key];
+                holding.get(&key).into_iter().flatten().for_each(|j| most[*j] += weight);
+            }
+            for (j, worth) in most.iter_mut().enumerate() {
+                let whole = sum.max(sums[j]);
+                *worth = if *worth < needed * whole { 0.0 } else { self.worth(line, new[j], whole, needed) };
+            }
+            most
+        };
+        old.iter().map(row).collect()
+    }
+
+    fn worth(&self, old: &[usize], new: &[usize], whole: f32, needed: f32) -> f32 {
         let common: Vec<usize> = self.common(old, new).into_iter().map(|(i, _)| old[i]).collect();
         let share = self.sum(self.before, &common) / whole;
         if share < needed { 0.0 } else { share - needed + JUST }
