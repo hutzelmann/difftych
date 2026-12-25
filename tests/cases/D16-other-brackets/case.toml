@@ -1,8 +1,7 @@
 id = "D16-other-brackets"
 spec = "noise-rules"
 scenario = "Numbers in brackets that are no citations"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1

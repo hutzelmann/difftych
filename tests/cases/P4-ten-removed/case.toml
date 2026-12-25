@@ -1,8 +1,7 @@
 id = "P4-ten-removed"
 spec = "page-matching"
 scenario = "Pages removed"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 4

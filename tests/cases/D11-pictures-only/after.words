@@ -1,7 +1,7 @@
-# difftych-words 1, PDF sha256 676a8382a32ddeb0d7148d3c884a6bce5340c710f20f5af6171eed4a5ee92c13
+# difftych-words 1, PDF sha256 9364a1dde6336bbacea39bca224c7edfb3ae641b60a87c022fd2189c7039ce40
 # page left top right baseline word
-1	20.00	33.00	49.46	40.00	Before
-1	52.24	33.00	66.14	40.00	the
-1	68.92	33.00	98.93	40.00	picture
-3	20.00	33.00	41.12	40.00	After
-3	43.90	33.00	48.90	40.00	it
+1	19.93	22.91	47.76	29.89	Before
+1	51.08	22.91	64.92	29.89	the
+1	68.24	22.91	98.72	29.89	picture
+3	19.93	22.91	42.65	29.89	After
+3	45.97	22.91	52.61	29.89	it

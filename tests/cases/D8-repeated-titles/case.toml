@@ -1,8 +1,7 @@
 id = "D8-repeated-titles"
 spec = "page-matching"
 scenario = "Several pages share a title"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 after = 2

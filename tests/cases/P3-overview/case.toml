@@ -1,8 +1,7 @@
 id = "P3-overview"
 spec = "page-matching"
 scenario = "A generated overview is put before a page"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 after = 2

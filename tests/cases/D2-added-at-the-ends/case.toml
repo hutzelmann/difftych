@@ -1,8 +1,7 @@
 id = "D2-added-at-the-ends"
 spec = "page-matching"
 scenario = "Pages added at both ends"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 after = 1

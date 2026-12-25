@@ -1,8 +1,7 @@
 id = "P5-step-changed"
 spec = "page-matching"
 scenario = "A step changes"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 2

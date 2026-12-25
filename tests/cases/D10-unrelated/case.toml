@@ -1,8 +1,7 @@
 id = "D10-unrelated"
 spec = "page-matching"
 scenario = "Unrelated documents"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [document]
 notes = []

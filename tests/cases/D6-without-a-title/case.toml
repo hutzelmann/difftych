@@ -1,8 +1,7 @@
 id = "D6-without-a-title"
 spec = "page-matching"
 scenario = "An edited page without a title"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1

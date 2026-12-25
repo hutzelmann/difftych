@@ -1,8 +1,7 @@
 id = "D24-citation-rule-off"
 spec = "noise-rules"
 scenario = "Rule switched off"
-source = ["../N2-citations/pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py ../N2-citations/pair.py"
+source = ["../N2-citations/before.tex", "../N2-citations/after.tex"]
 files = { before = "../N2-citations/before.pdf", after = "../N2-citations/after.pdf" }
 args = ["--without-rule", "citations"]
 

@@ -1,8 +1,7 @@
 id = "D13-plain-numbers"
 spec = "noise-rules"
 scenario = "Plain numbers count"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1

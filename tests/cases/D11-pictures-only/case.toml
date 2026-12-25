@@ -1,8 +1,7 @@
 id = "D11-pictures-only"
 spec = "page-matching"
 scenario = "Pages without text"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 2
@@ -10,7 +9,7 @@ after = 2
 status = "changed"
 
 [page.expect.before]
-changed = [[60, 40, 260, 180]]
+changed = [[19.9, 19.9, 219.3, 159.5]]
 
 [page.expect.after]
-changed = [[60, 40, 260, 180]]
+changed = [[19.9, 19.9, 219.3, 159.5]]

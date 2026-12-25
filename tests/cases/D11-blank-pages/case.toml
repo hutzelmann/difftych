@@ -1,8 +1,7 @@
 id = "D11-blank-pages"
 spec = "page-matching"
 scenario = "Blank pages"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+source = ["before.tex", "after.tex"]
 
 [[page]]
 before = 1

@@ -1,8 +1,8 @@
 id = "D18-no-pages-before"
 spec = "page-matching"
 scenario = "A document without pages"
-source = ["pair.py"]
-build = "python3 -I ../../tools/write_pdfs.py pair.py"
+# before.pdf is written by hand, since LaTeX writes no file without a page.
+source = ["before.pdf", "after.tex"]
 
 [[page]]
 after = 1
