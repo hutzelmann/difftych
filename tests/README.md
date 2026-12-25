@@ -12,7 +12,7 @@ tests/cases/<id>/
 tests/waiting.toml           cases that do not pass yet, scenarios without a case
 tests/harness/               reads all this and checks a result
 tests/decks/                 longer documents that several cases share
-tests/tools/                 small scripts that make PDFs
+tests/tools/                 a small script that changes PDFs
 ```
 
 [CASES.md](CASES.md) lists all known problems with the cases that prove them, and names those that
@@ -36,8 +36,9 @@ A case that cannot be loaded fails in any event.
    call each. If the trap needs something unusual, say why in one comment. For Typst, Marp or a
    script give the command in `build`.
 2. Write a `case.toml` with `id`, `spec`, `scenario` and `source`.
-   - A PDF that LaTeX cannot write as needed is described in a `pair.py`, built by
-     `python3 -I ../../tools/write_pdfs.py pair.py`; it needs Python alone.
+   - `tests/decks/lecture` holds a lecture of 90 pages in two versions, in LaTeX. Its `build.sh` also
+     makes the second build and the cut file.
+   - What LaTeX cannot write is listed at the end of [CASES.md](CASES.md).
    - `tests/decks/garden` holds Marp decks. Its `build.sh` says what it needs; Marp writes the time
      into each PDF, so building again gives the same pages but other bytes.
 3. `cargo xtask case build <id>` makes the PDFs and the word files (needs `pdflatex` and `mutool`).
