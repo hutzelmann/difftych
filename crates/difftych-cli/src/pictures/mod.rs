@@ -177,7 +177,7 @@ fn draw(pair: &Drawn, arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<E
     Ok(Entry { before: pair.before, after: pair.after, levels: pair.levels.is_some(), light, size, files })
 }
 
-/// Refuses a pair whose picture the format cannot hold, before the long work of drawing it.
+/// Refuses a pair whose picture is too large, also for its format, before the long work of drawing it.
 fn fits(pair: &Drawn, arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<(), String> {
     let scale = arguments.dpi / 72.0;
     let size = |page: Option<usize>, side: &Side<'_>| {
@@ -185,6 +185,7 @@ fn fits(pair: &Drawn, arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<(
     };
     let (before, after) = (size(pair.before, sides.before), size(pair.after, sides.after));
     let [width, height] = [0, 1].map(|i| before[i].max(after[i]));
+    image::can_be_drawn([width * scale, height * scale])?;
     let width = if arguments.layout == Layout::Sides { width } else { 2.0 * width + GAP };
     image::fits([width, height].map(|length| (length * scale) as usize), arguments.format)
 }

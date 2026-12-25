@@ -10,20 +10,20 @@ use crate::whole::{self, Known};
 use crate::{Unreadable, Warnings, effort};
 
 /// More pixels than this would take gigabytes: an A4 page at 900 dpi fits.
-const MOST_PIXELS: f32 = 100e6;
+pub const MOST_PIXELS: f32 = 100e6;
 /// hayro counts pixels in 16 bits.
-const LONGEST_SIDE: f32 = 65_535.0;
+pub const LONGEST_SIDE: f32 = 65_535.0;
+
+/// Whether a picture of this width and height in pixels is small enough.
+pub fn can_be_drawn([width, height]: [f32; 2]) -> bool {
+    width.max(height) <= LONGEST_SIDE && width * height <= MOST_PIXELS
+}
 
 pub(crate) fn draw(page: &Page<'_>, scale: f32) -> Result<Picture, Unreadable> {
     let mut problems = whole::check(page, &mut Known::default(), &mut Contents::new(page.xref(), false))?;
     let (width, height) = page.render_dimensions();
     let (width, height) = (width * scale, height * scale);
-    let fits = width >= 1.0
-        && height >= 1.0
-        && width <= LONGEST_SIDE
-        && height <= LONGEST_SIDE
-        && width * height <= MOST_PIXELS;
-    if !fits {
+    if width < 1.0 || height < 1.0 || !can_be_drawn([width, height]) {
         return Err(Unreadable(format!("a picture of {width:.0} x {height:.0} pixels cannot be drawn")));
     }
     if !effort::is_bearable(page) {
@@ -40,4 +40,16 @@ pub(crate) fn draw(page: &Page<'_>, scale: f32) -> Result<Picture, Unreadable> {
         pixels: pixels.data().iter().flat_map(|pixel| [pixel.r, pixel.g, pixel.b]).collect(),
         problems: problems.into_iter().collect(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::can_be_drawn;
+
+    #[test]
+    fn a_picture_ends_at_its_area_and_at_its_longer_side() {
+        assert!(can_be_drawn([10_000.0, 10_000.0]) && can_be_drawn([1.0, 65_535.0]));
+        assert!(!can_be_drawn([10_001.0, 10_000.0]));
+        assert!(!can_be_drawn([1.0, 65_536.0]) && !can_be_drawn([65_536.0, 1.0]));
+    }
 }

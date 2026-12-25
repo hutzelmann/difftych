@@ -24,11 +24,11 @@ win.
 - **TEST** `crates/difftych-light/tests/light.rs::the_areas_do_not_depend_on_the_resolution`
 
 ### Requirement: Reach and edge of the light
-Each point at most 24 pt from a changed region, or at most 8 pt from a shifted one, SHALL be lit. The
-two areas SHALL each be softened by a Gaussian blur with a standard deviation of 6 pt and 3 pt. The
-light `L` of a point SHALL be the greater of the blurred changed area and half the blurred shifted
-area, where a blurred value from 0.98 on counts as 1. So another program SHALL be able to draw the
-same light from the regions alone.
+Each point at most 24 pt from a changed region, or at most 8 pt from a shifted one, SHALL be lit, also
+beyond the page. Each of the two areas, the changed one with its islands, SHALL be softened by a
+Gaussian blur with a standard deviation of 6 pt and 3 pt. The blurred value divided by 0.98, at most
+1, SHALL be its light. The light `L` of a point SHALL be the greater of the changed light and half the
+shifted one. So another program SHALL be able to draw it from the regions alone.
 
 #### Scenario: The light ends
 - **WHEN** a wide region is changed or shifted
@@ -78,22 +78,36 @@ and measured before the blur.
 note, and each added and removed page. It SHALL take the options of `compare`. With `--pair` it SHALL
 draw only the named pairs, also those without a change. `--layout` SHALL choose one picture for each
 side (`sides`), one with both beside each other (`both`), or `all`. `--format` SHALL be `webp` or
-`png`, both without loss, and `--dpi` the resolution, 144 unless given.
+`png`, both without loss.
 
 #### Scenario: Named pairs
 - **WHEN** one pair is named
 - **THEN** only this one is drawn
 - **TEST** `crates/difftych-cli/tests/pictures.rs::only_named_pairs_are_drawn_when_there_are_any`
 
+#### Scenario: Both formats
+- **WHEN** a page is drawn as WebP and as PNG
+- **THEN** both files hold the same pixels
+- **TEST** `crates/difftych-cli/tests/pictures.rs::webp_holds_the_same_pixels_as_png`
+
+### Requirement: Resolution and size
+`--dpi` SHALL be the resolution, a number from 1 to 10000, 144 unless given. The picture of one side
+SHALL have at most 100 million pixels and at most 65535 each way.
+
 #### Scenario: Another resolution
 - **WHEN** a page is drawn at 72 and at 216 dpi
 - **THEN** the second picture is three times as wide and high
 - **TEST** `crates/difftych-cli/tests/pictures.rs::the_resolution_can_be_chosen`
 
-#### Scenario: Both formats
-- **WHEN** a page is drawn as WebP and as PNG
-- **THEN** both files hold the same pixels
-- **TEST** `crates/difftych-cli/tests/pictures.rs::webp_holds_the_same_pixels_as_png`
+#### Scenario: A resolution out of range
+- **WHEN** `--dpi` is below 1, above 10000 or no number
+- **THEN** the exit code is 2
+- **TEST** `crates/difftych-cli/tests/pictures.rs::a_wrong_resolution_is_wrong_usage`
+
+#### Scenario: Too large for any format
+- **WHEN** the picture of one side would have more than 100 million pixels or a side above 65535
+- **THEN** the exit code is 1 and the message names a lower `--dpi` as the way out, not another format
+- **TEST** `crates/difftych-cli/tests/pictures.rs::a_picture_too_large_for_any_format_is_an_error_that_names_a_lower_resolution`
 
 #### Scenario: Too large for WebP
 - **WHEN** a picture would be wider or higher than the 16383 pixels WebP can hold

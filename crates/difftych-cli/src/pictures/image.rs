@@ -19,6 +19,19 @@ pub struct Image {
     pub pixels: Vec<u8>,
 }
 
+/// Whether the picture of one side can be drawn at all, whatever the format.
+pub fn can_be_drawn([width, height]: [f32; 2]) -> Result<(), String> {
+    if difftych_hayro::can_be_drawn([width, height]) {
+        return Ok(());
+    }
+    Err(format!(
+        "{width:.0} x {height:.0} pixels are too many for a picture, which ends at {} million pixels \
+         and {} each way; take a lower --dpi",
+        difftych_hayro::MOST_PIXELS / 1e6,
+        difftych_hayro::LONGEST_SIDE
+    ))
+}
+
 /// Whether a file of this format can hold so many pixels.
 pub fn fits([width, height]: [usize; 2], format: Format) -> Result<(), String> {
     if format == Format::Png || width.max(height) <= LONGEST_WEBP {

@@ -253,8 +253,22 @@ fn a_picture_too_large_for_webp_is_an_error_that_names_the_way_out() {
 }
 
 #[test]
+fn a_picture_too_large_for_any_format_is_an_error_that_names_a_lower_resolution() {
+    let folder = folder("too-large");
+    let to = folder.to_str().unwrap();
+    // The page is 318.8 x 219.2 pt: 121 million pixels.
+    for format in ["png", "webp"] {
+        let output = difftych("pictures", WORD, &["--to", to, "--dpi", "3000", "--format", format]);
+        assert_eq!(output.status.code(), Some(1), "{format}");
+        assert!(output.stdout.is_empty());
+        let message = String::from_utf8_lossy(&output.stderr);
+        assert!(message.contains("lower --dpi") && !message.contains("--format"), "{message}");
+    }
+}
+
+#[test]
 fn a_wrong_resolution_is_wrong_usage() {
-    for dpi in ["0", "-3", "much", "NaN"] {
+    for dpi in ["0", "0.9", "-3", "10001", "much", "NaN"] {
         let output = difftych("pictures", WORD, &["--to", "nowhere", &format!("--dpi={dpi}")]);
         assert_eq!(output.status.code(), Some(2), "{dpi}");
     }

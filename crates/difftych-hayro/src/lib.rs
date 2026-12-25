@@ -28,6 +28,7 @@ use hayro_interpret::hayro_syntax::page::{Page as PdfPage, Rotation as PdfRotati
 use hayro_interpret::hayro_syntax::{DecryptionError, LoadPdfError, PdfData};
 use hayro_interpret::{Context, InterpreterSettings, InterpreterWarning, interpret_page};
 
+pub use crate::picture::{LONGEST_SIDE, MOST_PIXELS, can_be_drawn};
 use crate::recorder::{Caches, Recorder};
 
 /// A PDF or a page that could not be read, with the reason.
