@@ -1,5 +1,6 @@
 //! `difftych compare`: reads two PDFs, compares them and writes the result.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::Path;
@@ -30,11 +31,11 @@ struct File {
 }
 
 /// A PDF with its name, for messages.
-struct Side<'a> {
-    path: &'a Path,
+pub struct Side<'a> {
+    pub path: &'a Path,
     sha256: String,
-    pdf: Pdf,
-    overview: Overview,
+    pub pdf: Pdf,
+    pub overview: Overview,
 }
 
 pub fn run(arguments: &Compare) -> Result<(), Failure> {
@@ -53,8 +54,13 @@ pub fn run(arguments: &Compare) -> Result<(), Failure> {
         after: after.into_file(),
         comparison,
     };
+    write(&answer)
+}
+
+/// One line of JSON on standard output.
+pub fn write(answer: &impl Serialize) -> Result<(), Failure> {
     let write = || -> std::io::Result<()> {
-        let mut json = serde_json::to_vec(&answer)?;
+        let mut json = serde_json::to_vec(answer)?;
         json.push(b'\n');
         let mut output = std::io::stdout().lock();
         output.write_all(&json)?;
@@ -63,7 +69,7 @@ pub fn run(arguments: &Compare) -> Result<(), Failure> {
     write().map_err(|error| Failure::Work(format!("cannot write the result: {error}")))
 }
 
-fn settings(arguments: &Compare, before: &Side<'_>, after: &Side<'_>) -> Result<Settings, Failure> {
+pub fn settings(arguments: &Compare, before: &Side<'_>, after: &Side<'_>) -> Result<Settings, Failure> {
     for [i, j] in &arguments.pair {
         for (page, side) in [(i, before), (j, after)] {
             let count = side.pdf.page_count();
@@ -86,7 +92,7 @@ fn settings(arguments: &Compare, before: &Side<'_>, after: &Side<'_>) -> Result<
 }
 
 impl<'a> Side<'a> {
-    fn open(path: &'a Path) -> Result<Self, Failure> {
+    pub fn open(path: &'a Path) -> Result<Self, Failure> {
         let failed = |error: &dyn std::fmt::Display| Failure::Work(format!("{}: {error}", path.display()));
         let bytes = std::fs::read(path).map_err(|error| failed(&error))?;
         let sha256 = Sha256::digest(&bytes).iter().fold(String::new(), |mut text, byte| {
@@ -108,17 +114,32 @@ impl<'a> Side<'a> {
     }
 
     fn read(&self, pages: &[usize]) -> Result<Pages, Failure> {
-        let threads = std::thread::available_parallelism().map_or(1, usize::from);
-        let mut read = Pages::new();
-        for (number, page) in pages.iter().zip(self.pdf.read(pages, threads)) {
-            let name = || format!("{}, page {}", self.path.display(), number + 1);
-            let page = page.map_err(|error| Failure::Work(format!("{}: {error}", name())))?;
-            for problem in &page.problems {
-                eprintln!("difftych: {}: {problem}", name());
-            }
-            read.insert(*number, page);
+        let (read, unreadable) = self.read_what_can_be(pages);
+        match unreadable.into_values().next() {
+            Some(message) => Err(Failure::Work(message)),
+            None => Ok(read),
         }
-        Ok(read)
+    }
+
+    /// The pages, and a message for each one that cannot be read, by its number from 0.
+    pub fn read_what_can_be(&self, pages: &[usize]) -> (Pages, BTreeMap<usize, String>) {
+        let threads = std::thread::available_parallelism().map_or(1, usize::from);
+        let (mut read, mut unreadable) = (Pages::new(), BTreeMap::new());
+        for (number, page) in pages.iter().zip(self.pdf.read(pages, threads)) {
+            let name = format!("{}, page {}", self.path.display(), number + 1);
+            match page {
+                Ok(page) => {
+                    for problem in &page.problems {
+                        eprintln!("difftych: {name}: {problem}");
+                    }
+                    read.insert(*number, page);
+                }
+                Err(error) => {
+                    unreadable.insert(*number, format!("{name}: {error}"));
+                }
+            }
+        }
+        (read, unreadable)
     }
 
     fn into_file(self) -> File {

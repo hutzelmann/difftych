@@ -1,6 +1,7 @@
 //! The command line of difftych.
 
 mod compare;
+mod pictures;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -19,6 +20,9 @@ struct Arguments {
 enum Command {
     /// Write what changed between two PDFs to standard output, as JSON
     Compare(Compare),
+    /// Draw the pages that differ, with what changed bright, what only shifted half lit and the
+    /// rest dim
+    Pictures(Pictures),
 }
 
 #[derive(Args)]
@@ -39,6 +43,41 @@ struct Compare {
     pair: Vec<[usize; 2]>,
 }
 
+#[derive(Args)]
+struct Pictures {
+    /// With --pair only the named pairs are drawn, also those without a change
+    #[command(flatten)]
+    compare: Compare,
+    /// The folder for the pictures; it is made if it is missing, and pictures in it are overwritten
+    #[arg(long, value_name = "FOLDER")]
+    to: PathBuf,
+    /// One picture for each side, both sides in one, or all three
+    #[arg(long, value_enum, default_value_t = Layout::Sides)]
+    layout: Layout,
+    /// Both formats keep every pixel; WebP files are smaller
+    #[arg(long, value_enum, default_value_t = Format::Webp)]
+    format: Format,
+    /// Pixels for each inch, that is for each 72 pt
+    #[arg(long, value_name = "NUMBER", default_value_t = 144.0, value_parser = resolution)]
+    dpi: f32,
+    /// Draw the pages as they are, without the levels
+    #[arg(long)]
+    plain: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum Layout {
+    Sides,
+    Both,
+    All,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum Format {
+    Webp,
+    Png,
+}
+
 #[derive(Clone, Copy, ValueEnum)]
 enum Rule {
     PageNumbers,
@@ -54,8 +93,11 @@ enum Failure {
 }
 
 fn main() -> ExitCode {
-    let Command::Compare(arguments) = Arguments::parse().command;
-    let (code, message) = match compare::run(&arguments) {
+    let done = match Arguments::parse().command {
+        Command::Compare(arguments) => compare::run(&arguments),
+        Command::Pictures(arguments) => pictures::run(&arguments),
+    };
+    let (code, message) = match done {
         Ok(()) => return ExitCode::SUCCESS,
         Err(Failure::Work(message)) => (1, message),
         Err(Failure::Usage(message)) => (2, message),
@@ -67,6 +109,11 @@ fn main() -> ExitCode {
 fn length(text: &str) -> Result<f32, String> {
     let value = text.parse::<f32>().ok().filter(|value| value.is_finite() && *value >= 0.0);
     value.ok_or_else(|| "not a length in pt".into())
+}
+
+fn resolution(text: &str) -> Result<f32, String> {
+    let value = text.parse::<f32>().ok().filter(|value| (1.0..=10_000.0).contains(value));
+    value.ok_or_else(|| "not a number from 1 to 10000".into())
 }
 
 fn pair(text: &str) -> Result<[usize; 2], String> {

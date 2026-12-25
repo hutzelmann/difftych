@@ -115,7 +115,4 @@ plain-word-in-moved-text = "levels of single words and drawings are not built ye
 plain-word-inserted = "levels of single words and drawings are not built yet"
 
 [scenarios]
-"pictures: Three kinds of brightness" = "pictures are not built yet"
-"pictures: Added page" = "pictures are not built yet"
-"pictures: Pages of different size" = "pictures are not built yet"
 "jumps: A figure jumps between two steps" = "planned after the first stage, see openspec/changes/check-one-pdf"

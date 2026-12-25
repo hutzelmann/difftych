@@ -13,6 +13,7 @@ publish = false
 difftych-model = { path = "crates/difftych-model" }
 difftych-hayro = { path = "crates/difftych-hayro" }
 difftych-core = { path = "crates/difftych-core" }
+difftych-light = { path = "crates/difftych-light" }
 difftych-harness = { path = "tests/harness" }
 
 # Every release of hayro may break something, so it is pinned exactly and updated on its own.
@@ -22,7 +23,9 @@ hayro-syntax = "=0.10.0"
 
 clap = { version = "4.6", features = ["derive"] }
 flate2 = "1.1"
+image-webp = "0.2"
 libtest-mimic = "0.8"
+png = "0.18"
 regex = "1.13"
 roxmltree = "0.21"
 serde = { version = "1.0", features = ["derive"] }

@@ -14,6 +14,7 @@ const RULES: &[(&str, &[&str])] = &[
     ("difftych-model", &[]),
     ("difftych-hayro", &["difftych-model", "flate2", "hayro", "hayro-interpret", "hayro-syntax"]),
     ("difftych-core", &["difftych-model", "serde"]),
+    ("difftych-light", &["difftych-model", "png"]),
     (
         "difftych-cli",
         &[
@@ -21,8 +22,11 @@ const RULES: &[(&str, &[&str])] = &[
             "difftych-core",
             "difftych-harness",
             "difftych-hayro",
+            "difftych-light",
             "difftych-model",
+            "image-webp",
             "libtest-mimic",
+            "png",
             "serde",
             "serde_json",
             "sha2",

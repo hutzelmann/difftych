@@ -1,0 +1,117 @@
+//! Which pairs are drawn, and how.
+
+use std::collections::BTreeSet;
+
+use difftych_core::{Comparison, Level, Region, Sides, Status};
+use difftych_light::Regions;
+
+/// Pages from 1. A side is missing for an added or a removed page.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Drawn {
+    pub before: Option<usize>,
+    pub after: Option<usize>,
+    /// `None` for a plain picture.
+    pub levels: Option<Sides<Regions>>,
+}
+
+impl Drawn {
+    pub fn plain(before: usize, after: usize) -> Self {
+        Self { before: Some(before), after: Some(after), levels: None }
+    }
+}
+
+/// All pairs that have something to show.
+pub fn listed(comparison: &Comparison) -> Vec<Drawn> {
+    // A page that only stands at another place looks as before.
+    let shows = |pair: &&_| {
+        let difftych_core::PagePair { status, notes, .. } = pair;
+        *status != Status::Unchanged || !notes.is_empty()
+    };
+    let pairs = comparison.pages.iter().filter(shows);
+    pairs
+        .map(|pair| Drawn { before: pair.before, after: pair.after, levels: Some(sides(&pair.regions)) })
+        .collect()
+}
+
+/// The named pairs, whatever they show. Those with a page that could not be compared are plain.
+pub fn named(
+    pairs: &[[usize; 2]],
+    comparison: &Comparison,
+    unreadable: &Sides<BTreeSet<usize>>,
+) -> Vec<Drawn> {
+    let drawn = |[before, after]: [usize; 2]| {
+        if unreadable.before.contains(&before) || unreadable.after.contains(&after) {
+            return Drawn::plain(before, after);
+        }
+        let mut pages = comparison.pages.iter();
+        let pair = pages.find(|pair| (pair.before, pair.after) == (Some(before), Some(after)));
+        // A pair that is not listed has no difference.
+        let levels = pair.map_or_else(Sides::default, |pair| sides(&pair.regions));
+        Drawn { levels: Some(levels), ..Drawn::plain(before, after) }
+    };
+    pairs.iter().copied().map(drawn).collect()
+}
+
+fn sides(regions: &Sides<Vec<Region>>) -> Sides<Regions> {
+    let of = |regions: &[Region], level| {
+        regions.iter().filter(|region| region.level == level).map(|region| region.area).collect()
+    };
+    let side = |regions: &[Region]| Regions {
+        changed: of(regions, Level::Changed),
+        shifted: of(regions, Level::Shifted),
+    };
+    Sides { before: side(&regions.before), after: side(&regions.after) }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use difftych_core::{Comparison, Level, PagePair, Region, Sides, Status};
+    use difftych_model::Rect;
+
+    use super::{Drawn, listed, named};
+
+    const AREA: Rect = Rect::new(1.0, 2.0, 3.0, 4.0);
+
+    fn pair(before: usize, after: usize, status: Status, moved: bool) -> PagePair {
+        let region = Region { area: AREA, level: Level::Changed, by: None, other_page: None };
+        let after_side = if status == Status::Changed { vec![region] } else { Vec::new() };
+        PagePair {
+            before: Some(before),
+            after: Some(after),
+            status,
+            moved,
+            follows: None,
+            notes: Vec::new(),
+            regions: Sides { before: Vec::new(), after: after_side },
+        }
+    }
+
+    fn comparison() -> Comparison {
+        let pages = vec![pair(1, 1, Status::Changed, false), pair(5, 2, Status::Unchanged, true)];
+        Comparison { pages, ..Comparison::default() }
+    }
+
+    #[test]
+    fn a_page_that_only_moved_in_the_document_is_not_drawn() {
+        let drawn = listed(&comparison());
+        assert_eq!(drawn.len(), 1);
+        assert_eq!(drawn[0].levels.as_ref().unwrap().after.changed, [AREA]);
+    }
+
+    #[test]
+    fn a_named_pair_is_drawn_also_without_a_change() {
+        let drawn = named(&[[5, 2], [7, 7]], &comparison(), &Sides::default());
+        assert!(drawn.iter().all(|pair| pair.levels == Some(Sides::default())));
+        assert_eq!(drawn.len(), 2);
+    }
+
+    #[test]
+    fn a_pair_that_cannot_be_compared_is_drawn_plain() {
+        let unreadable = Sides { before: BTreeSet::from([1]), after: BTreeSet::new() };
+        let drawn = named(&[[1, 1], [5, 2]], &comparison(), &unreadable);
+        assert_eq!(drawn[0], Drawn::plain(1, 1));
+        assert!(drawn[1].levels.is_some());
+    }
+}

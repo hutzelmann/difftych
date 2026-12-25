@@ -9,6 +9,7 @@ alike.
 - `crates/difftych-model/`: the page model; no PDF library in it
 - `crates/difftych-hayro/`: reads PDFs into the page model; the only crate that knows hayro
 - `crates/difftych-core/`: the comparison, pure functions on the page model
+- `crates/difftych-light/`: the levels as brightness; takes only pixels and regions
 - `crates/difftych-cli/`: the program `difftych`
 - `tests/cases/`: pairs of PDFs with what must come out; `tests/harness/`: checks them
 - `xtask/`: the checks; `openspec/`: what the software does (`specs/`) and planned changes

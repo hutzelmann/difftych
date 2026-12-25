@@ -15,8 +15,9 @@ start difftych, read its answer and show it in their own way.
 
 - **Rust with hayro.** hayro reads and draws PDFs under a permissive licence, in safe Rust. Every
   release of it may change something, so it is pinned exactly and known to one crate only.
-- **Four crates.** `difftych-model` holds the page model, `difftych-hayro` fills it,
-  `difftych-core` compares, `difftych-cli` talks to the caller. `cargo xtask imports` holds this.
+- **Five crates.** `difftych-model` holds the page model, `difftych-hayro` fills it,
+  `difftych-core` compares, `difftych-light` turns levels into brightness, `difftych-cli` talks to
+  the caller. `cargo xtask imports` holds this.
 - **Order of work.** Equal pages first, by a digest of their content; then page matching; then
   words and drawings by content and place, each with a shift of its own; then levels.
 - **Matching pages.** Long runs of equal pages are certain and are not read. All other pages are
@@ -35,6 +36,12 @@ start difftych, read its answer and show it in their own way.
   and 0.3 pt on pages wider than 400 pt.
 - **Pixels last.** They serve for scans and to check the levels, since a tolerance that hides
   rounding hides pale colours too.
+- **The light is worked out in steps of 1 pt** and then stretched to the picture. So it is the same
+  at every resolution, and its cost does not grow with it.
+- **Pictures are a command of their own.** A caller that draws the light itself, as a viewer in a
+  browser can, needs only the result. The other one gets files and a short list of them.
+- **WebP without loss.** The encoder is written in Rust and knows no other way. A page with a photo
+  takes more room than a lossy file would.
 - **Command line and JSON are the interface.** Starting the program is cheap, so there is no
   server and no binding.
 
@@ -47,7 +54,8 @@ start difftych, read its answer and show it in their own way.
   note; each rule can be switched off. Numbers of tasks and figures are marked.
 - **No place on the page.** Links, bookmarks, the title and the page size are told in lists and
   notes. Links are tinted only on request.
-- **Dark pages.** The rest fades to grey, since less light can hardly be seen there.
+- **Dark pages.** The rest fades to grey, since less light can hardly be seen there. A page counts as
+  dark below a brightness of 70 of 255: there fading starts to show more than dimming does.
 - **A frame that grew with its text.** Only the new text is changed, and what it pushed on is only
   shifted. The frame, and a connector that got longer, get no mark; the frame gets a note. A frame
   that changed without changed content inside is changed as a whole.

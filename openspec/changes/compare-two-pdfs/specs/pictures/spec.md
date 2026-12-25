@@ -3,23 +3,131 @@
 ## ADDED Requirements
 
 ### Requirement: Levels as brightness
-A picture SHALL show changed places exactly as the page looks, only shifted places at 0.775 of
-their brightness and the rest at 0.55. Light SHALL reach 24 pt around changed and 8 pt around
-shifted content, with a soft edge. There SHALL be no frame, tint or arrow. The areas SHALL be the
-same at every resolution.
+A picture SHALL show changed places exactly as the page looks. On a light page only shifted places
+SHALL keep 0.775 and the rest 0.55 of their red, green and blue. There SHALL be no frame, tint or
+arrow. The areas SHALL be the same at every resolution. Where levels overlap, the brighter one SHALL
+win.
 
 #### Scenario: Three kinds of brightness
 - **WHEN** a pair with a changed word, a shifted line and an unchanged line is drawn
 - **THEN** each has the brightness of its level
+- **TEST** `crates/difftych-light/tests/light.rs::each_level_has_its_brightness`
+
+#### Scenario: A changed word in a drawn pair
+- **WHEN** a pair with a changed word is drawn with the levels and plain
+- **THEN** the changed regions are equal in both pictures and a far corner is dim
+- **TEST** `crates/difftych-cli/tests/pictures.rs::what_changed_looks_like_the_page_and_the_rest_is_dim`
+
+#### Scenario: Two resolutions
+- **WHEN** the same page is drawn at two resolutions
+- **THEN** the same places are lit
+- **TEST** `crates/difftych-light/tests/light.rs::the_areas_do_not_depend_on_the_resolution`
+
+### Requirement: Reach and edge of the light
+Each point at most 24 pt from a changed region, or at most 8 pt from a shifted one, SHALL be lit. The
+two areas SHALL each be softened by a Gaussian blur with a standard deviation of 6 pt and 3 pt. The
+light `L` of a point SHALL be the greater of the blurred changed area and half the blurred shifted
+area, where a blurred value from 0.98 on counts as 1. So another program SHALL be able to draw the
+same light from the regions alone.
+
+#### Scenario: The light ends
+- **WHEN** a wide region is changed or shifted
+- **THEN** half of its light is left at 24 pt or 8 pt, and it falls evenly to both sides of that
+- **TEST** `crates/difftych-light/tests/light.rs::light_reaches_its_distance_and_ends_softly`
+
+### Requirement: Islands
+What the light around changed regions encloses SHALL be lit like them.
+
+#### Scenario: The border of a large frame changes
+- **WHEN** the four lines around a large frame are changed regions
+- **THEN** the whole frame is lit without a dim middle
+- **TEST** `crates/difftych-light/tests/light.rs::a_dark_island_among_changes_is_filled`
+
+### Requirement: Dark pages
+A page SHALL count as dark when more than half of its pixels have a mean of red, green and blue below
+70 of 255. There the rest SHALL fade to grey instead: with the light `L` and the mean `m` of a pixel,
+each of its three colours `c` SHALL become `g + (c − g) × L`, where `g = 0.45 × m + 0.55 × 128`.
+
+#### Scenario: A dark page
+- **WHEN** a word changes on a dark page
+- **THEN** the word and what is around it keep their colours, and the rest is grey
+- **TEST** `crates/difftych-light/tests/light.rs::the_rest_of_a_dark_page_fades_to_grey`
+
+#### Scenario: Half of a page is dark
+- **WHEN** exactly half of the pixels are dark
+- **THEN** the page counts as light
+- **TEST** `crates/difftych-light/tests/light.rs::a_page_is_dark_when_more_than_half_of_it_is`
+
+### Requirement: Pages that are not dimmed
+An added or removed page, and both pages of a pair without any region, SHALL not be dimmed. Neither
+SHALL a page of which the light around its changed regions covers more than 60 %, islands included
+and measured before the blur.
 
 #### Scenario: Added page
 - **WHEN** an added page is drawn
 - **THEN** it is not dimmed
+- **TEST** `crates/difftych-cli/tests/pictures.rs::an_added_page_is_not_dimmed_and_has_one_side`
+
+#### Scenario: Most of a page is lit
+- **WHEN** changes light most of a page
+- **THEN** all of it looks as it is
+- **TEST** `crates/difftych-light/tests/light.rs::a_page_that_is_mostly_lit_is_not_dimmed`
+
+### Requirement: Drawing the pages
+`difftych pictures <before.pdf> <after.pdf> --to <folder>` SHALL draw each pair that has a mark or a
+note, and each added and removed page. It SHALL take the options of `compare`. With `--pair` it SHALL
+draw only the named pairs, also those without a change. `--layout` SHALL choose one picture for each
+side (`sides`), one with both beside each other (`both`), or `all`. `--format` SHALL be `webp` or
+`png`, both without loss, and `--dpi` the resolution, 144 unless given.
+
+#### Scenario: Named pairs
+- **WHEN** one pair is named
+- **THEN** only this one is drawn
+- **TEST** `crates/difftych-cli/tests/pictures.rs::only_named_pairs_are_drawn_when_there_are_any`
+
+#### Scenario: Another resolution
+- **WHEN** a page is drawn at 72 and at 216 dpi
+- **THEN** the second picture is three times as wide and high
+- **TEST** `crates/difftych-cli/tests/pictures.rs::the_resolution_can_be_chosen`
+
+#### Scenario: Both formats
+- **WHEN** a page is drawn as WebP and as PNG
+- **THEN** both files hold the same pixels
+- **TEST** `crates/difftych-cli/tests/pictures.rs::webp_holds_the_same_pixels_as_png`
+
+#### Scenario: Too large for WebP
+- **WHEN** a picture would be wider or higher than the 16383 pixels WebP can hold
+- **THEN** the exit code is 1 and the message names a lower resolution and PNG as ways out
+- **TEST** `crates/difftych-cli/tests/pictures.rs::a_picture_too_large_for_webp_is_an_error_that_names_the_way_out`
+
+### Requirement: The list of pictures
+Standard output SHALL be one JSON document with `format` "difftych-pictures", `version` 1, `dpi` and
+`pictures`. Each entry SHALL have the pages `before` and `after` from 1 or null, `levels` (false for a
+plain picture), the `size` of one side in pixels, and `files` with the names in the folder as
+`before`, `after` and `both`. The same input SHALL give the same bytes, in the files too.
+
+#### Scenario: The same pictures again
+- **WHEN** the same pair is drawn twice
+- **THEN** the files and the list are equal byte for byte
+- **TEST** `crates/difftych-cli/tests/pictures.rs::the_same_input_gives_the_same_files`
 
 ### Requirement: Both sides alike
-Both pictures of a pair SHALL have the same size, also when the pages differ in size. The caller
-SHALL be able to get plain pictures without the levels.
+Both pictures of a pair SHALL have the same size and scale, also when the pages differ in size. Each
+page SHALL stand at the top left. What is left beside or below it, and the 12 pt between both sides in
+one picture, SHALL have the grey 228. A missing side SHALL be left empty in that grey.
 
 #### Scenario: Pages of different size
 - **WHEN** the later page is wider than the earlier one
 - **THEN** both pictures have the same width and height
+- **TEST** `crates/difftych-cli/tests/pictures.rs::both_sides_have_the_same_size`
+
+### Requirement: Plain pictures
+With `--plain` the pictures SHALL show the pages without the levels. When a named pair cannot be
+compared but can be drawn, its pictures SHALL be plain, standard error SHALL say why, and the exit
+code SHALL stay 0. Without `--pair` it is not known then which pages belong together, and the program
+SHALL fail.
+
+#### Scenario: A pair that cannot be compared
+- **WHEN** of two named pairs one holds a page that cannot be compared
+- **THEN** that pair is drawn plain and the other one with its levels
+- **TEST** `crates/difftych-cli/src/pictures/look.rs::a_pair_that_cannot_be_compared_is_drawn_plain`
