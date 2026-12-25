@@ -80,6 +80,7 @@ A note of a page pair about a difference that has no mark of its own SHALL have 
 - `page-size`: the page has another size
 - `hidden-text`: text that cannot be seen differs
 - `text-outside-page`: text now runs over the edge
+- `frame-grown`: a frame grew or shrank with its content, one note for each such frame
 
 #### Scenario: Hidden text
 - **WHEN** only text that a reader cannot see changes
@@ -88,6 +89,10 @@ A note of a page pair about a difference that has no mark of its own SHALL have 
 #### Scenario: Text runs over the edge of the page
 - **WHEN** a longer word stands partly beyond the edge of the page
 - **THEN** a note names the text, and its region ends at the edge
+
+#### Scenario: A frame grows with its text
+- **WHEN** words are inserted in a frame and it gets wider with them
+- **THEN** the page has one note with the code `frame-grown`, and no region for the frame
 
 ### Requirement: Codes for the whole result
 A note of the whole result SHALL have the code `recoloured` or `font-size`, for one cause on many

@@ -4,21 +4,19 @@ scenario = "A label in a diagram changes"
 source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
 files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/mermaid.pdf" }
 
-# "Water" and its node move by 9.7 pt, just below the limit. The node of the label gets wider and the
-# arrow to "Water" longer; whether these are marked is still open, so they are not checked, and neither
-# are "Wait", which stands in the wider node, and "yes", which stands beside the arrow.
+# "Water" and its node move by 9.7 pt, just below the limit. The node of the label gets wider and has a
+# note for it, and the arrow to "Water" gets longer. Neither is marked, nor are "Wait" in the wider node
+# and "yes" beside the arrow.
 [[page]]
 before = 6
 after = 6
 status = "changed"
-notes = [{ code = "small-shift", by = [9.72, 0] }]
+notes = [{ code = "small-shift", by = [9.72, 0] }, "frame-grown"]
 
 [page.expect.before]
 changed = ["a day"]
-any = ["Wait", "yes", [297.9, 256.7, 382.5, 286.2], [369.3, 317.2, 473.3, 356.2]]
-unchanged = ["Water"]
+unchanged = ["Wait", "yes", "Water"]
 
 [page.expect.after]
 changed = ["two days"]
-any = ["Wait", "yes", [297.9, 256.7, 392.2, 286.2], [369.3, 317.2, 492.7, 356.2]]
-unchanged = ["Water"]
+unchanged = ["Wait", "yes", "Water"]

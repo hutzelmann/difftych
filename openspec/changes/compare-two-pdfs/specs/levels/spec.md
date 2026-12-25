@@ -176,16 +176,13 @@ and the rest of the block it belongs to only shifted.
 
 #### Scenario: A label in a diagram changes
 - **WHEN** a label in a drawn diagram gets longer and its box wider
-- **THEN** the label is changed, its box gets no mark of its own, and the other boxes have the level
-  that their own shift gives
+- **THEN** the new words of the label are changed; its box, the words in it that stayed and the
+  connector that got longer get no mark; the other boxes have the level that their own shift gives
 
 ### Requirement: Drawings
 A new drawing SHALL be changed on the later side only and a removed one on the earlier side only. A
 drawing with another shape, colour or content SHALL be changed on both sides, as one region with
 its inside. The words inside keep their own level.
-
-A frame that only grew or shrank with changed content inside it SHALL get no mark of its own, and
-neither SHALL a connector that only got longer or shorter because what it leads to moved.
 
 #### Scenario: A pale colour changes
 - **WHEN** the fill of a box goes from one light grey to another light grey
@@ -223,11 +220,17 @@ neither SHALL a connector that only got longer or shorter because what it leads 
 - **WHEN** the soft shadow of a box gets wider
 - **THEN** the area of the shadow is changed on both sides and the text far from it is unchanged
 
+### Requirement: Frames that grow with their content
+A frame that only grew or shrank with changed content inside it SHALL get no mark of its own, but a
+note. A connector that only got longer or shorter because what it leads to moved SHALL get no mark
+either. What stayed inside such a frame SHALL have the level that its own shift gives. A frame that
+changed without changed content inside SHALL be changed as a whole.
+
 #### Scenario: Words are inserted in a frame and the fonts claim other heights
 - **WHEN** words are inserted in a frame that grows with them, and the fonts of the two PDFs claim
   other heights
-- **THEN** the new words are changed, the frame gets no mark of its own, and the text outside keeps
-  its own level
+- **THEN** the new words are changed, the words pushed on by them are only shifted, and the frame,
+  the words before them and the text outside get no mark
 
 ### Requirement: Insertion spots
 Where words were inserted, the side that lacks them SHALL carry a mark at most 3 pt wide at the

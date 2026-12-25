@@ -5,19 +5,22 @@ source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
 files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/mermaid.pdf" }
 args = ["--shift-limit", "9"]
 
-# The wider node, "Wait" in it, the arrow to "Water" and "yes" beside it are not checked: see
-# G8-diagram-label.
+# As in G8-diagram-label, but "Water" and its node are now shifted. The head of the longer arrow moved
+# with the node: it may be shifted like the node or unmarked like the arrow.
 [[page]]
 before = 6
 after = 6
 status = "changed"
+notes = ["frame-grown"]
 
 [page.expect.before]
 changed = ["a day"]
 shifted = [{ text = "Water", by = [9.72, 0] }, { box = [381.8, 240.8, 460.8, 279.8], by = [9.72, 0] }]
-any = ["Wait", "yes", [297.9, 256.7, 382.5, 286.2], [369.3, 317.2, 473.3, 356.2]]
+not_changed = [[375.5, 256.8, 382.5, 263.7]]
+unchanged = ["Wait", "yes"]
 
 [page.expect.after]
 changed = ["two days"]
 shifted = [{ text = "Water", by = [9.72, 0] }, { box = [391.5, 240.8, 470.5, 279.8], by = [9.72, 0] }]
-any = ["Wait", "yes", [297.9, 256.7, 392.2, 286.2], [369.3, 317.2, 492.7, 356.2]]
+not_changed = [[385.2, 256.8, 392.2, 263.7]]
+unchanged = ["Wait", "yes"]

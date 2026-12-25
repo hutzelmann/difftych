@@ -2,19 +2,23 @@ id = "M13-font-heights-in-label"
 spec = "levels"
 scenario = "Words are inserted in a frame and the fonts claim other heights"
 source = ["before.tex", "after.tex"]
+also = [{ spec = "result-format", scenario = "A frame grows with its text" }]
 build = "python3 -I ../../tools/zero_font_heights.py before.tex before.pdf && python3 -I ../../tools/zero_font_heights.py after.tex after.pdf --as-is"
 
-# The frame grew with its text. Whether it is marked, and lights up the words in it, is still open, so
-# neither the frame nor the words that stayed are checked.
+# The frame, four thin lines, grew by 27.15 pt with its text. It gets a note and no mark, so a mark on
+# any of its lines is an error, and so is one on "Large", which stayed.
 [[page]]
 before = 1
 after = 1
 status = "changed"
+notes = ["frame-grown"]
 
 [page.expect.before]
 changed = ["name,"]
-any = ["Large", "seen by all", [19.9, 41.7, 124.6, 56.9]]
+shifted = [{ text = "seen by all", by = [27.15, 0] }]
+unchanged = ["Large"]
 
 [page.expect.after]
 changed = ["name in red,"]
-any = ["Large", "seen by all", [19.9, 41.7, 151.7, 56.9]]
+shifted = [{ text = "seen by all", by = [27.15, 0] }]
+unchanged = ["Large"]
