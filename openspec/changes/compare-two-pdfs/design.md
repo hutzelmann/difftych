@@ -40,6 +40,10 @@ start difftych, read its answer and show it in their own way.
   pair is weighed by the things around it that went the same way and by the words before and behind.
   Pairs with much support come first, then runs of words and drawings that went to another page, then
   weaker pairs. A pair of pages the caller names is compared by itself, without other pages.
+- **Borders by the words beside them.** All borders of a table look alike, and an added row may put
+  each one where another was. So once the words have their partners, a line gets the partner that stands
+  at the same words. Marp draws a line between two rows in one piece for each column; such pieces are
+  joined first, since the reader sees one line. Lines without words go the way of those they meet.
 - **Drawings are compared as drawings.** The same shape may be written down in another way, a pen may
   be turned over, a Type 3 letter may be drawn larger and shrunk again, and a profile may say no more
   than sRGB. None of this can be seen, so it is no change. An image with other pixels has changed as a
@@ -78,6 +82,7 @@ start difftych, read its answer and show it in their own way.
   that changed without changed content inside is changed as a whole.
 - **A line that grew with its words**, such as the bar of a fraction, is treated in the same way. With
   another colour or thickness, or without changed words, it is changed.
+- **A table that grew with its words** is a frame too: its borders get no mark, and it gets one note.
 - **Words that change places.** One or two single words that go elsewhere in their line are changed,
   since the line says something else. Phrases, lines and columns are only shifted.
 

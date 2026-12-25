@@ -7,11 +7,13 @@
 //! 3. `partners`: partners on pages that belong together, by what stands around each thing,
 //! 4. `travel`: partners on other pages, for text and figures that are free so far,
 //! 5. `gaps`: single words between words that have a partner,
-//! 6. `marks`, `bars`, `order`: frames and lines that grew, lines under words, what came to lie on top,
-//! 7. `spots`, `regions`, `notes`, `causes`: what the reader gets.
+//! 6. `rules`, `borders`: the lines of tables, by the rows and columns they belong to,
+//! 7. `marks`, `bars`, `order`: frames and lines that grew, lines under words, what came to lie on top,
+//! 8. `spots`, `regions`, `notes`, `causes`: what the reader gets.
 
 mod align;
 mod bars;
+mod borders;
 mod causes;
 mod gaps;
 mod items;
@@ -24,6 +26,7 @@ mod order;
 mod partners;
 mod regions;
 mod rows;
+mod rules;
 mod spots;
 mod travel;
 
@@ -79,8 +82,9 @@ pub fn compare(
     travel::find(&mut links, &search, &named);
     search.rest(&mut links);
     gaps::fill(&mut links);
-    marks::join_resized(&mut links, pairs);
-    let marks = Marks::new(&links, pairs);
+    let borders = borders::settle(&mut links);
+    marks::join_resized(&mut links, &borders, pairs);
+    let marks = Marks::new(&links, &borders, pairs);
     let limit = settings.shift_limit - ROUNDING;
     let levels = Levels { links: &links, marks: &marks, limit, pairs: pairs.iter().copied().collect() };
     (pairs.iter().map(|(i, j)| levels.findings(*i, *j)).collect(), causes::notes(&links))

@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use difftych_model::Rect;
+
 use super::bars::is_level;
 use super::links::{Links, far};
 use super::marks::Marks;
@@ -92,8 +94,16 @@ impl Noted<'_, '_, '_> {
     /// One note for each line and each frame; a border and a fill inside it are one.
     fn grown(&self, i: usize, j: usize) -> Vec<Note> {
         let (before, after) = (self.links.sides.before, self.links.sides.after);
-        let mut seen: Vec<difftych_model::Rect> = Vec::new();
+        let mut seen: Vec<Rect> = Vec::new();
         let mut notes = Vec::new();
+        let mut tables: Vec<&Sides<Rect>> = Vec::new();
+        for (pages, table) in &self.marks.tables {
+            // Each border of a table names it again.
+            if *pages == (i, j) && !tables.contains(&table) {
+                tables.push(table);
+                notes.push(frame_grown(&table.before, &table.after));
+            }
+        }
         for (a, b) in &self.marks.grown {
             let (old, new) = (&before.items[*a], &after.items[*b]);
             if (old.page, new.page) != (i, j) {
@@ -110,25 +120,25 @@ impl Noted<'_, '_, '_> {
                 notes.push(Note { code: "frame-grown", text, before, after, ..Note::default() });
                 continue;
             }
-            let one = |other: &difftych_model::Rect| {
+            let one = |other: &Rect| {
                 other.contains(&new.area, 1.0) && new.area.contains(&other.grown(-ONE_FRAME), 0.0)
                     || new.area.contains(other, 1.0) && other.contains(&new.area.grown(-ONE_FRAME), 0.0)
             };
             let known = seen.iter().any(one);
             seen.push(new.area);
             if !known {
-                let size =
-                    |area: &difftych_model::Rect| format!("{:.1} × {:.1} pt", area.width(), area.height());
-                let text = format!(
-                    "a frame changed its size with its content: {} → {}",
-                    size(&old.area),
-                    size(&new.area)
-                );
-                notes.push(Note { code: "frame-grown", text, before, after, ..Note::default() });
+                notes.push(frame_grown(&old.area, &new.area));
             }
         }
         notes
     }
+}
+
+fn frame_grown(old: &Rect, new: &Rect) -> Note {
+    let size = |area: &Rect| format!("{:.1} × {:.1} pt", area.width(), area.height());
+    let text = format!("a frame changed its size with its content: {} → {}", size(old), size(new));
+    let [before, after] = [old, new].map(|area| Some(Value::Size([area.width(), area.height()])));
+    Note { code: "frame-grown", text, before, after, ..Note::default() }
 }
 
 fn moved_to_page(regions: &Sides<Vec<Region>>) -> Option<Note> {

@@ -1,0 +1,33 @@
+id = "plain-table-row-added"
+spec = "levels"
+scenario = "A row is added to a table with borders"
+source = ["before.tex", "after.tex"]
+
+# The new row brings its own borders: those to the left and right of its cells and the line below it.
+# All other borders look alike, and each one goes with its row.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+unchanged = [
+  [19.7, 19.9, 121.5, 45.0], # the borders of the first two rows, with the line below them
+]
+shifted = [
+  { box = [19.7, 45.0, 121.5, 69.7], by = [0, 12.35] }, # the borders of the other two
+  { text = "South 14 27", by = [0, 12.35] },
+  { text = "West 19 22", by = [0, 12.35] },
+  { text = "The west bed lies in the shade.", by = [0, 12.35] },
+]
+spots = [[22, 45, 30, 57], [69, 45, 77, 57], [101, 45, 109, 57]]
+
+[page.expect.after]
+unchanged = [[19.7, 19.9, 121.5, 45.0]]
+changed = ["East 16 25", [19.7, 45.0, 121.5, 57.4]]
+shifted = [
+  { box = [19.7, 57.4, 121.5, 82.1], by = [0, 12.35] },
+  { text = "South 14 27", by = [0, 12.35] },
+  { text = "West 19 22", by = [0, 12.35] },
+  { text = "The west bed lies in the shade.", by = [0, 12.35] },
+]

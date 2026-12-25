@@ -101,7 +101,8 @@ fn is_twin(a: &Element, b: &Element) -> bool {
     }
 }
 
-/// Makes one object of four thin lines that meet at their ends, as LaTeX draws a frame.
+/// Makes one object of four thin lines that meet at their ends, as LaTeX draws a frame. The cells of a
+/// table have such lines too, but they go on in those of the next cell.
 fn frames(drawing: &Drawing, objects: Vec<Object>) -> Vec<Object> {
     let mut taken = vec![false; objects.len()];
     let mut found = Vec::new();
@@ -110,6 +111,9 @@ fn frames(drawing: &Drawing, objects: Vec<Object>) -> Vec<Object> {
             continue;
         }
         let Some(four) = frame_from(drawing, &objects, &taken, i) else { continue };
+        if goes_on(drawing, &objects, &four) {
+            continue;
+        }
         four.iter().for_each(|part| taken[*part] = true);
         let parts = || four.iter().map(|part| &objects[*part]);
         let union = |a: Rect, b: Rect| a.union(&b);
@@ -126,6 +130,28 @@ fn frames(drawing: &Drawing, objects: Vec<Object>) -> Vec<Object> {
     found.extend(single.map(|(object, _)| object));
     found.sort_by_key(|(index, _)| *index);
     found.into_iter().map(|(_, object)| object).collect()
+}
+
+/// Whether a line of a frame goes on beyond the corner. `four` are its top, bottom, left and right line.
+fn goes_on(drawing: &Drawing, objects: &[Object], four: &[usize; 4]) -> bool {
+    let paint = |object: &Object| &drawing.elements[object.elements[0]].paint;
+    let near = |a: f32, b: f32, slack: f32| (a - b).abs() <= slack;
+    let follows = |line: &Rect, other: &Rect, is_level: bool| {
+        let slack = MEET + line.width().min(line.height());
+        if is_level {
+            near(line.top, other.top, MEET)
+                && near(line.bottom, other.bottom, MEET)
+                && (near(line.right, other.left, slack) || near(line.left, other.right, slack))
+        } else {
+            near(line.left, other.left, MEET)
+                && near(line.right, other.right, MEET)
+                && (near(line.bottom, other.top, slack) || near(line.top, other.bottom, slack))
+        }
+    };
+    let others = objects.iter().enumerate().filter(|(i, _)| !four.contains(i));
+    others.filter(|(_, other)| paint(other) == paint(&objects[four[0]])).any(|(_, other)| {
+        four.iter().enumerate().any(|(n, line)| follows(&objects[*line].ink, &other.ink, n < 2))
+    })
 }
 
 /// The top, bottom, left and right line of a frame whose first line is `first`.

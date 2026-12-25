@@ -1,11 +1,12 @@
 //! Which items count as changed beyond those without a partner, and which differences of a drawing
 //! only follow from others and get no mark.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use difftych_model::{Content, Mode, Point, Rect, Segment};
 
 use super::bars::{Bars, is_level};
+use super::borders::{Borders, Grown};
 use super::items::Side;
 use super::links::{Link, Links, alike, far};
 use super::order;
@@ -57,19 +58,23 @@ pub struct Marks {
     pub quiet: Sides<Vec<bool>>,
     /// Frames and lines that grew with their content, before and after.
     pub grown: Vec<(usize, usize)>,
+    /// Tables that grew with their content: their pages, and the boxes around them.
+    pub tables: Vec<((usize, usize), Sides<Rect>)>,
 }
 
 impl Marks {
-    pub fn new(links: &Links<'_, '_>, pairs: &[(usize, usize)]) -> Self {
+    pub fn new(links: &Links<'_, '_>, borders: &Borders, pairs: &[(usize, usize)]) -> Self {
         let changed =
             |links: &[Option<Link>]| links.iter().map(|link| link.is_none_or(|link| !link.same)).collect();
         let mut marks = Self {
             changed: Sides { before: changed(&links.before), after: changed(&links.after) },
             quiet: Sides { before: vec![false; links.before.len()], after: vec![false; links.after.len()] },
             grown: Vec::new(),
+            tables: Vec::new(),
         };
+        borders.grown.iter().for_each(|grown| marks.table(links, grown));
         for pair in pairs {
-            marks.stretched(links, *pair);
+            marks.stretched(links, borders, *pair);
             for (before, after) in order::turned(links, *pair) {
                 (marks.changed.before[before], marks.changed.after[after]) = (true, true);
             }
@@ -80,9 +85,9 @@ impl Marks {
 
     /// Finds frames and lines that grew with changed words, then the connectors that lead to them or to
     /// something else that moved.
-    fn stretched(&mut self, links: &Links<'_, '_>, (i, j): (usize, usize)) {
+    fn stretched(&mut self, links: &Links<'_, '_>, borders: &Borders, (i, j): (usize, usize)) {
         let (before, after) = (links.sides.before, links.sides.after);
-        let fits = fits(links, (i, j));
+        let fits = fits(links, borders, (i, j));
         if fits.is_empty() {
             return;
         }
@@ -124,6 +129,22 @@ impl Marks {
         }
     }
 
+    /// The borders of a table that grew with changed words get no mark, but the table gets a note.
+    fn table(&mut self, links: &Links<'_, '_>, grown: &Grown) {
+        let (sides, (i, j)) = (links.sides, grown.pages);
+        if self.holds_change(sides.before, i, &self.changed.before, &grown.tables.before)
+            || self.holds_change(sides.after, j, &self.changed.after, &grown.tables.after)
+        {
+            for piece in &grown.pieces.before {
+                (self.quiet.before[*piece], self.changed.before[*piece]) = (true, false);
+            }
+            for piece in &grown.pieces.after {
+                (self.quiet.after[*piece], self.changed.after[*piece]) = (true, false);
+            }
+            self.tables.push((grown.pages, grown.tables));
+        }
+    }
+
     fn is_open(&self, before: usize, after: usize) -> bool {
         !self.quiet.before[before] && !self.quiet.after[after]
     }
@@ -158,9 +179,9 @@ impl Marks {
 }
 
 /// Joins drawings that only became a little larger or smaller.
-pub fn join_resized(links: &mut Links<'_, '_>, pairs: &[(usize, usize)]) {
+pub fn join_resized(links: &mut Links<'_, '_>, borders: &Borders, pairs: &[(usize, usize)]) {
     for pair in pairs {
-        for (a, b, stretch) in fits(links, *pair) {
+        for (a, b, stretch) in fits(links, borders, *pair) {
             if stretch.growth() <= UNSEEN && links.is_free(a, b) {
                 links.join_alike(a, b);
             }
@@ -169,12 +190,14 @@ pub fn join_resized(links: &mut Links<'_, '_>, pairs: &[(usize, usize)]) {
 }
 
 /// Drawings without a partner that can be the same one in another size, those that moved least first.
-fn fits(links: &Links<'_, '_>, (i, j): (usize, usize)) -> Vec<(usize, usize, Stretch)> {
+fn fits(links: &Links<'_, '_>, borders: &Borders, (i, j): (usize, usize)) -> Vec<(usize, usize, Stretch)> {
     let (before, after) = (links.sides.before, links.sides.after);
-    let free = |side: &Side<'_>, page: usize, found: &[Option<Link>]| -> Vec<usize> {
-        side.on(page).filter(|i| found[*i].is_none() && !side.items[*i].is_word()).collect()
+    let free = |side: &Side<'_>, page: usize, found: &[Option<Link>], own: &HashSet<usize>| -> Vec<usize> {
+        let is_free = |i: &usize| found[*i].is_none() && !side.items[*i].is_word() && !own.contains(i);
+        side.on(page).filter(is_free).collect()
     };
-    let (old, new) = (free(before, i, &links.before), free(after, j, &links.after));
+    let old = free(before, i, &links.before, &borders.own.before);
+    let new = free(after, j, &links.after, &borders.own.after);
     // So many drawings that all changed are no frames around text.
     if old.len() * new.len() > MOST {
         return Vec::new();

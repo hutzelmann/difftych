@@ -293,6 +293,34 @@ because these words changed. If it changed in any other way, it SHALL be changed
 - **WHEN** such a line gets another colour or thickness, or gets longer while its words stay
 - **THEN** the line is changed on both sides
 
+### Requirement: Borders of tables
+The borders of a table SHALL go with the rows and columns they stand at: a level line belongs to the
+row above it, an upright one to the column to its left, and the first line of a table stays its first.
+The borders of a new row or column SHALL be changed, and those of the others SHALL have the level that
+their own shift gives.
+
+#### Scenario: A row is added to a table with borders
+- **WHEN** a row is added to a table whose cells have borders
+- **THEN** the words and the borders of the new row are changed, and the borders of all other rows have
+  the level of their rows
+
+### Requirement: Lines and grounds in pieces
+A level line that is drawn in pieces SHALL be compared as a whole, and so SHALL the ground of a table
+row. When both look the same, it SHALL not matter where the pieces meet.
+
+#### Scenario: The columns of a table get other widths
+- **WHEN** the border between two columns moves and the table stays as wide as it was
+- **THEN** that border is only shifted, and the lines between the rows get no mark, also when they are
+  drawn in one piece for each column
+
+### Requirement: Tables that grow with their words
+The borders of a table that got larger or smaller with changed words in it SHALL get no mark but one
+note, as a frame does.
+
+#### Scenario: A table gets wider with its words
+- **WHEN** words are added in a cell and all lines between the rows get longer with it
+- **THEN** the new words are changed, the lines get no mark, and one note names both sizes of the table
+
 ### Requirement: Insertion spots
 Where words were inserted, the side that lacks them SHALL carry a mark at most 3 pt wide at the
 place where they went in, with the level changed. It SHALL lie in the line the words belong to. An

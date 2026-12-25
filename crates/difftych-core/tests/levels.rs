@@ -389,3 +389,70 @@ fn single_words_that_change_places_in_a_line_are_changed() {
         assert_eq!(is, wanted, "{line}: {regions:?}");
     }
 }
+
+/// A table with three columns from (20, 100): the line above, and for each row its words, the borders to
+/// the left and right of its cells and the line below it, in one piece for each column.
+fn table(rows: &[&str], columns: [f32; 4]) -> Vec<Thing> {
+    let level = |y: f32| {
+        columns.windows(2).map(move |ends| bar([ends[0], y, ends[1] + 0.5, y + 0.5], RED)).collect::<Vec<_>>()
+    };
+    let mut things = level(100.0);
+    for (n, row) in rows.iter().enumerate() {
+        let top = 100.0 + n as f32 * 20.0;
+        for (text, x) in row.split(' ').zip(columns) {
+            things.push(word(text, x + 5.0, top + 14.0));
+        }
+        things.extend(columns.map(|x| bar([x, top, x + 0.5, top + 20.0], RED)));
+        things.extend(level(top + 20.0));
+    }
+    things
+}
+
+const COLUMNS: [f32; 4] = [20.0, 80.0, 140.0, 200.0];
+
+/// The levels of the borders of a row: the one to its left, those between its cells, the line below it.
+fn borders(regions: &[Region], row: usize) -> Vec<Level> {
+    let top = 100.0 + row as f32 * 20.0;
+    let middle = [20.0, 80.0, 140.0, 200.0].map(|x| at(regions, x + 0.25, top + 4.0));
+    middle.into_iter().chain([at(regions, 65.0, top + 20.25)]).collect()
+}
+
+#[test]
+fn borders_of_a_removed_row_are_not_those_of_a_new_one() {
+    let [before, after] = boxes(
+        table(&["plum 1 2", "pear 3 4", "fig 5 6", "date 7 8"], COLUMNS),
+        table(&["pear 3 4", "fig 5 6", "date 7 8", "kiwi 9 0"], COLUMNS),
+    );
+    assert_eq!(borders(&before, 0), [Level::Changed; 5], "the row that is gone");
+    for regions in [&before, &after] {
+        assert_eq!(at(regions, 65.0, 100.25), Level::Unchanged, "the line above the first row");
+    }
+    assert_eq!(borders(&after, 3), [Level::Changed; 5], "the new row");
+    for row in 1..4 {
+        assert_eq!(borders(&before, row), [Level::Shifted; 5], "row {row} before");
+        assert_eq!(borders(&after, row - 1), [Level::Shifted; 5], "row {row} after");
+    }
+}
+
+#[test]
+fn borders_of_a_row_with_other_words_stay() {
+    let [before, after] = boxes(
+        table(&["plum 1 2", "pear 3 4", "fig 5 6"], COLUMNS),
+        table(&["plum 1 2", "kiwi 9 0", "fig 5 6"], COLUMNS),
+    );
+    for row in 0..3 {
+        assert_eq!(borders(&before, row), [Level::Unchanged; 5]);
+        assert_eq!(borders(&after, row), [Level::Unchanged; 5]);
+    }
+}
+
+#[test]
+fn a_table_that_grows_without_changed_words_has_marks_where_its_lines_got_longer() {
+    let rows = ["plum 1 2", "pear 3 4", "fig 5 6"];
+    let [before, after] = boxes(table(&rows, COLUMNS), table(&rows, [20.0, 80.0, 140.0, 260.0]));
+    for regions in [before, after] {
+        assert_eq!(at(&regions, 170.0, 120.25), Level::Changed, "the piece that got longer");
+        assert_eq!(at(&regions, 65.0, 120.25), Level::Unchanged, "a piece that stayed");
+        assert_eq!(at(&regions, 20.25, 110.0), Level::Unchanged, "the border at the left");
+    }
+}

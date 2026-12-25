@@ -1,0 +1,343 @@
+//! The borders of tables go with the rows and columns they belong to.
+//!
+//! All borders of a table look alike, so what stands near a line does not tell which one it is when
+//! a row was added: its words do. A line belongs to the row above it, and an upright one to the
+//! column to its left. A new row brings its own borders.
+//!
+//! A line may be drawn in pieces, one for each column. The reader sees one line, which stays the
+//! same when only the joints move. The ground of a row is drawn in the same way.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+
+use difftych_model::Rect;
+
+use super::links::{Links, alike};
+use super::rules::{Rule, Rules, paint};
+use crate::result::Sides;
+
+/// What the words above or to the left count, those below or to the right, and all others in the row.
+const COUNTS: [f32; 3] = [1.0, 0.8, 0.1];
+/// The same for the first line of a table or a row, when no words stand before it: it stays the first.
+const FIRST: f32 = 1.0;
+/// Nobody sees that a line is longer or shorter by so little, in pt. Marp rounds heights to 0.75 pt.
+const UNSEEN: f32 = 1.0;
+/// The same for how thick it is.
+const THICK: f32 = 0.1;
+
+/// The borders of a table that grew: the pieces, and the boxes around the table.
+pub struct Grown {
+    pub pages: (usize, usize),
+    pub pieces: Sides<Vec<usize>>,
+    pub tables: Sides<Rect>,
+}
+
+/// What is known of the borders beside their partners.
+#[derive(Default)]
+pub struct Borders {
+    /// Those that belong to a row or column without a partner. Another line that looks like one of
+    /// them is still another line.
+    pub own: Sides<HashSet<usize>>,
+    pub grown: Vec<Grown>,
+}
+
+/// A line before and one after that stand at the same words.
+struct Pair {
+    before: usize,
+    after: usize,
+    support: f32,
+    /// How far they are from having gone the way of these words.
+    off: f32,
+}
+
+struct Tables<'k, 's, 'a> {
+    links: &'k mut Links<'s, 'a>,
+    before: Rules,
+    after: Rules,
+    /// How far each line went that has its partner.
+    settled: Sides<BTreeMap<usize, [f32; 2]>>,
+    /// The lines behind the pieces after.
+    rule_of: HashMap<usize, usize>,
+}
+
+/// Finds the partners of all lines that stand at words, whatever partners they have so far.
+pub fn settle(links: &mut Links<'_, '_>) -> Borders {
+    let (before, after) = (Rules::new(links.sides.before), Rules::new(links.sides.after));
+    if before.all.is_empty() || after.all.is_empty() {
+        return Borders::default();
+    }
+    let of = |(n, rule): (usize, &Rule)| rule.pieces.iter().map(move |piece| (*piece, n)).collect::<Vec<_>>();
+    let rule_of = after.all.iter().enumerate().flat_map(of).collect();
+    let mut tables = Tables { links, before, after, settled: Sides::default(), rule_of };
+    let mut borders = Borders::default();
+    for pair in tables.pairs() {
+        tables.join(&pair, &mut borders);
+    }
+    let old = tables.loosen();
+    tables.go_along();
+    tables.restore(old);
+    tables.own(&mut borders);
+    borders
+}
+
+/// Which words stand where at a line.
+fn places(rule: &Rule) -> [&Vec<usize>; 3] {
+    [&rule.beside[0], &rule.beside[1], &rule.row]
+}
+
+impl Tables<'_, '_, '_> {
+    /// Lines at the same words, those with the most support first.
+    fn pairs(&self) -> Vec<Pair> {
+        let mut at: HashMap<(usize, usize), Vec<usize>> = HashMap::new();
+        for (n, rule) in self.after.all.iter().enumerate() {
+            for (place, words) in places(rule).into_iter().enumerate() {
+                words.iter().for_each(|word| at.entry((place, *word)).or_default().push(n));
+            }
+        }
+        let mut pairs = Vec::new();
+        for (before, rule) in self.before.all.iter().enumerate() {
+            let mut found: BTreeMap<usize, (f32, f32)> = BTreeMap::new();
+            for (place, words) in places(rule).into_iter().enumerate() {
+                for link in words.iter().filter_map(|word| self.links.before[*word]) {
+                    for after in at.get(&(place, link.item)).into_iter().flatten() {
+                        let other = &self.after.all[*after];
+                        let share = COUNTS[place] / words.len().max(places(other)[place].len()) as f32;
+                        let way = way(rule, other);
+                        let off = (way[0] - link.by[0]).abs() + (way[1] - link.by[1]).abs();
+                        let (support, least) = found.entry(*after).or_insert((0.0, f32::MAX));
+                        *support += share;
+                        *least = least.min(off);
+                    }
+                }
+            }
+            for after in self.first_lines(&found, before, &at) {
+                let entry = found.entry(after).or_insert((0.0, 0.0));
+                entry.0 += FIRST;
+            }
+            let fits = found.into_iter().filter(|(after, _)| self.fits(before, *after));
+            pairs.extend(fits.map(|(after, (support, off))| Pair { before, after, support, off }));
+        }
+        pairs.sort_by(|a, b| {
+            let first = b.support.total_cmp(&a.support).then(a.off.total_cmp(&b.off));
+            first.then((a.before, a.after).cmp(&(b.before, b.after)))
+        });
+        pairs
+    }
+
+    /// The line that is the first one of the same table, or of the same row if it is upright. `found` are
+    /// the lines at the same words, and `at` tells which lines stand at each word.
+    fn first_lines(
+        &self,
+        found: &BTreeMap<usize, (f32, f32)>,
+        before: usize,
+        at: &HashMap<(usize, usize), Vec<usize>>,
+    ) -> Vec<usize> {
+        if !self.before.is_first(before) {
+            return Vec::new();
+        }
+        if !self.before.all[before].is_level {
+            return found.keys().copied().filter(|after| self.after.is_first(*after)).collect();
+        }
+        // The lines of one table stand below the same words.
+        let rules = self.before.table(before).rules.iter().map(|rule| &self.before.all[*rule]);
+        let words = rules.filter(|rule| rule.is_level).flat_map(|rule| &rule.beside[0]);
+        let partners = words.filter_map(|word| self.links.before[*word]);
+        let tables: BTreeSet<usize> = partners
+            .filter_map(|link| at.get(&(0, link.item)))
+            .flatten()
+            .map(|rule| self.after.all[*rule].table)
+            .collect();
+        let rules = tables.iter().flat_map(|table| &self.after.tables[*table].rules);
+        rules.copied().filter(|rule| self.after.all[*rule].is_level && self.after.is_first(*rule)).collect()
+    }
+
+    /// Whether two lines can be the same one, perhaps with another length. The ground of a row must be
+    /// as large, and is only looked at when it is drawn in pieces.
+    fn fits(&self, before: usize, after: usize) -> bool {
+        let (a, b) = (&self.before.all[before], &self.after.all[after]);
+        let thick = |rule: &Rule| rule.area.width().min(rule.area.height());
+        let same_size = if a.is_band {
+            is_as_long(a, b) && a.pieces.len().max(b.pieces.len()) > 1
+        } else {
+            (thick(a) - thick(b)).abs() <= THICK
+        };
+        a.is_level == b.is_level
+            && a.is_band == b.is_band
+            && same_size
+            && paint(self.links.sides.before, a.pieces[0]) == paint(self.links.sides.after, b.pieces[0])
+    }
+
+    fn join(&mut self, pair: &Pair, borders: &mut Borders) {
+        let (i, j) = (pair.before, pair.after);
+        if self.settled.before.contains_key(&i) || self.settled.after.contains_key(&j) {
+            return;
+        }
+        let (a, b) = (&self.before.all[i], &self.after.all[j]);
+        if is_as_long(a, b) {
+            self.link(i, j);
+        } else if self.before.is_table(i) && self.after.is_table(j) {
+            a.pieces.iter().for_each(|piece| self.links.part_before(*piece));
+            b.pieces.iter().for_each(|piece| self.links.part_after(*piece));
+            borders.grown.push(Grown {
+                pages: (a.page, b.page),
+                pieces: Sides { before: a.pieces.clone(), after: b.pieces.clone() },
+                tables: Sides { before: self.before.table(i).area, after: self.after.table(j).area },
+            });
+            let way = way(a, b);
+            self.settled.before.insert(i, way);
+            self.settled.after.insert(j, way);
+        }
+    }
+
+    /// Joins the pieces of two lines, each with the one that covers most of it.
+    fn link(&mut self, i: usize, j: usize) {
+        let (a, b) = (&self.before.all[i], &self.after.all[j]);
+        let by = way(a, b);
+        let (old, new) = (&self.links.sides.before.items, &self.links.sides.after.items);
+        let common = |piece: usize, other: usize| {
+            let (one, two) = (&old[piece].area, &new[other].area);
+            if a.is_level {
+                (one.right + by[0]).min(two.right) - (one.left + by[0]).max(two.left)
+            } else {
+                (one.bottom + by[1]).min(two.bottom) - (one.top + by[1]).max(two.top)
+            }
+        };
+        let most = |a: &(f32, usize), b: &(f32, usize)| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1));
+        let ahead: Vec<(usize, usize)> = a
+            .pieces
+            .iter()
+            .filter_map(|one| {
+                let best = b.pieces.iter().map(|two| (common(*one, *two), *two)).max_by(most);
+                best.map(|(_, two)| (*one, two))
+            })
+            .collect();
+        let back: Vec<(usize, usize)> = b
+            .pieces
+            .iter()
+            .filter_map(|two| {
+                let best = a.pieces.iter().map(|one| (common(*one, *two), *one)).max_by(most);
+                best.map(|(_, one)| (one, *two))
+            })
+            .collect();
+        ahead.iter().for_each(|(one, _)| self.links.part_before(*one));
+        back.iter().for_each(|(_, two)| self.links.part_after(*two));
+        self.links.join_parts(&ahead, &back, by);
+        self.settled.before.insert(i, by);
+        self.settled.after.insert(j, by);
+    }
+
+    /// Takes the partners of the other lines in tables that have settled ones, and gives them back.
+    fn loosen(&mut self) -> Vec<(usize, usize)> {
+        let known = |rules: &Rules, settled: &BTreeMap<usize, [f32; 2]>| -> HashSet<usize> {
+            settled.keys().filter(|rule| rules.is_table(**rule)).map(|rule| rules.all[*rule].table).collect()
+        };
+        let tables = known(&self.before, &self.settled.before);
+        let mut old = Vec::new();
+        for (i, rule) in self.before.all.iter().enumerate() {
+            if self.settled.before.contains_key(&i) || !tables.contains(&rule.table) {
+                continue;
+            }
+            for piece in &rule.pieces {
+                let partner = self.links.before[*piece].and_then(|link| self.rule_of.get(&link.item));
+                old.extend(partner.map(|partner| (i, *partner)));
+                self.links.part_before(*piece);
+            }
+        }
+        let tables = known(&self.after, &self.settled.after);
+        for (j, rule) in self.after.all.iter().enumerate() {
+            if !self.settled.after.contains_key(&j) && tables.contains(&rule.table) {
+                rule.pieces.iter().for_each(|piece| self.links.part_after(*piece));
+            }
+        }
+        old.dedup();
+        old
+    }
+
+    /// Lets lines without words go the way of the nearest settled lines of their table, if a line
+    /// that looks the same stands there.
+    fn go_along(&mut self) {
+        loop {
+            let mut found = Vec::new();
+            for (i, rule) in self.before.all.iter().enumerate() {
+                if self.settled.before.contains_key(&i) || !self.before.is_table(i) {
+                    continue;
+                }
+                let beside = self.before.table(i).rules.iter().filter(|other| self.before.touch(i, **other));
+                let mut ways: Vec<(usize, [f32; 2])> = beside
+                    .filter_map(|other| Some((self.page_after(*other)?, *self.settled.before.get(other)?)))
+                    .collect();
+                ways.sort_by(|a, b| {
+                    a.0.cmp(&b.0).then(a.1[1].total_cmp(&b.1[1])).then(a.1[0].total_cmp(&b.1[0]))
+                });
+                ways.dedup();
+                let partner = ways.iter().find_map(|(page, by)| {
+                    self.after.of_page.get(page)?.clone().find(|j| {
+                        let other = &self.after.all[*j];
+                        !self.settled.after.contains_key(j)
+                            && is_as_long(rule, other)
+                            && alike(way(rule, other), *by, UNSEEN)
+                            && self.fits(i, *j)
+                    })
+                });
+                found.extend(partner.map(|j| (i, j)));
+            }
+            let mut joined = false;
+            for (i, j) in found {
+                if !self.settled.after.contains_key(&j) {
+                    self.link(i, j);
+                    joined = true;
+                }
+            }
+            if !joined {
+                break;
+            }
+        }
+    }
+
+    /// The page of the partner of a settled line.
+    fn page_after(&self, before: usize) -> Option<usize> {
+        let link = self.links.before[self.before.all[before].pieces[0]]?;
+        Some(self.links.sides.after.items[link.item].page)
+    }
+
+    /// Lines that meet no other one, as in tables without upright lines, get their old partners back.
+    fn restore(&mut self, old: Vec<(usize, usize)>) {
+        for (i, j) in old {
+            let is_open = !self.settled.before.contains_key(&i) && !self.settled.after.contains_key(&j);
+            let meets = |rules: &Rules, settled: &BTreeMap<usize, [f32; 2]>, one: usize| {
+                let rules_beside = &rules.table(one).rules;
+                rules_beside.iter().any(|other| settled.contains_key(other) && rules.touch(one, *other))
+            };
+            if is_open
+                && is_as_long(&self.before.all[i], &self.after.all[j])
+                && !meets(&self.before, &self.settled.before, i)
+                && !meets(&self.after, &self.settled.after, j)
+            {
+                self.link(i, j);
+            }
+        }
+    }
+
+    /// What is left in a table with settled lines belongs to rows and columns that are new or gone.
+    fn own(&self, borders: &mut Borders) {
+        let left = |rules: &Rules, settled: &BTreeMap<usize, [f32; 2]>| -> HashSet<usize> {
+            let tables: HashSet<usize> = settled.keys().map(|rule| rules.all[*rule].table).collect();
+            let is_left = |(n, rule): &(usize, &Rule)| {
+                rules.is_table(*n) && tables.contains(&rule.table) && !settled.contains_key(n)
+            };
+            rules.all.iter().enumerate().filter(is_left).flat_map(|(_, rule)| rule.pieces.clone()).collect()
+        };
+        borders.own = Sides {
+            before: left(&self.before, &self.settled.before),
+            after: left(&self.after, &self.settled.after),
+        };
+    }
+}
+
+fn way(a: &Rule, b: &Rule) -> [f32; 2] {
+    [b.area.left - a.area.left, b.area.top - a.area.top]
+}
+
+fn is_as_long(a: &Rule, b: &Rule) -> bool {
+    let near = |a: f32, b: f32| (a - b).abs() <= UNSEEN;
+    near(a.area.width(), b.area.width()) && near(a.area.height(), b.area.height())
+}

@@ -1,0 +1,21 @@
+id = "plain-table-grows-with-words"
+spec = "levels"
+scenario = "A table gets wider with its words"
+source = ["before.tex", "after.tex"]
+
+# The table is a frame around its words: all lines between the rows get longer, and one note says so.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [
+  { code = "frame-grown", text = "a frame changed its size with its content: 71.7 × 37.5 pt → 103.8 × 37.5 pt" },
+]
+
+[page.expect.before]
+shifted = [{ box = [91.0, 20.3, 91.4, 57.0], by = [32.16, 0] }]
+spots = [[80, 32, 87, 45]]
+
+[page.expect.after]
+changed = ["and rye"]
+shifted = [{ box = [123.2, 20.3, 123.6, 57.0], by = [32.16, 0] }]

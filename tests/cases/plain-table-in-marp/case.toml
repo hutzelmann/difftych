@@ -1,0 +1,64 @@
+id = "plain-table-in-marp"
+spec = "levels"
+scenario = "A row is added to a table with borders"
+also = [{ spec = "levels", scenario = "The columns of a table get other widths" }]
+source = ["before.md", "after.md"]
+build = "marp --pdf before.md && marp --pdf after.md"
+
+# Marp draws the line between two rows in pieces, one for each column.
+# The table stands in the middle of the slide, so the rows above the new one go up and the others down.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+shifted = [
+  { text = "A row is added", by = [0, -21.75] },
+  { box = [59.2, 217.5, 272.2, 303.0], by = [0, -21] }, # the borders of the first two rows
+  { text = "Bed May June", by = [0, -21] },
+  { text = "North 12 31", by = [0, -21] },
+  { box = [59.2, 303.0, 272.2, 387.8] }, # by 21 or 21.75 pt, since Marp rounds the heights
+  { text = "South 14 27", by = [0, 21.75] },
+  { text = "West 19 22", by = [0, 21] },
+]
+spots = [[66, 290, 73, 316], [146, 290, 154, 316], [211, 290, 219, 316]]
+
+[page.expect.after]
+changed = ["East 16 25", [59.2, 282.0, 272.2, 324.8]]
+shifted = [
+  { text = "A row is added", by = [0, -21.75] },
+  { box = [59.2, 196.5, 272.2, 282.0], by = [0, -21] },
+  { text = "Bed May June", by = [0, -21] },
+  { text = "North 12 31", by = [0, -21] },
+  { box = [59.2, 324.8, 272.2, 409.5] },
+  { text = "South 14 27", by = [0, 21.75] },
+  { text = "West 19 22", by = [0, 21] },
+]
+
+# Only the border between the columns moves, with the second column and the word in the middle of the
+# first one. The lines between the rows and the grey ground of a row look the same.
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+
+[page.expect.before]
+shifted = [
+  { box = [229.5, 217.5, 230.2, 387.8], by = [30, 0] },
+  { text = "Bed", by = [15, 0] },
+  { text = "Crop", by = [15, 0] },
+  { text = "oats", by = [30, 0] },
+  { text = "beans", by = [30, 0] },
+  { text = "peas", by = [30, 0] },
+]
+
+[page.expect.after]
+shifted = [
+  { box = [259.5, 217.5, 260.2, 387.8], by = [30, 0] },
+  { text = "Bed", by = [15, 0] },
+  { text = "Crop", by = [15, 0] },
+  { text = "oats", by = [30, 0] },
+  { text = "beans", by = [30, 0] },
+  { text = "peas", by = [30, 0] },
+]

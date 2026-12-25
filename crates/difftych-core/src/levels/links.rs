@@ -87,6 +87,31 @@ impl<'s, 'a> Links<'s, 'a> {
         self.after[after] = Some(Link { item: before, by, same });
     }
 
+    /// Joins the pieces of a line that looks the same as a whole, each to one that covers it. Several
+    /// pieces may have the same partner, so what comes from before is given apart from the way back.
+    pub fn join_parts(&mut self, ahead: &[(usize, usize)], back: &[(usize, usize)], by: [f32; 2]) {
+        for (before, after) in ahead {
+            self.before[*before] = Some(Link { item: *after, by, same: true });
+        }
+        for (before, after) in back {
+            self.after[*after] = Some(Link { item: *before, by, same: true });
+        }
+    }
+
+    /// Takes the partner of an earlier item, and that one's.
+    pub fn part_before(&mut self, before: usize) {
+        if let Some(link) = self.before[before].take() {
+            self.after[link.item].take_if(|back| back.item == before);
+        }
+    }
+
+    /// The same for a later item.
+    pub fn part_after(&mut self, after: usize) {
+        if let Some(link) = self.after[after].take() {
+            self.before[link.item].take_if(|ahead| ahead.item == after);
+        }
+    }
+
     /// The page the partner of an earlier item stands on, with its shift.
     pub fn target(&self, before: usize) -> Option<(usize, [f32; 2])> {
         self.before[before].map(|link| (self.sides.after.items[link.item].page, link.by))
