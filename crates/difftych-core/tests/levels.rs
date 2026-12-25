@@ -456,3 +456,14 @@ fn a_table_that_grows_without_changed_words_has_marks_where_its_lines_got_longer
         assert_eq!(at(&regions, 20.25, 110.0), Level::Unchanged, "the border at the left");
     }
 }
+
+#[test]
+fn a_border_between_two_changed_words_goes_with_the_rest_of_its_row() {
+    let [before, after] = boxes(
+        table(&["plum 1 2", "pear 3 4", "fig 5 6"], COLUMNS),
+        table(&["plum 1 2", "kiwi 9 0", "pear 7 8", "fig 5 6"], COLUMNS),
+    );
+    assert_eq!(borders(&after, 1), [Level::Changed; 5], "the new row");
+    assert_eq!(borders(&before, 1), [Level::Shifted; 5], "the row with two other words before");
+    assert_eq!(borders(&after, 2), [Level::Shifted; 5], "and after");
+}
