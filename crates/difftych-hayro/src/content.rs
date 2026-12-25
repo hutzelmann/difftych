@@ -9,7 +9,23 @@ use hayro_interpret::hayro_syntax::page::Page;
 use hayro_interpret::hayro_syntax::xref::XRef;
 
 use crate::packing::State;
+use crate::profile;
 use crate::tree;
+
+/// The entries of an image that decide how it looks, with their short names.
+const LOOK_OF_IMAGE: &[(&[u8], &[u8])] = &[
+    (b"Width", b"W"),
+    (b"Height", b"H"),
+    (b"BitsPerComponent", b"BPC"),
+    (b"ColorSpace", b"CS"),
+    (b"Decode", b"D"),
+    (b"ImageMask", b"IM"),
+    (b"Interpolate", b"I"),
+    (b"Mask", b"Mask"),
+    (b"SMask", b"SMask"),
+    (b"SMaskInData", b"SMaskInData"),
+    (b"Matte", b"Matte"),
+];
 
 /// Deeper nesting is not followed; what holds it then has no digest.
 const DEEPEST: usize = 200;
@@ -43,6 +59,17 @@ fn is_aside(key: &[u8]) -> bool {
     named.contains(&key) || key.starts_with(b"PTEX.")
 }
 
+/// Whether a colour space is described by a profile for sRGB. That is what a screen assumes for
+/// colours without a profile.
+fn is_srgb(space: &Object<'_>) -> bool {
+    let Object::Array(parts) = space else { return false };
+    let mut parts = parts.iter::<Object<'_>>();
+    let is_profile = matches!(parts.next(), Some(Object::Name(name)) if name.as_ref() == b"ICCBased");
+    let Some(Object::Stream(stream)) = parts.next().filter(|_| is_profile) else { return false };
+    let Ok(data) = stream.decoded_data() else { return false };
+    stream.dict().get::<i32>(b"N") == Some(3) && profile::is_srgb(&data)
+}
+
 impl<'a> Contents<'a> {
     pub(crate) fn new(xref: &'a XRef, unpack: bool) -> Self {
         Self { xref, known: HashMap::new(), unpack, images: HashMap::new(), states: HashMap::new() }
@@ -57,7 +84,7 @@ impl<'a> Contents<'a> {
             return *known;
         }
         let mut hasher = Hasher::default();
-        if self.add_stream(&mut hasher, stream, 0).is_none() {
+        if self.add_image(&mut hasher, stream, false).is_none() {
             hasher = Hasher::default();
             hasher.bytes(&stream.raw_data());
         }
@@ -145,6 +172,46 @@ impl<'a> Contents<'a> {
             hasher.bytes(&data);
         } else {
             self.add_dict(hasher, stream.dict(), depth)?;
+            hasher.bytes(&stream.raw_data());
+        }
+        Some(())
+    }
+
+    /// Only what decides how an image looks, in a fixed order: two programs write the same image down
+    /// in different ways.
+    fn add_image(&mut self, hasher: &mut Hasher, stream: &Stream<'_>, is_mask: bool) -> Option<()> {
+        let dict = stream.dict();
+        let data = if self.unpack { stream.decoded_data().ok() } else { None };
+        let id = stream.obj_id();
+        if self.unpack && id.obj_number != 0 {
+            self.states.entry(id).or_insert_with(|| State::of_unpacked(stream, data.as_deref()));
+        }
+        hasher.word(11);
+        for (long, short) in LOOK_OF_IMAGE {
+            match dict.get::<Object<'_>>(*long).or_else(|| dict.get::<Object<'_>>(*short)) {
+                Some(space) if *long == b"ColorSpace" && is_srgb(&space) => {
+                    hasher.word(5);
+                    hasher.bytes(b"DeviceRGB");
+                }
+                // A mask is an image too, but has no mask of its own.
+                Some(Object::Stream(mask)) => {
+                    hasher.word(12);
+                    if !is_mask {
+                        self.add_image(hasher, &mask, true)?;
+                    }
+                }
+                Some(value) => self.add(hasher, &value, 1)?,
+                None => hasher.word(0),
+            }
+        }
+        if let Some(data) = data {
+            hasher.bytes(&data);
+        } else {
+            for (long, short) in [(b"Filter".as_slice(), b"F".as_slice()), (b"DecodeParms", b"DP")] {
+                if let Some(value) = dict.get::<Object<'_>>(long).or_else(|| dict.get(short)) {
+                    self.add(hasher, &value, 1)?;
+                }
+            }
             hasher.bytes(&stream.raw_data());
         }
         Some(())

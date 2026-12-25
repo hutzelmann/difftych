@@ -4,7 +4,7 @@ use std::io::Write as _;
 
 use crate::support::{File, pages};
 use difftych_hayro::Pdf;
-use difftych_model::Problem;
+use difftych_model::{Content, Problem};
 use flate2::{Compression, write::ZlibEncoder};
 
 /// The problems of the first page as it is read and as it is drawn; both must agree.
@@ -159,4 +159,38 @@ fn a_damaged_image_inside_the_content_is_a_problem() {
     let entries = "/W 1385 /H 444 /CS /RGB /F /DCT";
     assert_eq!(page(entries, &whole), []);
     assert_eq!(page(entries, b"this is no JPEG"), [Problem::UnreadableImage]);
+}
+
+/// Another program may write the same image down with other entries, or name the profile that is
+/// assumed without one.
+#[test]
+fn an_image_is_known_by_its_look() {
+    let digest = |entries: &str, data: &[u8], masks: &[(&str, &[u8])]| {
+        let mut file = page();
+        file.stream(&format!("/Subtype /Image /Width 2 /Height 1 {entries}"), data);
+        for (entries, data) in masks {
+            file.stream(&format!("/Subtype /Image /BitsPerComponent 8 {entries}"), data);
+        }
+        let page = Pdf::open(file.bytes()).unwrap().read(&[0], 1).remove(0).unwrap();
+        page.drawing
+            .elements
+            .iter()
+            .find_map(|element| match &element.content {
+                Content::Image(image) => Some(image.digest),
+                _ => None,
+            })
+            .unwrap()
+    };
+    let grey = "/ColorSpace /DeviceGray /BitsPerComponent 8";
+    let mask = "/Width 1 /Height 1 /ColorSpace /DeviceGray /SMask 7 0 R";
+    let plain = digest(grey, &[10, 200], &[]);
+    assert_eq!(digest("/BitsPerComponent 8 /ColorSpace /DeviceGray /Name /X1", &[10, 200], &[]), plain);
+    let packed = format!("{grey} /Filter /FlateDecode");
+    assert_eq!(digest(&packed, &pack(&[10, 200]), &[]), plain);
+    assert_ne!(digest(grey, &[10, 201], &[]), plain);
+    assert_ne!(digest(&format!("{grey} /Decode [1 0]"), &[10, 200], &[]), plain);
+    // A mask that names itself as its mask comes to an end.
+    let masked = |value: u8| digest(&format!("{grey} /SMask 7 0 R"), &[10, 200], &[(mask, &[value])]);
+    assert_ne!(masked(9), plain);
+    assert_ne!(masked(9), masked(90));
 }
