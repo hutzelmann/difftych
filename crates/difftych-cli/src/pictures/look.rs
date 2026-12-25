@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use difftych_core::{Comparison, Level, Region, Sides, Status};
 use difftych_light::Regions;
+use serde::Serialize;
 
 /// Pages from 1. A side is missing for an added or a removed page.
 #[derive(Debug, Clone, PartialEq)]
@@ -14,9 +15,38 @@ pub struct Drawn {
     pub levels: Option<Sides<Regions>>,
 }
 
+/// Whether the picture of a page is dimmed, and if not, why.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Light {
+    Dimmed,
+    Added,
+    Removed,
+    /// Neither page of the pair has a region, so there is nothing to point at.
+    NoMark,
+    /// Changes light most of this page.
+    MostlyLit,
+    /// The picture is without the levels.
+    Plain,
+}
+
 impl Drawn {
     pub fn plain(before: usize, after: usize) -> Self {
         Self { before: Some(before), after: Some(after), levels: None }
+    }
+
+    /// The regions that dim the pages, or why neither page is dimmed.
+    pub fn marks(&self) -> Result<&Sides<Regions>, Light> {
+        let levels = self.levels.as_ref().ok_or(Light::Plain)?;
+        if self.before.is_none() {
+            Err(Light::Added)
+        } else if self.after.is_none() {
+            Err(Light::Removed)
+        } else if *levels == Sides::default() {
+            Err(Light::NoMark)
+        } else {
+            Ok(levels)
+        }
     }
 }
 
@@ -70,7 +100,7 @@ mod tests {
     use difftych_core::{Comparison, Level, PagePair, Region, Sides, Status};
     use difftych_model::Rect;
 
-    use super::{Drawn, listed, named};
+    use super::{Drawn, Light, listed, named};
 
     const AREA: Rect = Rect::new(1.0, 2.0, 3.0, 4.0);
 
@@ -105,6 +135,17 @@ mod tests {
         let drawn = named(&[[5, 2], [7, 7]], &comparison(), &Sides::default());
         assert!(drawn.iter().all(|pair| pair.levels == Some(Sides::default())));
         assert_eq!(drawn.len(), 2);
+    }
+
+    #[test]
+    fn a_page_without_a_partner_or_a_mark_says_why_it_is_not_dimmed() {
+        let marks = |before, after, levels| Drawn { before, after, levels }.marks().map(|_| ());
+        let none = || Some(Sides::default());
+        assert_eq!(marks(None, Some(1), none()), Err(Light::Added));
+        assert_eq!(marks(Some(1), None, none()), Err(Light::Removed));
+        assert_eq!(marks(Some(1), Some(1), none()), Err(Light::NoMark));
+        assert_eq!(marks(None, Some(1), None), Err(Light::Plain));
+        assert!(listed(&comparison())[0].marks().is_ok());
     }
 
     #[test]

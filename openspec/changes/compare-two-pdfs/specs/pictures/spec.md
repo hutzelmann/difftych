@@ -103,13 +103,33 @@ side (`sides`), one with both beside each other (`both`), or `all`. `--format` S
 ### Requirement: The list of pictures
 Standard output SHALL be one JSON document with `format` "difftych-pictures", `version` 1, `dpi` and
 `pictures`. Each entry SHALL have the pages `before` and `after` from 1 or null, `levels` (false for a
-plain picture), the `size` of one side in pixels, and `files` with the names in the folder as
+plain picture), `light`, the `size` of one side in pixels, and `files` with the names in the folder as
 `before`, `after` and `both`. The same input SHALL give the same bytes, in the files too.
 
 #### Scenario: The same pictures again
 - **WHEN** the same pair is drawn twice
 - **THEN** the files and the list are equal byte for byte
 - **TEST** `crates/difftych-cli/tests/pictures.rs::the_same_input_gives_the_same_files`
+
+### Requirement: Why a page is not dimmed
+`light` SHALL say for each side that has a page, as `before` and `after`, whether that page is dimmed
+or why it is not:
+
+- `dimmed`: the levels are drawn
+- `added`, `removed`: the page has no partner
+- `no-mark`: neither page of the pair has a region
+- `mostly-lit`: the light around the changed regions covers more than 60 % of this page
+- `plain`: the picture is without the levels
+
+#### Scenario: Only one side is mostly lit
+- **WHEN** a page with one line gets so many more that they light most of it
+- **THEN** the later side is `mostly-lit` and looks like the page, and the earlier side is `dimmed`
+- **TEST** `crates/difftych-cli/tests/pictures.rs::a_side_that_is_mostly_lit_is_named_and_the_other_is_dimmed`
+
+#### Scenario: A page that is not dimmed
+- **WHEN** a page is added, removed, or drawn without the levels, or its pair has no region
+- **THEN** `light` gives this as the reason
+- **TEST** `crates/difftych-cli/tests/pictures.rs::the_list_says_why_a_page_is_not_dimmed`
 
 ### Requirement: Both sides alike
 Both pictures of a pair SHALL have the same size and scale, also when the pages differ in size. Each

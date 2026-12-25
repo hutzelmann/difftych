@@ -8,6 +8,8 @@ use serde_json::Value;
 const WORD: &str = "plain-word";
 const WIDER: &str = "M22-wider-page";
 const ADDED: &str = "M16-page-added";
+const FILLS: &str = "plain-page-fills";
+const REPLACED: &str = "D7-page-replaced";
 
 fn difftych(command: &str, case: &str, arguments: &[&str]) -> Output {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/cases").join(case);
@@ -169,4 +171,33 @@ fn a_wrong_resolution_is_wrong_usage() {
         let output = difftych("pictures", WORD, &["--to", "nowhere", &format!("--dpi={dpi}")]);
         assert_eq!(output.status.code(), Some(2), "{dpi}");
     }
+}
+
+#[test]
+fn a_side_that_is_mostly_lit_is_named_and_the_other_is_dimmed() {
+    let folder = folder("one-side");
+    let answer = pictures(FILLS, &folder.join("lit"), &[]);
+    let light = &answer["pictures"][0]["light"];
+    assert_eq!(*light, serde_json::json!({ "before": "dimmed", "after": "mostly-lit" }));
+    pictures(FILLS, &folder.join("plain"), &["--plain"]);
+    let same = |side: &str| {
+        let read = |kind: &str| Picture::read(&folder.join(kind).join(format!("1-1-{side}.png"))).pixels;
+        read("lit") == read("plain")
+    };
+    assert!(!same("before") && same("after"));
+}
+
+#[test]
+fn the_list_says_why_a_page_is_not_dimmed() {
+    let light = |case: &str, arguments: &[&str], lone: Option<&str>| {
+        let answer = pictures(case, &folder("why"), arguments);
+        let pairs = answer["pictures"].as_array().unwrap();
+        let found = pairs.iter().find(|pair| lone.is_none_or(|side| pair[side].is_null()));
+        found.expect("such a pair is drawn")["light"].clone()
+    };
+    assert_eq!(light(REPLACED, &[], Some("before")), serde_json::json!({ "after": "added" }));
+    assert_eq!(light(REPLACED, &[], Some("after")), serde_json::json!({ "before": "removed" }));
+    let both = |reason: &str| serde_json::json!({ "before": reason, "after": reason });
+    assert_eq!(light(REPLACED, &["--pair", "1:1"], None), both("no-mark"));
+    assert_eq!(light(FILLS, &["--plain"], None), both("plain"));
 }

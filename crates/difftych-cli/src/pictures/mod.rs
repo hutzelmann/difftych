@@ -17,7 +17,7 @@ use serde::Serialize;
 use crate::compare::{self, Side};
 use crate::{Failure, Format, Layout, Pictures};
 use image::Image;
-use look::Drawn;
+use look::{Drawn, Light};
 
 /// Between two pages in one picture, in pt.
 const GAP: f32 = 12.0;
@@ -37,9 +37,19 @@ struct Entry {
     after: Option<usize>,
     /// Whether the levels are drawn.
     levels: bool,
+    light: Lights,
     /// Width and height of the picture of one side.
     size: [usize; 2],
     files: Files,
+}
+
+/// A side is missing for an added or a removed page.
+#[derive(Serialize)]
+struct Lights {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    before: Option<Light>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    after: Option<Light>,
 }
 
 /// Names in the folder.
@@ -132,15 +142,16 @@ fn all<T: Send>(
 
 fn draw(pair: &Drawn, arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<Entry, String> {
     let scale = arguments.dpi / 72.0;
-    let marked = pair.levels.as_ref().filter(|levels| {
-        // Without any mark there is nothing to point at.
-        [&levels.before, &levels.after].iter().any(|side| **side != Regions::default())
-    });
+    let marks = pair.marks();
     fits(pair, arguments, sides)?;
-    let before = pair.before.map(|page| draw_page(page, sides.before, marked.map(|all| &all.before), scale));
-    let after = pair.after.map(|page| draw_page(page, sides.after, marked.map(|all| &all.after), scale));
+    let before = pair.before.map(|page| draw_page(page, sides.before, marks.map(|all| &all.before), scale));
+    let after = pair.after.map(|page| draw_page(page, sides.after, marks.map(|all| &all.after), scale));
     let (before, after) = (before.transpose()?, after.transpose()?);
-    let both = [before.as_ref(), after.as_ref()];
+    let light = Lights {
+        before: before.as_ref().map(|(_, light)| *light),
+        after: after.as_ref().map(|(_, light)| *light),
+    };
+    let both = [&before, &after].map(|side| side.as_ref().map(|(image, _)| image));
     let longest = |length: fn(&Image) -> usize| both.iter().flatten().map(|side| length(side)).max();
     let size = [longest(|side| side.width).unwrap_or(1), longest(|side| side.height).unwrap_or(1)];
     let save = |side: &str, image: Image| {
@@ -163,7 +174,7 @@ fn draw(pair: &Drawn, arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<E
     if arguments.layout != Layout::Sides {
         files.both = Some(save("both", Image::row(&both, size, (GAP * scale).round() as usize))?);
     }
-    Ok(Entry { before: pair.before, after: pair.after, levels: pair.levels.is_some(), size, files })
+    Ok(Entry { before: pair.before, after: pair.after, levels: pair.levels.is_some(), light, size, files })
 }
 
 /// Refuses a pair whose picture the format cannot hold, before the long work of drawing it.
@@ -178,8 +189,13 @@ fn fits(pair: &Drawn, arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<(
     image::fits([width, height].map(|length| (length * scale) as usize), arguments.format)
 }
 
-/// A page from 1, dimmed by its regions if there are any to show.
-fn draw_page(page: usize, side: &Side<'_>, regions: Option<&Regions>, scale: f32) -> Result<Image, String> {
+/// A page from 1, dimmed by its marks unless there is a reason not to.
+fn draw_page(
+    page: usize,
+    side: &Side<'_>,
+    marks: Result<&Regions, Light>,
+    scale: f32,
+) -> Result<(Image, Light), String> {
     let picture = side.pdf.picture(page - 1, scale);
     let name = || format!("{}, page {page}", side.path.display());
     let picture = picture.map_err(|error| format!("{}: {error}", name()))?;
@@ -188,8 +204,13 @@ fn draw_page(page: usize, side: &Side<'_>, regions: Option<&Regions>, scale: f32
     }
     let mut image = Image::from(picture);
     let size = side.overview.document.pages[page - 1].size;
-    if let Some(mask) = regions.and_then(|regions| Mask::new(regions, size)) {
-        shine(&mut Pixels { width: image.width, data: &mut image.pixels }, &mask, scale);
-    }
-    Ok(image)
+    let mask = marks.and_then(|regions| Mask::new(regions, size).ok_or(Light::MostlyLit));
+    let light = match mask {
+        Ok(mask) => {
+            shine(&mut Pixels { width: image.width, data: &mut image.pixels }, &mask, scale);
+            Light::Dimmed
+        }
+        Err(reason) => reason,
+    };
+    Ok((image, light))
 }

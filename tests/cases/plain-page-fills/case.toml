@@ -1,0 +1,24 @@
+id = "plain-page-fills"
+spec = "pictures"
+scenario = "Only one side is mostly lit"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+# The new lines stand below the only sentence, so they went in at the start of the line after it.
+[page.expect.before]
+spots = [[17, 55, 22, 67]]
+
+[page.expect.after]
+changed = [
+    "A shovel shows its layers, while books guess at whatever lies",
+    "below them. Leaves, stems and roots give first hints of hunger",
+    "or thirst. Write down each finding, because next spring begins",
+    "where this autumn ended. Bread wants patience too: mix flour",
+    "with water, wait one hour, then fold it four times. Salt comes",
+    "late, or yeast grows slowly. Bake until crusts sing, cool them on",
+    "wood, share while fresh.",
+]
