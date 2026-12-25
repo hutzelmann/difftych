@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=180pt, margin=20pt]{geometry}
+\usepackage{tikz, eso-pic}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\pagecolor[RGB]{230,240,250}
+The colour behind this page is another one.
+
+\newpage
+\nopagecolor
+\AddToShipoutPictureBG*{\tikz \shade[top color=blue!30, bottom color=white] (0,0) rectangle (\paperwidth,\paperheight);}
+The gradient behind this page is another one.
+\end{document}

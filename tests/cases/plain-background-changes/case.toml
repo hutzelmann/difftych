@@ -1,0 +1,36 @@
+id = "plain-background-changes"
+spec = "levels"
+scenario = "The background of a page changes"
+source = ["before.tex", "after.tex"]
+
+# One plain colour and one gradient, each over the whole page. The words stay as they are, but they
+# stand on what changed, so the whole page is one changed area.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [[0, 0, 318.8, 179.3]]
+rest = "changed"
+boxes_at_most = 1
+
+[page.expect.after]
+changed = [[0, 0, 318.8, 179.3]]
+rest = "changed"
+boxes_at_most = 1
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+changed = [[0, 0, 318.8, 179.3]]
+rest = "changed"
+boxes_at_most = 1
+
+[page.expect.after]
+changed = [[0, 0, 318.8, 179.3]]
+rest = "changed"
+boxes_at_most = 1

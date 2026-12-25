@@ -58,6 +58,10 @@ opacity, a line under or through it, or a bar behind it looks different.
 - **WHEN** a word changes on a page filled with a dark colour
 - **THEN** the word is changed and the fill of the page is not
 
+#### Scenario: The background of a page changes
+- **WHEN** the colour or the gradient behind a whole page changes
+- **THEN** the whole page is one changed region on both sides
+
 #### Scenario: Words are underlined
 - **WHEN** a thin line is drawn under words that stay
 - **THEN** those words are changed on both sides
