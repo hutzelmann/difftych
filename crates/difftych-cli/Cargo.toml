@@ -1,0 +1,29 @@
+[package]
+name = "difftych-cli"
+description = "Compares two PDFs and shows what is unchanged, only shifted or changed"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "difftych"
+path = "src/main.rs"
+
+[[test]]
+name = "cases"
+harness = false
+
+[dependencies]
+clap.workspace = true
+difftych-core.workspace = true
+difftych-hayro.workspace = true
+difftych-model.workspace = true
+
+[dev-dependencies]
+difftych-harness.workspace = true
+libtest-mimic.workspace = true
+
+[lints]
+workspace = true

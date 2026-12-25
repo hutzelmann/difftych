@@ -1,0 +1,17 @@
+[package]
+name = "difftych-hayro"
+description = "Reads PDF pages into the page model of difftych with hayro"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+difftych-model.workspace = true
+hayro.workspace = true
+hayro-interpret.workspace = true
+hayro-syntax.workspace = true
+
+[lints]
+workspace = true
