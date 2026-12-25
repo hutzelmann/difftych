@@ -66,6 +66,11 @@ Open:
   left out, cannot be told from what the author wrote.
 - **Nested drawings.** hayro draws a pattern or a glyph as often as it is used. In a broken file
   where glyphs hold each other a picture may take for ever; reading the page does not.
+- **Filled moves.** A path of moves alone draws nothing and is left out. But when such places lie on
+  one level or upright line and are filled (`10 20 m 50 20 m f`), hayro makes a line of them, in the
+  model and in pictures. No PDF at hand has such a fill.
+- **Dots with square ends.** A line without length drawn with square ends is a dot in the model and
+  in pictures. The PDF standard gives one only for round ends.
 - **Isolated and knockout groups** are drawn as plain ones in pictures. The model names them.
 - **UserUnit and XMP metadata** are not read.
 - **No limit** of time or memory can be set for a page.

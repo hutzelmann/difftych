@@ -239,17 +239,18 @@ fn glyph_ink(glyph: &Glyph) -> Rect {
 
 impl<'a> Device<'a> for Recorder<'_, 'a> {
     fn draw_path(&mut self, path: &BezPath, props: DrawProps<'a>, draw_mode: &DrawMode) {
+        // Moves alone draw nothing, whatever the pen; pdfTeX and TikZ write such paths.
+        if path.elements().iter().all(|part| matches!(part, kurbo::PathEl::MoveTo(_))) {
+            return;
+        }
         let path = props.transform * path;
         let look = self.look(&props);
-        // A place alone draws nothing, but pdfTeX writes such paths. With a line to itself it is a dot
-        // for a pen with round or square ends. hayro adds such a line when it is filled, and makes one
-        // of no length 0.0001 long.
-        let place = path.control_box();
-        let only_place = place.width().max(place.height()) < 0.001;
-        let has_line = path.elements().iter().any(|part| !matches!(part, kurbo::PathEl::MoveTo(_)));
+        // A line without length is a dot for a pen with round or square ends, and nothing otherwise.
+        // hayro makes such a line 0.0001 long, and fills a single place with one.
+        let bounds = path.control_box();
+        let has_length = bounds.width().max(bounds.height()) >= 0.001;
         for mode in modes(draw_mode, props.transform) {
-            let is_dot = has_line && matches!(&mode, Mode::Stroke(pen) if pen.cap != Cap::Butt);
-            if only_place && !is_dot {
+            if !has_length && !matches!(&mode, Mode::Stroke(pen) if pen.cap != Cap::Butt) {
                 continue;
             }
             let ink = convert::ink(&path, &mode);

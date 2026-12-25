@@ -84,9 +84,24 @@ fn a_path_that_is_only_a_place_is_left_out() {
         let page = pdf.read(&[0], 1).remove(0).unwrap();
         page.drawing.elements.iter().map(|element| element.ink).collect()
     };
-    for content in ["170 100 m S", "170 100 m f", "170 100 m B", "170 100 m 170 100 l S", "1 J 170 100 m S"] {
+    for content in [
+        "170 100 m S",
+        "170 100 m f",
+        "170 100 m B",
+        "170 100 m 170 100 l S",
+        "1 J 170 100 m S",
+        "0 0 m 42.52 0 m S",
+        "170 100 m 60 60 m S",
+        "170 100 m 60 60 m f",
+        "1 J 10 20 m 50 20 m S",
+        "10 20 m 50 20 m h S",
+        "1 J 10 20 m 50 20 m h S",
+        "10 20 m 50 20 m 50 60 m B",
+    ] {
         assert_eq!(inks(content), [], "{content}");
     }
-    assert_eq!(inks("170 100 m 180 100 l S"), [Rect::new(170.0, 99.5, 180.0, 100.5)]);
+    let line = Rect::new(0.0, 99.5, 42.52, 100.5);
+    assert_eq!(inks("0 100 m 42.52 100 l S"), [line]);
+    assert_eq!(inks("0 0 m 42.52 0 m S 0 100 m 42.52 100 l S"), [line], "TikZ");
     assert_eq!(inks("1 J 170 100 m 170 100 l S").len(), 1, "a dot");
 }
