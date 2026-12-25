@@ -89,6 +89,7 @@ fn a_path_that_is_only_a_place_is_left_out() {
         "170 100 m f",
         "170 100 m B",
         "170 100 m 170 100 l S",
+        "8 w 10 10 m 170 100 m 170 100 l S",
         "1 J 170 100 m S",
         "0 0 m 42.52 0 m S",
         "170 100 m 60 60 m S",

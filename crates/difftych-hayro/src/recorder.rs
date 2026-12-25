@@ -226,7 +226,9 @@ impl<'a> Device<'a> for Recorder<'_, 'a> {
         let look = self.look(&props);
         // A line without length is a dot for a pen with round or square ends, and nothing otherwise.
         // hayro makes such a line 0.0001 long, and fills a single place with one.
-        let bounds = path.control_box();
+        // Only what is drawn counts, not where a stray move went.
+        let bounds = path.segments().map(|part| part.bounding_box()).reduce(|all, part| all.union(part));
+        let bounds = bounds.unwrap_or_default();
         let has_length = bounds.width().max(bounds.height()) >= 0.001;
         for mode in modes(draw_mode, props.transform) {
             if !has_length && !matches!(&mode, Mode::Stroke(pen) if pen.cap != Cap::Butt) {
