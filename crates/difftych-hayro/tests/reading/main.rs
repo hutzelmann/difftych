@@ -14,6 +14,8 @@ mod referee;
 #[cfg(test)]
 mod repeat;
 #[cfg(test)]
+mod spaced;
+#[cfg(test)]
 mod support;
 #[cfg(test)]
 mod vertical;

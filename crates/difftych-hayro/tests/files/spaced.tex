@@ -1,0 +1,32 @@
+% Spaced letters by microtype and by soul, single letters beside them, and words over the page edge.
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,soul}
+\usepackage[paperwidth=300pt,paperheight=300pt,margin=20pt]{geometry}
+\pagestyle{empty}
+\parindent0pt
+\begin{document}
+\textls*[50]{Tall Avenue of Oaks, 2026}
+
+\textls*[100]{Tall Avenue of Oaks, 2026}
+
+\textls*[200]{Tall Avenue of Oaks, 2026}
+
+\textls*[300]{Tall Avenue of Oaks, 2026}
+
+then \textls[200]{Tall Avenue} plain
+
+then \so{Tall Avenue} plain
+
+\sodef\wide{}{.3em}{.65em}{.5em}\wide{Tall Avenue of Oaks, 2026}
+
+points a b c d lie on $a = b = c$ by now
+
+a b c d
+
+$a\;b\;c$ and [39].\,.\,.
+
+{\sffamily\bfseries\Large\textls*[300]{The}\par}
+\newpage
+\hspace*{-30pt}Leftmost and at the other edge\hfill\rlap{Rightmost}
+\end{document}

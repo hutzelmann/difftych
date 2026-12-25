@@ -9,6 +9,7 @@ mod document;
 mod drawing;
 mod geometry;
 mod shape;
+mod spacing;
 mod words;
 
 pub use digest::{Digest, Hasher};

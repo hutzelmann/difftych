@@ -7,7 +7,8 @@ use difftych_model::{
     Segment, Shape, Text, Word, words,
 };
 
-const FILL: Mode = Mode::Fill(FillRule::NonZero);
+const FILL_RULE: FillRule = FillRule::NonZero;
+const FILL: Mode = Mode::Fill(FILL_RULE);
 
 struct Page(Drawing);
 
@@ -48,16 +49,26 @@ impl Page {
         self
     }
 
-    /// Letters one after another in 10 pt.
-    fn text(&mut self, x: f32, y: f32, text: &str) -> &mut Self {
+    /// Letters in 10 pt with a gap between them, in pt too.
+    fn spaced(&mut self, x: f32, y: f32, gap: f32, text: &str) -> &mut Self {
         for (i, char) in text.chars().enumerate() {
-            self.glyph(x + 5.0 * i as f32, y, 10.0, Text::Char(char), FILL);
+            self.glyph(x + (5.0 + gap) * i as f32, y, 10.0, Text::Char(char), FILL);
         }
         self
     }
 
+    /// Letters one after another in 10 pt.
+    fn text(&mut self, x: f32, y: f32, text: &str) -> &mut Self {
+        self.spaced(x, y, 0.0, text)
+    }
+
     fn words(&self) -> Vec<Word> {
         words(&self.0)
+    }
+
+    fn sights(&self) -> Vec<String> {
+        let sight = |word: &Word| if word.hidden { "hidden" } else { "seen" };
+        self.words().iter().map(|word| format!("{} {}", word.text, sight(word))).collect()
     }
 
     fn texts(&self) -> Vec<String> {
@@ -132,13 +143,81 @@ fn text_filled_and_stroked_is_read_once() {
 }
 
 #[test]
-fn invisible_text_and_text_off_the_page_are_words_of_their_own() {
+fn invisible_and_clipped_letters_are_words_of_their_own() {
     let mut page = Page::new();
     page.text(10.0, 50.0, "a").glyph(15.0, 50.0, 10.0, Text::Char('b'), Mode::Invisible);
-    page.text(391.0, 80.0, "cdef");
-    let found: Vec<_> = page.words().into_iter().map(|word| (word.text, word.hidden)).collect();
-    let expected = [("a", false), ("b", true), ("cd", false), ("ef", true)];
-    assert_eq!(found, expected.map(|(text, hidden)| (text.to_owned(), hidden)));
+    page.text(10.0, 80.0, "cdef");
+    let window = Rect::new(0.0, 0.0, 19.0, 300.0);
+    let shape = Shape(window.corners().map(Segment::Line).to_vec());
+    let clip = page.0.push_clip(shape, FILL_RULE, window, None);
+    page.0.elements[2..].iter_mut().for_each(|element| element.clip = Some(clip));
+    assert_eq!(page.sights(), ["a seen", "b hidden", "cd seen", "ef hidden"]);
+}
+
+#[test]
+fn a_word_over_the_page_edge_is_one_word() {
+    let mut page = Page::new();
+    page.text(391.0, 80.0, "cdef gh").text(-12.0, 100.0, "left").text(-22.0, 120.0, "off on");
+    assert_eq!(page.sights(), ["cdef seen", "gh hidden", "left seen", "off hidden", "on seen"]);
+    assert_eq!((page.words()[0].end.x, page.words()[0].ink.right), (411.0, 411.0));
+}
+
+#[test]
+fn spaced_letters_are_one_word() {
+    for gap in [0.5, 1.0, 1.75, 2.0, 3.0] {
+        let mut page = Page::new();
+        page.spaced(10.0, 50.0, gap, "Tall").spaced(80.0, 50.0, gap, "of").spaced(110.0, 50.0, gap, "2026.");
+        assert_eq!(page.texts(), ["Tall", "of", "2026."], "{gap}");
+    }
+}
+
+#[test]
+fn kerns_do_not_divide_spaced_letters() {
+    let mut page = Page::new();
+    // T, a kern of -0.1 em, "all", a space and "Av" with a kern.
+    page.text(10.0, 50.0, "T").spaced(16.0, 50.0, 2.0, "all").text(41.0, 50.0, "A").text(46.9, 50.0, "v");
+    assert_eq!(page.texts(), ["Tall", "Av"]);
+}
+
+#[test]
+fn spaced_letters_keep_apart_from_tight_words_beside_them() {
+    let mut page = Page::new();
+    page.text(10.0, 50.0, "then").spaced(35.0, 50.0, 2.0, "Tall").text(65.0, 50.0, "plain");
+    assert_eq!(page.texts(), ["then", "Tall", "plain"]);
+}
+
+#[test]
+fn single_letters_with_spaces_between_them_stay_apart() {
+    let mut page = Page::new();
+    page.text(10.0, 50.0, "points").spaced(43.3, 50.0, 3.3, "abcdef").text(93.1, 50.0, "lie");
+    page.spaced(10.0, 70.0, 3.3, "abcd").spaced(10.0, 90.0, 2.8, "a=b=c").spaced(10.0, 110.0, 4.4, "...");
+    let expected = "points a b c d e f lie a b c d a = b = c . . .";
+    assert_eq!(page.texts().join(" "), expected);
+    // Nor does a spaced heading on the same page join them.
+    page.spaced(10.0, 130.0, 3.0, "Tall");
+    assert_eq!(page.texts().join(" "), format!("{expected} Tall"));
+}
+
+#[test]
+fn where_spaces_are_written_a_gap_without_one_is_none() {
+    let mut page = Page::new();
+    page.text(10.0, 50.0, "all is written ").spaced(10.0, 70.0, 3.0, "NEW").text(10.0, 90.0, "a b c");
+    assert_eq!(page.texts(), ["all", "is", "written", "NEW", "a", "b", "c"]);
+}
+
+#[test]
+fn a_short_word_is_spaced_as_others_of_its_size_are() {
+    let mut page = Page::new();
+    page.spaced(10.0, 50.0, 3.0, "Heading").spaced(10.0, 70.0, 3.0, "of").spaced(10.0, 90.0, 2.5, "ab");
+    assert_eq!(page.texts(), ["Heading", "of", "a", "b"]);
+}
+
+#[test]
+fn spaced_letters_may_be_painted_twice_and_in_any_order() {
+    let mut page = Page::new();
+    page.spaced(24.0, 50.0, 2.0, "ll").spaced(10.0, 50.0, 2.0, "Ta").spaced(10.0, 50.0, 2.0, "Tall");
+    assert_eq!(page.texts(), ["Tall"]);
+    assert_eq!(page.words()[0].elements, [2, 4, 3, 5, 0, 6, 1, 7]);
 }
 
 #[test]

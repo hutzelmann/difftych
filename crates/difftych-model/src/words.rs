@@ -2,11 +2,13 @@
 //!
 //! A PDF does not say where a word ends. TeX writes no spaces, other programs do, and the order of
 //! drawing need not be the order of reading. So a glyph belongs to a word when it stands where the
-//! word goes on: on the same baseline, or raised or lowered as an exponent is, without a gap.
+//! word goes on: on the same baseline, or raised or lowered as an exponent is, without a gap. Where
+//! the letters themselves are spaced, [`crate::spacing`] finds the words.
 
 use std::collections::HashMap;
 
-use crate::{Content, Drawing, Glyph, Mode, Point, Rect, Text};
+use crate::spacing::{self, Gap};
+use crate::{Content, Drawing, Element, Glyph, Mode, Point, Rect, Text};
 
 /// What stands between two spaces.
 #[derive(Debug, Clone, PartialEq)]
@@ -21,9 +23,10 @@ pub struct Word {
     pub end: Point,
     /// Of the largest glyph.
     pub size: f32,
-    /// The box around the ink of all glyphs.
+    /// The box around the ink of all glyphs, also of those that cannot be seen.
     pub ink: Rect,
-    /// Nothing of it can be seen: invisible text, clipped away or off the page.
+    /// Nothing of it can be seen: invisible text, clipped away or off the page. A word that crosses
+    /// the edge of the page is not hidden.
     pub hidden: bool,
 }
 
@@ -52,13 +55,43 @@ pub fn words(drawing: &Drawing) -> Vec<Word> {
             open = false;
             continue;
         }
-        let hidden = drawing.visible(element).is_none()
-            && (element.ink.width() > 0.0 || glyph.mode == Mode::Invisible);
-        runs.add(i as u32, glyph, hidden, open);
+        runs.add(i as u32, glyph, Sight::of(drawing, element, glyph), open);
         open = true;
     }
-    let order = join(&runs.runs);
-    order.iter().map(|parts| runs.word(parts)).collect()
+    let runs = runs;
+    let words = chains(&runs.runs, GAP);
+    let words = spacing::join(&runs.runs, words);
+    words.iter().map(|parts| runs.word(parts)).collect()
+}
+
+/// Whether a glyph can be seen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Sight {
+    Seen,
+    /// Off the page.
+    Off,
+    /// Invisible text or clipped away.
+    Hidden,
+}
+
+impl Sight {
+    fn of(drawing: &Drawing, element: &Element, glyph: &Glyph) -> Self {
+        if glyph.mode == Mode::Invisible {
+            Self::Hidden
+        } else if drawing.visible(element).is_some() || element.ink.width() <= 0.0 {
+            Self::Seen
+        } else if element.ink.intersection(&drawing.frame).is_none() {
+            Self::Off
+        } else {
+            Self::Hidden
+        }
+    }
+
+    /// The edge of the page does not divide a word. A clip does, since it may show each half of a
+    /// word in a colour of its own.
+    fn goes_with(self, next: Self) -> bool {
+        self == next || self == Self::Off || next == Self::Off
+    }
 }
 
 fn glyph(drawing: &Drawing, index: u32) -> Option<&Glyph> {
@@ -69,19 +102,28 @@ fn glyph(drawing: &Drawing, index: u32) -> Option<&Glyph> {
 }
 
 /// Glyphs that follow each other on the page and in the order of drawing.
-struct Run<'a> {
+pub(crate) struct Run<'a> {
     elements: Vec<u32>,
-    /// Without the twins.
-    first: &'a Glyph,
-    last: &'a Glyph,
+    /// Without the twins, as all below.
+    pub first: &'a Glyph,
+    pub last: &'a Glyph,
+    /// Between its glyphs.
+    pub gaps: Vec<Gap>,
     text: String,
+    /// Of the first and of the last glyph.
+    sight: [Sight; 2],
+    /// No glyph of it can be seen.
     hidden: bool,
     /// A space glyph follows.
-    closed: bool,
+    pub closed: bool,
 }
 
-/// A glyph, its index and its run.
-type Placed<'a> = (&'a Glyph, u32, usize);
+struct Placed<'a> {
+    glyph: &'a Glyph,
+    index: u32,
+    run: usize,
+    sight: Sight,
+}
 
 struct Runs<'a> {
     drawing: &'a Drawing,
@@ -92,36 +134,49 @@ struct Runs<'a> {
 
 impl<'a> Runs<'a> {
     /// `open` tells that no space came after the last glyph.
-    fn add(&mut self, index: u32, next: &'a Glyph, hidden: bool, open: bool) {
-        if let Some((twin, run)) = self.twin(next, hidden) {
+    fn add(&mut self, index: u32, next: &'a Glyph, sight: Sight, open: bool) {
+        if let Some((twin, run)) = self.twin(next, sight) {
             let elements = &mut self.runs[run].elements;
             let place = elements.iter().rposition(|i| *i == twin).map_or(elements.len(), |place| place + 1);
             elements.insert(place, index);
             return;
         }
-        let fits = |run: &&mut Run| open && run.hidden == hidden && follows(run.last, next, false);
+        let fits = |run: &&mut Run| open && run.sight[1].goes_with(sight) && follows(run.last, next);
         if let Some(run) = self.runs.last_mut().filter(fits) {
             run.elements.push(index);
+            run.gaps.push(Gap::between(run.last, next));
             run.last = next;
+            run.sight[1] = sight;
+            run.hidden &= sight != Sight::Seen;
             push_text(&mut run.text, &next.text);
         } else {
             let mut text = String::new();
             push_text(&mut text, &next.text);
-            let run = Run { elements: vec![index], first: next, last: next, text, hidden, closed: false };
-            self.runs.push(run);
+            self.runs.push(Run {
+                elements: vec![index],
+                first: next,
+                last: next,
+                gaps: Vec::new(),
+                text,
+                sight: [sight; 2],
+                hidden: sight != Sight::Seen,
+                closed: false,
+            });
         }
-        self.places.entry(cell(next.origin)).or_default().push((next, index, self.runs.len() - 1));
+        let placed = Placed { glyph: next, index, run: self.runs.len() - 1, sight };
+        self.places.entry(cell(next.origin)).or_default().push(placed);
     }
 
     /// A glyph with the same text already painted at this place.
-    fn twin(&self, next: &Glyph, hidden: bool) -> Option<(u32, usize)> {
+    fn twin(&self, next: &Glyph, sight: Sight) -> Option<(u32, usize)> {
         let reach = (TWIN * next.size).min(0.5);
         let near = around(next.origin, reach).filter_map(|cell| self.places.get(&cell)).flatten();
-        let mut twins = near.filter(|(other, _, run)| {
+        let mut twins = near.filter(|placed| {
+            let other = placed.glyph;
             let (x, y) = (other.origin.x - next.origin.x, other.origin.y - next.origin.y);
-            self.runs[*run].hidden == hidden && other.text == next.text && x.hypot(y) < reach
+            placed.sight == sight && other.text == next.text && x.hypot(y) < reach
         });
-        twins.next().map(|(_, index, run)| (*index, *run))
+        twins.next().map(|placed| (placed.index, placed.run))
     }
 
     fn word(&self, parts: &[usize]) -> Word {
@@ -150,15 +205,15 @@ impl<'a> Runs<'a> {
             origin,
             end,
             size: base.size,
-            hidden: parts[0].hidden,
+            hidden: parts.iter().all(|run| run.hidden),
             elements,
         }
     }
 }
 
-/// Joins runs that go on in another one, since the parts of a word may be painted in any order.
-/// Gives for each word its runs; the words stay in the order of their earliest run.
-fn join(runs: &[Run]) -> Vec<Vec<usize>> {
+/// Puts runs one after another that go on in the next one with a gap below `widest`, since the
+/// parts of a word may be painted in any order. The chains stay in the order of their earliest run.
+pub(crate) fn chains(runs: &[Run], widest: f32) -> Vec<Vec<usize>> {
     let mut starts: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
     for (i, run) in runs.iter().enumerate() {
         starts.entry(cell(run.first.origin)).or_default().push(i);
@@ -166,47 +221,64 @@ fn join(runs: &[Run]) -> Vec<Vec<usize>> {
     let mut pairs = Vec::new();
     for (i, run) in runs.iter().enumerate().filter(|(_, run)| !run.closed) {
         let last = run.last;
-        for j in around(last.end, GAP * last.size).filter_map(|cell| starts.get(&cell)).flatten() {
+        for j in around(last.end, widest * last.size).filter_map(|cell| starts.get(&cell)).flatten() {
             let next = runs[*j].first;
-            if *j != i && runs[*j].hidden == run.hidden && follows(last, next, true) {
-                let (x, y) = (next.origin.x - last.end.x, next.origin.y - last.end.y);
-                pairs.push((x.hypot(y), i, *j));
-            }
+            let gap = gap_in_line(last, next).filter(|gap| (-TWIN..widest).contains(gap));
+            let Some(gap) = gap.filter(|_| *j != i && run.sight[1].goes_with(runs[*j].sight[0])) else {
+                continue;
+            };
+            let (x, y) = (next.origin.x - last.end.x, next.origin.y - last.end.y);
+            pairs.push((gap >= GAP, x.hypot(y), i, *j));
         }
     }
-    pairs.sort_by(|a, b| a.0.total_cmp(&b.0).then((a.1, a.2).cmp(&(b.1, b.2))));
+    // What makes a word goes first, so a wider search leaves the words together.
+    pairs.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then((a.2, a.3).cmp(&(b.2, b.3))));
     let (mut after, mut before) = (vec![None; runs.len()], vec![None; runs.len()]);
-    for (_, i, j) in pairs {
+    for (_, _, i, j) in pairs {
         // Without the last test glyphs of no width could form a ring.
         let ring = std::iter::successors(Some(j), |k| after[*k]).any(|k| k == i);
         if after[i].is_none() && before[j].is_none() && !ring {
             (after[i], before[j]) = (Some(j), Some(i));
         }
     }
-    let mut words: Vec<Vec<usize>> = (0..runs.len())
+    let mut chains: Vec<Vec<usize>> = (0..runs.len())
         .filter(|i| before[*i].is_none())
         .map(|i| std::iter::successors(Some(i), |k| after[*k]).collect())
         .collect();
-    words.sort_by_key(|parts: &Vec<usize>| parts.iter().min().copied());
-    words
+    in_order(&mut chains);
+    chains
 }
 
-/// Whether `next` stands where a word goes on after `last`. Strictly: on the same baseline, in the
-/// same size and not before the end of `last`.
-fn follows(last: &Glyph, next: &Glyph, strictly: bool) -> bool {
-    let (size, larger) = (next.size, next.size.max(last.size));
+/// Sorts chains by their earliest run.
+pub(crate) fn in_order(chains: &mut [Vec<usize>]) {
+    chains.sort_by_key(|parts| parts.iter().min().copied());
+}
+
+/// How far `next` starts from the end of `last` along the line and across it, in pt; nothing when
+/// it runs another way.
+fn apart(last: &Glyph, next: &Glyph) -> Option<(f32, f32)> {
     let ((x, y), (next_x, next_y)) = (direction(last), direction(next));
-    let along = |from: Point| (next.origin.x - from.x) * x + (next.origin.y - from.y) * y;
-    let across = ((next.origin.y - last.end.y) * x - (next.origin.x - last.end.x) * y).abs();
-    let same_way = x * next_x + y * next_y > 0.999;
-    if strictly {
-        let like = last.size < 1.25 * size && size < 1.25 * last.size;
-        return same_way
-            && like
-            && across < 0.1 * size
-            && (-TWIN * size..GAP * size).contains(&along(last.end));
-    }
-    same_way && across < RAISE * larger && along(last.end) < GAP * size && along(last.origin) > -BACK * size
+    let (right, down) = (next.origin.x - last.end.x, next.origin.y - last.end.y);
+    (x * next_x + y * next_y > 0.999).then_some((right * x + down * y, (down * x - right * y).abs()))
+}
+
+/// The gap between two glyphs in one line and of one size, in em.
+fn gap_in_line(last: &Glyph, next: &Glyph) -> Option<f32> {
+    let size = next.size;
+    let like = last.size < 1.25 * size && size < 1.25 * last.size;
+    let (along, across) = apart(last, next).filter(|_| like)?;
+    (across < 0.1 * size).then_some(along / size)
+}
+
+/// Whether `next` stands where a word goes on after `last`, which is painted right before it: it may
+/// be raised or lowered, of another size and the letter below an accent.
+fn follows(last: &Glyph, next: &Glyph) -> bool {
+    let (size, larger) = (next.size, next.size.max(last.size));
+    let (x, y) = direction(last);
+    let from_start = (next.origin.x - last.origin.x) * x + (next.origin.y - last.origin.y) * y;
+    apart(last, next).is_some_and(|(along, across)| {
+        across < RAISE * larger && along < GAP * size && from_start > -BACK * size
+    })
 }
 
 /// Where the text runs, as a vector of length 1.

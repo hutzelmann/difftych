@@ -42,7 +42,9 @@ Seen with the pinned version. The page model works around the first group; the s
 
 Worked around in `difftych-hayro`:
 
-- **Words.** hayro gives glyphs; `difftych-model` builds words from their places.
+- **Words.** hayro gives glyphs; `difftych-model` builds words from their places. The edge of the page
+  does not divide a word, a clip does. From 0.18 em the gap between spaced letters is as wide as a
+  space. They are joined where the same gap comes again and again and no two letters stand tight.
 - **Crashes.** Some broken PDFs make it panic or recurse deeply. Pages are read on threads with a
   large stack, and a crash makes the page unreadable, not the program end.
 - **Lost content.** At a wrong path operator hayro stops reading, other wrong ones it leaves out,
@@ -76,6 +78,9 @@ Open:
 - **Vertical text** comes without the way to the next glyph; one em is assumed, which is the rule
   when a font says nothing else. Glyphs stand where MuPDF puts them in any case. With another way in
   the font the end of a word is off, and glyphs more than 1.18 em apart become words of one letter.
+- **Spaced letters** above 0.4 em stay single. So do short words such as "THE" from 0.22 em when TeX
+  sets them alone, since "A B C" with spaces looks the same. Five or more single letters alone in a
+  line, with even spaces and no space glyphs, are taken for one word.
 - **Fonts that are not embedded** are stretched to their width, so the end of a word may be off.
 - **Damage that still reads well**, such as another digit in a number or a misspelt entry that may be
   left out, cannot be told from what the author wrote.

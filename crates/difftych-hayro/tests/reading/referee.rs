@@ -38,12 +38,13 @@ fn pdfs_of_cases() -> Vec<PathBuf> {
     found
 }
 
-/// Those, a page with vertical text and the files of `REFEREE`.
+/// Those, the pages with vertical text and with spaced letters, and the files of `REFEREE`.
 fn pdfs() -> Vec<PathBuf> {
-    let vertical = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/files/vertical.pdf");
+    let files = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/files");
+    let files = ["vertical.pdf", "spaced.pdf", "spaced-marp.pdf"].map(|name| files.join(name));
     let more = std::env::var("REFEREE").unwrap_or_default();
     let more = more.split(':').filter(|path| !path.is_empty()).map(PathBuf::from);
-    pdfs_of_cases().into_iter().chain([vertical]).chain(more).collect()
+    pdfs_of_cases().into_iter().chain(files).chain(more).collect()
 }
 
 fn is_missing(program: &str) -> bool {
