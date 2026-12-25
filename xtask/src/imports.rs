@@ -7,7 +7,7 @@ use std::path::Path;
 use regex::Regex;
 use serde::Deserialize;
 
-use crate::{files, report};
+use crate::{engine, files, report};
 
 /// Every crate of the workspace with everything it may depend on, tests included.
 const RULES: &[(&str, &[&str])] = &[
@@ -19,7 +19,10 @@ const RULES: &[(&str, &[&str])] = &[
         &["clap", "difftych-core", "difftych-harness", "difftych-hayro", "difftych-model", "libtest-mimic"],
     ),
     ("difftych-harness", &["serde", "serde_json", "sha2", "toml"]),
-    ("xtask", &["clap", "difftych-harness", "flate2", "regex", "roxmltree", "serde", "serde_json", "toml"]),
+    (
+        "xtask",
+        &["clap", "difftych-harness", "flate2", "regex", "roxmltree", "serde", "serde_json", "syn", "toml"],
+    ),
 ];
 
 /// The only crate that may know hayro.
@@ -45,13 +48,18 @@ struct Dependency {
 pub fn run() -> Result<(), String> {
     let json = files::output("cargo", &["metadata", "--format-version", "1", "--no-deps", "--locked"])?;
     let mut violations = check(&json, RULES)?;
+    let mut sources = Vec::new();
     for path in files::of_repository()? {
         if path.extension().is_some_and(|extension| extension == "rs") {
             let text =
                 std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
             violations.extend(check_source(&path, &text)?);
+            if path.starts_with(format!("crates/{ENGINE}/src")) {
+                sources.push((path, text));
+            }
         }
     }
+    violations.extend(engine::check(&sources)?);
     report("Crates use what they may not (xtask/src/imports.rs)", &violations)
 }
 
@@ -76,15 +84,13 @@ fn check(metadata: &[u8], rules: &[(&str, &[&str])]) -> Result<Vec<String>, Stri
     Ok(violations)
 }
 
-/// hayro must not show through the public side of its crate, nor be named anywhere else.
+/// Outside its crate hayro must not be named at all; what its crate shows, `engine` checks.
 fn check_source(path: &Path, text: &str) -> Result<Vec<String>, String> {
-    let inside = path.starts_with(format!("crates/{ENGINE}"));
-    let pattern = if inside {
-        r"^\s*pub\s.*\bhayro(_\w+)?\b"
-    } else {
-        r"^\s*[^/\s].*\bhayro(_\w+)?::|^\s*(use|extern crate)\s+hayro"
-    };
-    let pattern = Regex::new(pattern).map_err(|error| error.to_string())?;
+    if path.starts_with(format!("crates/{ENGINE}")) {
+        return Ok(Vec::new());
+    }
+    let pattern = Regex::new(r"^\s*[^/\s].*\bhayro(_\w+)?::|^\s*(use|extern crate)\s+hayro")
+        .map_err(|error| error.to_string())?;
     let found = text.lines().enumerate().filter(|(_, line)| pattern.is_match(line));
     Ok(found
         .map(|(i, line)| {
@@ -120,13 +126,11 @@ mod tests {
     }
 
     #[test]
-    fn hayro_must_not_show_through() {
+    fn hayro_must_not_be_named_elsewhere() {
         let engine = Path::new("crates/difftych-hayro/src/lib.rs");
         let core = Path::new("crates/difftych-core/src/lib.rs");
         let name = "hayro_syntax";
         assert_eq!(check_source(engine, &format!("use {name}::Pdf;")).unwrap().len(), 0);
-        assert_eq!(check_source(engine, &format!("pub use {name}::Pdf;")).unwrap().len(), 1);
-        assert_eq!(check_source(engine, &format!("pub fn open() -> {name}::Pdf {{")).unwrap().len(), 1);
         assert_eq!(check_source(core, &format!("use {name}::Pdf;")).unwrap().len(), 1);
         assert_eq!(check_source(core, "use difftych_hayro::page_count;").unwrap().len(), 0);
     }

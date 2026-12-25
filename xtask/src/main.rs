@@ -2,6 +2,7 @@
 
 mod case;
 mod check;
+mod engine;
 mod files;
 mod imports;
 mod limits;
@@ -23,11 +24,11 @@ struct Arguments {
 enum Task {
     /// Run all checks and tests; everything must pass before a change is done
     Check,
-    /// Hold files to the limits of limits.toml
+    /// Hold files to the limits of limits.toml and every crate to the lints
     Limits,
     /// Check which crate may use which
     Imports,
-    /// Look for the private words of openspec/local.md in files, history and commit messages
+    /// Look for the private words of openspec/local.md in files, commits, branches and tags
     Private,
     /// Work with the cases of tests/cases
     Case {
