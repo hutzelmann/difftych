@@ -3,3 +3,36 @@ spec = "page-matching"
 scenario = "The last steps only"
 source = ["pair.py"]
 build = "python3 -I ../../tools/write_pdfs.py pair.py"
+
+[[page]]
+before = 1
+status = "removed"
+follows = 0
+
+[[page]]
+before = 2
+status = "removed"
+follows = 0
+
+[[page]]
+before = 3
+after = 1
+status = "unchanged"
+notes = []
+
+[[page]]
+before = 4
+status = "removed"
+follows = 1
+
+[[page]]
+before = 5
+after = 2
+status = "unchanged"
+notes = []
+
+[[page]]
+before = 6
+after = 3
+status = "unchanged"
+notes = []

@@ -64,8 +64,8 @@ document SHALL decide.
 - **THEN** the edited step is changed and the new one is added
 
 #### Scenario: The last steps only
-- **WHEN** only a step before the last one changes, and the PDFs hold the last steps only
-- **THEN** every page is unchanged
+- **WHEN** the earlier PDF shows slides in steps and the later one holds only the last step of each
+- **THEN** each last step is unchanged and meets its page there, and the other steps are removed
 
 #### Scenario: All kinds of edit at once
 - **WHEN** pages are added, removed, moved and changed in a document of 90 pages
