@@ -255,6 +255,9 @@ dependencies = [
  "difftych-hayro",
  "difftych-model",
  "libtest-mimic",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -262,6 +265,7 @@ name = "difftych-core"
 version = "0.1.0"
 dependencies = [
  "difftych-model",
+ "serde",
 ]
 
 [[package]]

@@ -1,0 +1,132 @@
+//! One comparison from the start to the end.
+
+use std::collections::BTreeMap;
+
+use difftych_model::{Digest, Document, Page};
+
+use crate::levels;
+use crate::pages::{self, Known, Matched};
+use crate::result::{Comparison, Note, PagePair, Run, Sides, Status};
+
+/// What is known of a PDF before its pages are read.
+#[derive(Debug, Clone, Default)]
+pub struct Overview {
+    pub document: Document,
+    /// One for each page. Pages with equal digests look equal.
+    pub digests: Vec<Option<Digest>>,
+}
+
+/// Pages that were read, by their number from 0.
+pub type Pages = BTreeMap<usize, Page>;
+
+/// A noise rule that can be switched off.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Rule {
+    PageNumbers,
+    Citations,
+    References,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Settings {
+    /// In pt. What moved by less counts as unchanged.
+    pub shift_limit: f32,
+    /// The rules that are switched off.
+    pub without: Vec<Rule>,
+    /// Pages the caller says belong together, before and after, from 0. A page may be in several.
+    pub pairs: Vec<[usize; 2]>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self { shift_limit: 10.0, without: Vec::new(), pairs: Vec::new() }
+    }
+}
+
+/// Knows which pages are equal and need not be read.
+pub struct Plan<'a> {
+    sides: Sides<&'a Overview>,
+    settings: &'a Settings,
+    known: Known,
+}
+
+impl<'a> Plan<'a> {
+    pub fn new(before: &'a Overview, after: &'a Overview, settings: &'a Settings) -> Self {
+        let known = Known::new(&before.digests, &after.digests, &settings.pairs);
+        Self { sides: Sides { before, after }, settings, known }
+    }
+
+    /// The pages [`Plan::compare`] needs, from 0 and in order.
+    pub fn to_read(&self) -> &Sides<Vec<usize>> {
+        self.known.to_read()
+    }
+
+    pub fn compare(&self, before: &Pages, after: &Pages) -> Comparison {
+        let matched = pages::matched(&self.known, before, after);
+        let mut comparison = Comparison::default();
+        for Matched { before: i, after: j, moved } in &matched.pairs {
+            let equal = self.sides.before.digests[*i].is_some()
+                && self.sides.before.digests[*i] == self.sides.after.digests[*j];
+            let regions = match (equal, before.get(i), after.get(j)) {
+                (false, Some(old), Some(new)) => levels::regions(old, new, self.settings),
+                _ => Sides::default(),
+            };
+            let brightest = regions.before.iter().chain(&regions.after).map(|region| region.level).max();
+            let pair = PagePair {
+                before: Some(i + 1),
+                after: Some(j + 1),
+                status: brightest.map_or(Status::Unchanged, Status::from),
+                moved: *moved,
+                follows: None,
+                notes: self.notes(*i, *j),
+                regions,
+            };
+            add(&mut comparison, pair);
+        }
+        let alone = |before, after, status, follows| PagePair {
+            before,
+            after,
+            status,
+            moved: false,
+            follows,
+            notes: Vec::new(),
+            regions: Sides::default(),
+        };
+        let removed = matched.removed.iter();
+        comparison
+            .pages
+            .extend(removed.map(|(i, follows)| alone(Some(i + 1), None, Status::Removed, Some(*follows))));
+        let added = matched.added.iter();
+        comparison.pages.extend(added.map(|j| alone(None, Some(j + 1), Status::Added, None)));
+        comparison
+            .pages
+            .sort_by_key(|pair| (pair.after.or(pair.follows), pair.status == Status::Removed, pair.before));
+        comparison
+    }
+
+    fn notes(&self, before: usize, after: usize) -> Vec<Note> {
+        let size = |side: &Overview, page: usize| side.document.pages[page].size;
+        let (old, new) = (size(self.sides.before, before), size(self.sides.after, after));
+        // Sizes come from rounded numbers too; nobody sees a tenth of a pt.
+        if old.iter().zip(new).all(|(old, new)| (old - new).abs() < 0.1) {
+            return Vec::new();
+        }
+        let name = |[width, height]: [f32; 2]| format!("{width:.1} × {height:.1} pt");
+        vec![Note { code: "page-size", text: format!("page size {} → {}", name(old), name(new)), by: None }]
+    }
+}
+
+/// Puts a pair into the runs when there is nothing to say about it. Pairs come in the order of the
+/// later pages.
+fn add(comparison: &mut Comparison, pair: PagePair) {
+    let quiet = pair.status == Status::Unchanged && !pair.moved && pair.notes.is_empty();
+    let (true, Some(before), Some(after)) = (quiet, pair.before, pair.after) else {
+        comparison.pages.push(pair);
+        return;
+    };
+    let goes_on = |run: &&mut Run| (run.before + run.count, run.after + run.count) == (before, after);
+    match comparison.unchanged.last_mut().filter(goes_on) {
+        Some(run) => run.count += 1,
+        None => comparison.unchanged.push(Run { before, after, count: 1 }),
+    }
+}

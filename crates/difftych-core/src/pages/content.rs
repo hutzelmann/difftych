@@ -1,0 +1,249 @@
+//! What a page holds, as far as it tells which pages belong together, and how much two pages have
+//! in common.
+
+use std::collections::{BTreeMap, HashMap};
+
+use difftych_model::{Content, Drawing, Hasher, Mode, Page, Paint, Rect, Word};
+
+use crate::look;
+
+/// Words, title and drawings of one page. Places do not count.
+#[derive(Debug, Clone, Default)]
+pub struct Contents {
+    /// How often each word occurs, by its number in the [`Vocabulary`].
+    pub words: Vec<(u32, u32)>,
+    pub drawings: Vec<(u32, u32)>,
+    pub title: Option<String>,
+}
+
+impl Contents {
+    pub fn is_blank(&self) -> bool {
+        self.words.is_empty() && self.drawings.is_empty()
+    }
+}
+
+/// Gives each word and each drawing a number, for both documents.
+#[derive(Default)]
+pub struct Vocabulary {
+    words: HashMap<String, u32>,
+    drawings: HashMap<u128, u32>,
+}
+
+impl Vocabulary {
+    pub fn read(&mut self, page: &Page) -> Contents {
+        let words: Vec<&Word> = page.words.iter().filter(|word| !word.hidden).collect();
+        let mut counts: BTreeMap<u32, u32> = BTreeMap::new();
+        for word in &words {
+            let next = self.words.len() as u32;
+            *counts.entry(*self.words.entry(bare(&word.text).to_owned()).or_insert(next)).or_default() += 1;
+        }
+        let mut drawings: BTreeMap<u32, u32> = BTreeMap::new();
+        for key in keys(&page.drawing) {
+            let next = self.drawings.len() as u32;
+            *drawings.entry(*self.drawings.entry(key).or_insert(next)).or_default() += 1;
+        }
+        Contents {
+            words: counts.into_iter().collect(),
+            drawings: drawings.into_iter().collect(),
+            title: title(&words, &page.drawing.frame),
+        }
+    }
+}
+
+/// A word without the marks around it, unless it is nothing else.
+fn bare(text: &str) -> &str {
+    let bare = text.trim_matches(|char: char| !char.is_alphanumeric());
+    if bare.is_empty() { text } else { bare }
+}
+
+/// The first line in larger letters than most of the text, if it stands in the upper half.
+fn title(words: &[&Word], frame: &Rect) -> Option<String> {
+    let mut sizes: Vec<f32> = words.iter().map(|word| word.size).collect();
+    sizes.sort_by(f32::total_cmp);
+    let upper: Vec<&&Word> =
+        words.iter().filter(|word| word.origin.y < frame.top + frame.height() / 2.0).collect();
+    let largest = upper.iter().map(|word| word.size).max_by(f32::total_cmp)?;
+    // A page with little text may have more words in its title than below it.
+    let usual = [sizes[sizes.len() / 2], sizes[0]].into_iter().find(|usual| largest >= LARGER * usual)?;
+    let large = || upper.iter().filter(|word| word.size >= LARGER * usual);
+    let first = large().min_by(|a, b| a.origin.y.total_cmp(&b.origin.y))?;
+    let mut line: Vec<_> =
+        large().filter(|word| (word.origin.y - first.origin.y).abs() < 0.3 * first.size).collect();
+    line.sort_by(|a, b| a.origin.x.total_cmp(&b.origin.x));
+    Some(line.iter().map(|word| word.text.as_str()).collect::<Vec<_>>().join(" "))
+}
+
+/// What is drawn beside the text, each by its kind, size and colour. The ground of the page is
+/// left out.
+fn keys(drawing: &Drawing) -> impl Iterator<Item = u128> {
+    let frame = drawing.frame;
+    look::seen(drawing).filter_map(move |seen| {
+        let mut hasher = Hasher::default();
+        match &seen.element.content {
+            Content::Glyph(_) => return None,
+            Content::Path { mode, .. } => {
+                if matches!(mode, Mode::Fill(_)) && seen.area.contains(&frame, 1.0) {
+                    return None;
+                }
+                hasher.word(u64::from(matches!(mode, Mode::Fill(_))));
+            }
+            Content::Image(image) => hasher.digest(image.digest),
+        }
+        let ink = seen.element.ink;
+        hasher.word(ink.width().round() as u64);
+        hasher.word(ink.height().round() as u64);
+        match &seen.element.paint {
+            Some(Paint::Color(color)) => hasher.bytes(&color.0),
+            Some(Paint::Shading(shading)) => hasher.digest(shading.digest),
+            Some(Paint::Tiling(_)) => hasher.word(1),
+            None => {}
+        }
+        Some(hasher.finish().0)
+    })
+}
+
+/// How much each word or drawing says about which page it is on: little when it stands on most
+/// pages, as a footer does.
+fn weights(before: &[&[(u32, u32)]], after: &[&[(u32, u32)]]) -> Vec<f64> {
+    let count = [before, after].into_iter().flatten().flat_map(|page| *page).map(|(id, _)| id + 1).max();
+    let mut weights = vec![1.0f64; count.unwrap_or(0) as usize];
+    for pages in [before, after] {
+        let mut on = vec![0u32; weights.len()];
+        pages.iter().flat_map(|page| *page).for_each(|(id, _)| on[*id as usize] += 1);
+        for (weight, on) in weights.iter_mut().zip(on) {
+            *weight = weight.min(1.0 - f64::from(on.max(1) - 1) / pages.len().max(1) as f64);
+        }
+    }
+    weights
+}
+
+/// Pages of both documents, ready to be compared with each other.
+pub struct Library<'a> {
+    pub before: Vec<(usize, &'a Contents)>,
+    pub after: Vec<(usize, &'a Contents)>,
+    words: Vec<f64>,
+    drawings: Vec<f64>,
+}
+
+/// How much two pages have in common, 0 to 1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Likeness {
+    pub before: usize,
+    pub after: usize,
+    pub common: f64,
+}
+
+/// How much larger than the text a title is.
+const LARGER: f32 = 1.1;
+/// Below this two pages have hardly more in common than any two texts.
+const LEAST: f64 = 0.05;
+/// So many partners of a page are looked at; more only occur when many pages are alike.
+const MOST: usize = 64;
+/// Share of the drawings where the pages have much text too.
+const DRAWN: f64 = 0.1;
+
+/// Share of the drawings in the likeness of two pages, by how many words both have and how much
+/// their drawings tell. Few words on a picture say less than the picture.
+fn drawn_share(words: u32, drawings: f64) -> f64 {
+    DRAWN + (1.0 - DRAWN) * (drawings / 2.0).min(1.0) / (1.0 + f64::from(words) / 2.0)
+}
+
+impl<'a> Library<'a> {
+    pub fn new(before: Vec<(usize, &'a Contents)>, after: Vec<(usize, &'a Contents)>) -> Self {
+        let of = |pick: fn(&Contents) -> &[(u32, u32)]| {
+            let side = |pages: &[(usize, &'a Contents)]| {
+                pages.iter().map(|(_, page)| pick(page)).collect::<Vec<_>>()
+            };
+            weights(&side(&before), &side(&after))
+        };
+        let (words, drawings) = (of(|page| &page.words), of(|page| &page.drawings));
+        Self { before, after, words, drawings }
+    }
+
+    /// All pairs of pages with something in common, for each earlier page the best ones.
+    pub fn likenesses(&self) -> Vec<Likeness> {
+        let later = |pick: fn(&Contents) -> &[(u32, u32)], weights: &[f64]| {
+            Index::new(&self.after.iter().map(|(_, page)| pick(page)).collect::<Vec<_>>(), weights)
+        };
+        let words = later(|page| &page.words, &self.words);
+        let drawings = later(|page| &page.drawings, &self.drawings);
+        let (mut in_words, mut in_drawings) = (vec![0.0; self.after.len()], vec![0.0; self.after.len()]);
+        let mut found = Vec::new();
+        let count = |page: &Contents| page.words.iter().map(|(_, count)| count).sum::<u32>();
+        for (before, page) in &self.before {
+            let text = words.common(&page.words, &self.words, &mut in_words);
+            let drawn = drawings.common(&page.drawings, &self.drawings, &mut in_drawings);
+            let mut best: Vec<Likeness> = Vec::new();
+            for (j, (after, _)) in self.after.iter().enumerate() {
+                let (all_text, all_drawn) = (text + words.totals[j], drawn + drawings.totals[j]);
+                let share = |common: f64, all: f64| if all > 0.0 { 2.0 * common / all } else { 0.0 };
+                let common = if all_text == 0.0 {
+                    share(in_drawings[j], all_drawn)
+                } else if all_drawn == 0.0 {
+                    share(in_words[j], all_text)
+                } else {
+                    let drawn = drawn_share(count(page) + count(self.after[j].1), all_drawn);
+                    (1.0 - drawn) * share(in_words[j], all_text) + drawn * share(in_drawings[j], all_drawn)
+                };
+                if common > LEAST {
+                    best.push(Likeness { before: *before, after: *after, common });
+                }
+            }
+            best.sort_by(|a, b| {
+                let far = |one: &Likeness| one.after.abs_diff(*before);
+                b.common.total_cmp(&a.common).then(far(a).cmp(&far(b))).then(a.after.cmp(&b.after))
+            });
+            best.truncate(MOST);
+            found.extend(best);
+        }
+        found
+    }
+
+    /// Which share of the words of `page` is among `rest`, 0 to 1.
+    pub fn contained(&self, page: &Contents, rest: &[(u32, u32)]) -> f64 {
+        let rest: HashMap<u32, u32> = rest.iter().copied().collect();
+        let weigh = |count: u32, id: u32| f64::from(count) * self.words[id as usize];
+        let all: f64 = page.words.iter().map(|(id, count)| weigh(*count, *id)).sum();
+        let there = page.words.iter().map(|(id, count)| weigh(*rest.get(id).unwrap_or(&0).min(count), *id));
+        if all > 0.0 { there.sum::<f64>() / all } else { 0.0 }
+    }
+}
+
+/// On which pages a word or drawing stands.
+struct Index {
+    places: Vec<Vec<(u32, u32)>>,
+    /// The weight of all that stands on each page.
+    totals: Vec<f64>,
+}
+
+impl Index {
+    fn new(pages: &[&[(u32, u32)]], weights: &[f64]) -> Self {
+        let mut places = vec![Vec::new(); weights.len()];
+        for (j, page) in pages.iter().enumerate() {
+            page.iter().for_each(|(id, count)| places[*id as usize].push((j as u32, *count)));
+        }
+        Self { places, totals: pages.iter().map(|page| total(page, weights)).collect() }
+    }
+
+    /// Fills in the weight of what the page has in common with each page here and gives its own.
+    fn common(&self, page: &[(u32, u32)], weights: &[f64], common: &mut [f64]) -> f64 {
+        common.fill(0.0);
+        for (id, count) in page {
+            for (j, other) in &self.places[*id as usize] {
+                common[*j as usize] += f64::from(*count.min(other)) * weights[*id as usize];
+            }
+        }
+        total(page, weights)
+    }
+}
+
+fn total(page: &[(u32, u32)], weights: &[f64]) -> f64 {
+    page.iter().map(|(id, count)| f64::from(*count) * weights[*id as usize]).sum()
+}
+
+/// What is left of a page without what stands on another one.
+pub fn without(page: &[(u32, u32)], other: &[(u32, u32)]) -> Vec<(u32, u32)> {
+    let other: HashMap<u32, u32> = other.iter().copied().collect();
+    let left = page.iter().map(|(id, count)| (*id, count.saturating_sub(*other.get(id).unwrap_or(&0))));
+    left.filter(|(_, count)| *count > 0).collect()
+}

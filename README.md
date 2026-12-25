@@ -12,11 +12,13 @@ It works with the PDFs of any generator; LaTeX and Marp come first.
 
 ## State
 
-Under construction: the project is set up, the comparison is not built yet. What it will do is
-written in [openspec/changes/compare-two-pdfs](openspec/changes/compare-two-pdfs/proposal.md).
+Under construction: difftych finds which pages belong together and which of them differ. It does not
+yet say what differs on a page, so all of such a page is called changed. The lists of links,
+bookmarks and metadata are still empty. What it will do is written in
+[openspec/changes/compare-two-pdfs](openspec/changes/compare-two-pdfs/proposal.md).
 
 ```sh
-difftych compare before.pdf after.pdf   # will write the result as JSON
+difftych compare before.pdf after.pdf   # writes the result as JSON
 ```
 
 ## Working on it

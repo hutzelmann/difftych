@@ -83,6 +83,15 @@ document SHALL decide.
 - **WHEN** both sides are the same file
 - **THEN** every page is unchanged and there is no note
 
+### Requirement: Pairs named by the caller
+A pair the caller names SHALL be in the result, whatever its pages hold. All other pages SHALL be
+matched by content.
+
+#### Scenario: A pair is named
+- **WHEN** the caller names two pages that would not meet by their content
+- **THEN** they are compared as one pair, and the other pages meet as they would without them
+- **TEST** `crates/difftych-core/tests/matching.rs::a_named_pair_holds_whatever_the_pages_say`
+
 ### Requirement: Moved pages
 A page that stands at another place in the document SHALL be reported as `moved`. This SHALL be a
 fact beside its status, since a moved page can also be changed.
@@ -101,7 +110,7 @@ fact beside its status, since a moved page can also be changed.
 
 ### Requirement: Every page is accounted for
 Every page of both documents SHALL be part of the result. A page MAY be in several pairs, when one
-page was split into two.
+page was split into two or two became one.
 
 #### Scenario: One page split into two
 - **WHEN** the content of one page is spread over two pages
@@ -111,6 +120,11 @@ page was split into two.
 - **WHEN** a task is inserted and a later one goes to the next page
 - **THEN** each old task meets itself wherever it stands, and only the new task is changed
 
+#### Scenario: Two pages become one
+- **WHEN** the content of two pages is put on one
+- **THEN** both earlier pages are paired with the one later page
+- **TEST** `crates/difftych-core/tests/matching.rs::two_pages_that_became_one_both_meet_it`
+
 ### Requirement: Speed
 Matching SHALL take less than a second for documents of 1000 pages. Pages with equal content SHALL
 be found without drawing them.
@@ -118,7 +132,9 @@ be found without drawing them.
 #### Scenario: A thousand pages
 - **WHEN** two documents of 1000 pages are matched, with 11 pages removed and 9 added
 - **THEN** it takes less than a second, not counting the reading, and only those pages are named
+- **TEST** `crates/difftych-core/tests/matching.rs::a_thousand_pages_take_less_than_a_second`
 
 #### Scenario: Equal pages are not drawn
 - **WHEN** two builds of the same source are compared
 - **THEN** no page is drawn into pixels
+- **TEST** `crates/difftych-cli/tests/cli.rs::equal_pages_are_not_even_read`

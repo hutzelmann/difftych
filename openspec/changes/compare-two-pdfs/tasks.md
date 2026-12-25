@@ -12,7 +12,7 @@
 
 ## 3. Comparing
 
-- [ ] 3.1 Page matching
+- [x] 3.1 Page matching
 - [ ] 3.2 Levels for words, then for drawings
 - [ ] 3.3 Noise rules, notes, links, bookmarks and metadata
 

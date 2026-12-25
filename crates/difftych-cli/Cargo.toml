@@ -20,6 +20,9 @@ clap.workspace = true
 difftych-core.workspace = true
 difftych-hayro.workspace = true
 difftych-model.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
 
 [dev-dependencies]
 difftych-harness.workspace = true

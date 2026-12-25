@@ -19,6 +19,10 @@ start difftych, read its answer and show it in their own way.
   `difftych-core` compares, `difftych-cli` talks to the caller. `cargo xtask imports` holds this.
 - **Order of work.** Equal pages first, by a digest of their content; then page matching; then
   words and drawings by content and place, each with a shift of its own; then levels.
+- **Matching pages.** Long runs of equal pages are certain and are not read. All other pages are
+  read, with a few beside them that show what stands on every page. Pages are alike by the words and
+  drawings they share; rare ones count more. The heaviest set of pairs that keeps the order wins,
+  then come moved pages, then weaker pairs at the same place, then parts of a split page.
 - **Reading order is a hint.** Words are matched by text and place. The order inside a PDF changes
   without a visible reason.
 - **Baselines, not boxes.** The height a font claims to have differs between builds.

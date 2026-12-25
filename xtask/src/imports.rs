@@ -13,10 +13,20 @@ use crate::{engine, files, report};
 const RULES: &[(&str, &[&str])] = &[
     ("difftych-model", &[]),
     ("difftych-hayro", &["difftych-model", "hayro", "hayro-interpret", "hayro-syntax"]),
-    ("difftych-core", &["difftych-model"]),
+    ("difftych-core", &["difftych-model", "serde"]),
     (
         "difftych-cli",
-        &["clap", "difftych-core", "difftych-harness", "difftych-hayro", "difftych-model", "libtest-mimic"],
+        &[
+            "clap",
+            "difftych-core",
+            "difftych-harness",
+            "difftych-hayro",
+            "difftych-model",
+            "libtest-mimic",
+            "serde",
+            "serde_json",
+            "sha2",
+        ],
     ),
     ("difftych-harness", &["serde", "serde_json", "sha2", "toml"]),
     (

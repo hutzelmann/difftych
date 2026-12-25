@@ -10,6 +10,7 @@ know. The same input SHALL give the same bytes.
 #### Scenario: Same input, same bytes
 - **WHEN** the same two files are compared twice
 - **THEN** both answers are equal byte for byte
+- **TEST** `crates/difftych-cli/tests/cli.rs::the_same_input_gives_the_same_bytes`
 
 ### Requirement: Page pairs
 `pages` SHALL list each pair that has something to say, with the page numbers `before` and `after`
@@ -22,6 +23,7 @@ follow, 0 for the start. All other pairs SHALL stand in `unchanged` as runs of `
 #### Scenario: Many unchanged pages
 - **WHEN** one page of a long document changes
 - **THEN** `pages` has one entry and `unchanged` has one run before and one run after it
+- **TEST** `crates/difftych-cli/tests/cli.rs::unchanged_pages_stand_in_runs`
 
 ### Requirement: Regions
 Each side of a pair SHALL list its regions as `{"box": [left, top, right, bottom], "level": …}` in
