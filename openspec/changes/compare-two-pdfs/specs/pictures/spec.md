@@ -47,6 +47,7 @@ What the light around changed regions encloses SHALL be lit like them.
 A page SHALL count as dark when more than half of its pixels have a mean of red, green and blue below
 70 of 255. There the rest SHALL fade to grey instead: with the light `L` and the mean `m` of a pixel,
 each of its three colours `c` SHALL become `g + (c − g) × L`, where `g = 0.45 × m + 0.55 × 128`.
+Each side of a pair SHALL be judged alone, so one may be dark and the other light.
 
 #### Scenario: A dark page
 - **WHEN** a word changes on a dark page
@@ -61,7 +62,8 @@ each of its three colours `c` SHALL become `g + (c − g) × L`, where `g = 0.45
 ### Requirement: Pages that are not dimmed
 An added or removed page, and both pages of a pair without any region, SHALL not be dimmed. Neither
 SHALL a page of which the light around its changed regions covers more than 60 %, islands included
-and measured before the blur.
+and measured before the blur. This SHALL be judged for each side alone, so the other side may still be
+dimmed and point at the place.
 
 #### Scenario: Added page
 - **WHEN** an added page is drawn
