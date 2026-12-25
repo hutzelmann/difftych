@@ -110,6 +110,7 @@ impl<'a> Check<'_, '_, 'a> {
         // In data that is known to be whole, a pair that is not closed is how the author wrote it.
         let missing = if state == State::Whole { syntax.unread } else { syntax.faulty };
         self.expect(!missing, Problem::DamagedContent);
+        self.expect(!syntax.bad_image, Problem::UnreadableImage);
         for (kind, name) in &syntax.uses {
             let found = match kind {
                 Kind::Font => {

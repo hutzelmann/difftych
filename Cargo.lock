@@ -283,6 +283,7 @@ name = "difftych-hayro"
 version = "0.1.0"
 dependencies = [
  "difftych-model",
+ "flate2",
  "hayro",
  "hayro-interpret",
  "hayro-syntax",

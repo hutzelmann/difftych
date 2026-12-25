@@ -7,6 +7,8 @@
 use hayro_interpret::hayro_syntax::content::{Instruction, UntypedIter};
 use hayro_interpret::hayro_syntax::object::Object;
 
+use crate::packing::State;
+
 /// Added after the content. When the reader does not arrive at it, it stopped before the end.
 const END: &[u8] = b"\ndifftych-end";
 
@@ -28,6 +30,8 @@ pub(crate) struct Syntax {
     /// The same, or operators that come in pairs do not. hayro reads all of such a content, but it
     /// can be a sign that something is gone.
     pub(crate) faulty: bool,
+    /// An image that stands in the content itself is damaged.
+    pub(crate) bad_image: bool,
     /// Each once, in the order of their first use.
     pub(crate) uses: Vec<(Kind, Vec<u8>)>,
 }
@@ -54,6 +58,10 @@ pub(crate) fn read(data: &[u8]) -> Syntax {
         let known = operands(name).map(|expected| fits(expected, &instruction));
         syntax.faulty |= !nesting.follow(name);
         syntax.unread |= !known.unwrap_or(nesting.compatible > 0);
+        syntax.bad_image |= name == b"BI"
+            && instruction
+                .operands()
+                .any(|image| matches!(image, Object::Stream(image) if State::of(image) > State::Unproven));
         if let Some(used) = used(name, &instruction)
             && !syntax.uses.contains(&used)
         {

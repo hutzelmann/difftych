@@ -55,9 +55,12 @@ Worked around in `difftych-hayro`:
   page.
 - **Pairs that are not closed**, such as `q` without `Q` or `BT` without `ET`. hayro reads all of
   such a content, so this alone is no problem when the data is known to be whole: its checksum fits,
-  or it is not packed, has the promised length and no run of zeros. In other data, such as LZW,
-  ASCII packing or Flate with a predictor, the open pair may be the only sign of a loss, so it stays
-  a problem even if nothing is missing.
+  or it is not packed, has the promised length and no run of zeros. In other data, such as LZW
+  or ASCII packing, the open pair may be the only sign of a loss, so it stays a problem even if
+  nothing is missing.
+- **Images.** Data with a predictor, as LaTeX writes it for a PNG, is unpacked a second time, since
+  its checksum is that of the data before the predictor is undone. A JPEG has no checksum, so it is
+  decoded once in each reading thread, only to see whether that works.
 - **Damaged files.** hayro searches a file without a usable list of objects for them. Then the
   document has a problem, since any part may be missing. Other data after the end of the file is no
   problem, but objects there are: they belong to a later version whose end is lost. A file without
@@ -82,6 +85,9 @@ Open:
   sets them alone, since "A B C" with spaces looks the same. Five or more single letters alone in a
   line, with even spaces and no space glyphs, are taken for one word.
 - **Fonts that are not embedded** are stretched to their width, so the end of a word may be off.
+- **Damaged JPEGs.** The decoder fills in what is missing. A JPEG that is cut or has a wrong byte gives
+  a problem only when nothing of it can be decoded. JPEG 2000, JBIG2 and fax images are decoded only
+  when a page is drawn, so reading a page does not tell of broken ones.
 - **Damage that still reads well**, such as another digit in a number or a misspelt entry that may be
   left out, cannot be told from what the author wrote.
 - **Nested drawings.** hayro draws a pattern or a glyph as often as it is used. In a broken file

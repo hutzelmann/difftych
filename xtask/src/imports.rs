@@ -12,7 +12,7 @@ use crate::{engine, files, report};
 /// Every crate of the workspace with everything it may depend on, tests included.
 const RULES: &[(&str, &[&str])] = &[
     ("difftych-model", &[]),
-    ("difftych-hayro", &["difftych-model", "hayro", "hayro-interpret", "hayro-syntax"]),
+    ("difftych-hayro", &["difftych-model", "flate2", "hayro", "hayro-interpret", "hayro-syntax"]),
     ("difftych-core", &["difftych-model", "serde"]),
     (
         "difftych-cli",

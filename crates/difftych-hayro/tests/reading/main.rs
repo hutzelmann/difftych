@@ -8,6 +8,8 @@ mod document;
 #[cfg(test)]
 mod encrypted;
 #[cfg(test)]
+mod images;
+#[cfg(test)]
 mod properties;
 #[cfg(test)]
 mod referee;

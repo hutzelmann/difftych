@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 difftych-model.workspace = true
+flate2.workspace = true
 hayro.workspace = true
 hayro-interpret.workspace = true
 hayro-syntax.workspace = true

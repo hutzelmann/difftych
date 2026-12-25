@@ -1,7 +1,9 @@
 //! Whether the data of a stream is all there.
 
+use flate2::{Decompress, FlushDecompress, Status};
 use hayro_interpret::hayro_syntax::Filter;
-use hayro_interpret::hayro_syntax::object::Stream;
+use hayro_interpret::hayro_syntax::object::stream::ImageDecodeParams;
+use hayro_interpret::hayro_syntax::object::{Array, Dict, Name, Object, Stream};
 
 /// From good to bad.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -23,11 +25,17 @@ impl State {
     /// hayro gives what it could unpack of damaged data without a word, so compare the checksum.
     pub(crate) fn of_unpacked(stream: &Stream<'_>, data: Option<&[u8]>) -> Self {
         let filters = stream.filters();
-        let plain =
-            filters.as_slice() == [Filter::FlateDecode] && !stream.dict().contains_key(b"DecodeParms");
-        // Unpacking pictures only to see whether it works would take long, and hayro warns of them.
-        let picture = [Filter::DctDecode, Filter::JpxDecode, Filter::Jbig2Decode, Filter::CcittFaxDecode];
-        if filters.iter().any(|filter| picture.contains(filter)) {
+        let flate = filters.first() == Some(&Filter::FlateDecode);
+        let other_picture = [Filter::JpxDecode, Filter::Jbig2Decode, Filter::CcittFaxDecode];
+        if filters.contains(&Filter::DctDecode) {
+            if flate && !fits_its_checksum(&stream.raw_data()) {
+                return Self::Damaged;
+            }
+            let decoded = stream.decoded_image(&jpeg_settings(stream.dict()));
+            return if decoded.is_ok() { Self::Whole } else { Self::Lost };
+        }
+        // Not unpacked here; hayro warns of them when it draws them.
+        if filters.iter().any(|filter| other_picture.contains(filter)) {
             return Self::Whole;
         }
         let Some(data) = data else { return Self::Lost };
@@ -39,11 +47,21 @@ impl State {
                 stream.dict().get::<u32>(b"Length").and_then(|length| usize::try_from(length).ok());
             return if promised == Some(packed.len()) && !zeros() { Self::Whole } else { Self::Unproven };
         }
-        if !plain {
+        if !flate {
             return Self::Unproven;
         }
         if packed.is_empty() {
             return Self::Lost;
+        }
+        // A predictor or a second packing was undone too, but the checksum is that of the data before.
+        let parameters = [b"DecodeParms".as_slice(), b"DP"];
+        if filters.len() > 1 || parameters.iter().any(|key| stream.dict().contains_key(*key)) {
+            return match fits_its_checksum(&packed) {
+                true if filters.len() == 1 => Self::Whole,
+                // Nothing vouches for the second packing.
+                true => Self::Unproven,
+                false => Self::Damaged,
+            };
         }
         // Some programs count a line end after the data into its length.
         let end = &packed[packed.len().saturating_sub(8)..];
@@ -53,6 +71,42 @@ impl State {
             false if data.is_empty() => Self::Lost,
             false => Self::Damaged,
         }
+    }
+}
+
+/// Unpacks the data once more, piece by piece, to its end and the checksum there.
+fn fits_its_checksum(packed: &[u8]) -> bool {
+    let mut unpacker = Decompress::new(true);
+    let mut room = vec![0; 1 << 16];
+    let mut rest = packed;
+    loop {
+        let (read, written) = (unpacker.total_in(), unpacker.total_out());
+        match unpacker.decompress(rest, &mut room, FlushDecompress::None) {
+            Ok(Status::StreamEnd) => return true,
+            Ok(_) if (unpacker.total_in(), unpacker.total_out()) != (read, written) => {}
+            _ => return false,
+        }
+        let read = usize::try_from(unpacker.total_in() - read).unwrap_or(usize::MAX);
+        rest = rest.get(read..).unwrap_or_default();
+    }
+}
+
+/// What hayro tells its decoder when it draws the JPEG.
+fn jpeg_settings(image: &Dict<'_>) -> ImageDecodeParams {
+    let number = |keys: [&[u8]; 2]| keys.iter().find_map(|key| image.get::<u32>(*key)).unwrap_or(0);
+    // The decoder asks for the number of colours only when it is an unusual one.
+    let space = image.get::<Array<'_>>(b"ColorSpace").unwrap_or_default();
+    let colours = match space.iter::<Object<'_>>().collect::<Vec<_>>().as_slice() {
+        [Object::Name(kind), Object::Array(names), ..] if kind.as_ref() == b"DeviceN" => {
+            u8::try_from(names.iter::<Name<'_>>().count()).ok()
+        }
+        _ => None,
+    };
+    ImageDecodeParams {
+        num_components: colours,
+        width: number([b"W", b"Width"]),
+        height: number([b"H", b"Height"]),
+        ..ImageDecodeParams::default()
     }
 }
 
@@ -73,7 +127,26 @@ fn adler32(data: &[u8]) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use super::adler32;
+    use super::{adler32, fits_its_checksum};
+    use std::io::Write as _;
+
+    #[test]
+    fn packed_data_is_whole_up_to_its_checksum() {
+        let mut packer = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
+        let data: Vec<u8> = (0..300_000_u32).map(|i| (i.wrapping_mul(i) >> 7) as u8).collect();
+        packer.write_all(&data).unwrap();
+        let packed = packer.finish().unwrap();
+        assert!(fits_its_checksum(&packed));
+        assert!(fits_its_checksum(&[packed.as_slice(), b"\r\n"].concat()), "a line end after it");
+        for end in [0, 1, 2, packed.len() / 2, packed.len() - 4, packed.len() - 1] {
+            assert!(!fits_its_checksum(&packed[..end]), "cut at {end}");
+        }
+        for place in (0..packed.len()).step_by(packed.len() / 50) {
+            let mut damaged = packed.clone();
+            damaged[place] ^= 0x10;
+            assert!(!fits_its_checksum(&damaged), "changed at {place}");
+        }
+    }
 
     #[test]
     fn checksums_are_those_of_zlib() {
