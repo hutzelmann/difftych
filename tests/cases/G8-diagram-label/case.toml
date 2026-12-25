@@ -5,8 +5,8 @@ source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
 files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/mermaid.pdf" }
 
 # The node of the label gets wider. "Water" and its node move by 9.7 pt, just below the limit. The arrow
-# to it gets longer; how that is shown is still open, so it is not checked, and neither is "Wait",
-# which stands in the wider node.
+# to it gets longer; how that is shown is still open, so it is not checked, and neither are "yes",
+# which stands beside it, and "Wait", which stands in the wider node.
 [[page]]
 before = 6
 after = 6
@@ -15,10 +15,10 @@ notes = [{ code = "small-shift", by = [9.72, 0] }]
 
 [page.expect.before]
 changed = ["a day", [369.3, 317.2, 473.3, 356.2]]
-any = ["Wait", [297.9, 256.7, 382.5, 286.2]]
-unchanged = ["yes", "Water"]
+any = ["Wait", "yes", [297.9, 256.7, 382.5, 286.2]]
+unchanged = ["Water"]
 
 [page.expect.after]
 changed = ["two days", [369.3, 317.2, 492.7, 356.2]]
-any = ["Wait", [297.9, 256.7, 392.2, 286.2]]
-unchanged = ["yes", "Water"]
+any = ["Wait", "yes", [297.9, 256.7, 392.2, 286.2]]
+unchanged = ["Water"]

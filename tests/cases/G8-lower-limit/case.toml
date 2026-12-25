@@ -5,6 +5,7 @@ source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
 files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/mermaid.pdf" }
 args = ["--shift-limit", "9"]
 
+# The arrow to "Water" is not checked, and neither are "yes" beside it and "Wait": see G8-diagram-label.
 [[page]]
 before = 6
 after = 6
@@ -13,11 +14,9 @@ status = "changed"
 [page.expect.before]
 changed = ["a day", [369.3, 317.2, 473.3, 356.2]]
 shifted = [{ text = "Water", by = [9.72, 0] }, { box = [381.8, 240.8, 460.8, 279.8], by = [9.72, 0] }]
-any = ["Wait", [297.9, 256.7, 382.5, 286.2]]
-unchanged = ["yes"]
+any = ["Wait", "yes", [297.9, 256.7, 382.5, 286.2]]
 
 [page.expect.after]
 changed = ["two days", [369.3, 317.2, 492.7, 356.2]]
 shifted = [{ text = "Water", by = [9.72, 0] }, { box = [391.5, 240.8, 470.5, 279.8], by = [9.72, 0] }]
-any = ["Wait", [297.9, 256.7, 392.2, 286.2]]
-unchanged = ["yes"]
+any = ["Wait", "yes", [297.9, 256.7, 392.2, 286.2]]

@@ -4,6 +4,7 @@ scenario = "A line is removed from a figure that moved"
 source = ["pair.py"]
 build = "python3 -I ../../tools/write_pdfs.py pair.py"
 
+# The two lines below the gap have a box each, so a mark for each line and one for both are right.
 [[page]]
 before = 1
 after = 1
@@ -12,8 +13,16 @@ status = "changed"
 [page.expect.before]
 rest = "shifted"
 changed = [[20, 123.5, 120, 124.5]]
-shifted = [{ box = [20, 99.5, 120, 116.5], by = [0, 20] }, { box = [20, 131.5, 120, 140.5], by = [0, 20] }]
+shifted = [
+  { box = [20, 99.5, 120, 116.5], by = [0, 20] },
+  { box = [20, 131.5, 120, 132.5], by = [0, 20] },
+  { box = [20, 139.5, 120, 140.5], by = [0, 20] },
+]
 
 [page.expect.after]
 rest = "shifted"
-shifted = [{ box = [20, 119.5, 120, 136.5], by = [0, 20] }, { box = [20, 151.5, 120, 160.5], by = [0, 20] }]
+shifted = [
+  { box = [20, 119.5, 120, 136.5], by = [0, 20] },
+  { box = [20, 151.5, 120, 152.5], by = [0, 20] },
+  { box = [20, 159.5, 120, 160.5], by = [0, 20] },
+]
