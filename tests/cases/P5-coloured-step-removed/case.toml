@@ -1,0 +1,10 @@
+id = "P5-coloured-step-removed"
+spec = "page-matching"
+scenario = "A step that differs only in colour is removed"
+source = ["before.tex", "after.tex"]
+
+# Pages 2 to 5 hold the same words, each with another line in red.
+[[page]]
+before = 4
+status = "removed"
+follows = 3

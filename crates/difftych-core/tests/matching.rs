@@ -10,11 +10,15 @@ use difftych_model::{
     PageInfo, Paint, Point, Rect, Rotation, Text, words,
 };
 
-/// A page with a title and lines of text; each word is one glyph.
+/// A page with a title and lines of text; each word is one glyph. Lines that start with "!" are red.
 fn page(lines: &[String]) -> Page {
     let mut drawing = Drawing::new(Rect::new(0.0, 0.0, 400.0, 300.0));
     for (row, line) in lines.iter().enumerate() {
         let size = if row == 0 { 14.0 } else { 10.0 };
+        let (line, color) = match line.strip_prefix('!') {
+            Some(line) => (line, [255, 0, 0, 255]),
+            None => (line.as_str(), [0, 0, 0, 255]),
+        };
         for (column, word) in line.split(' ').enumerate() {
             let (x, y) = (20.0 + 60.0 * column as f32, 30.0 + 15.0 * row as f32);
             let mut look = Hasher::default();
@@ -36,7 +40,7 @@ fn page(lines: &[String]) -> Page {
             };
             drawing.elements.push(Element {
                 content: Content::Glyph(glyph),
-                paint: Some(Paint::Color(Color([0, 0, 0, 255]))),
+                paint: Some(Paint::Color(Color(color))),
                 blend: Blend::Normal,
                 mask: None,
                 ink: Rect::new(x, y - 0.7 * size, x + 3.0 * size, y),
@@ -178,6 +182,52 @@ fn two_pages_that_became_one_both_meet_it() {
     let comparison = compare(&before, &after, false, &Settings::default());
     assert_eq!(pairs(&comparison), [(1, 1), (2, 2), (3, 2), (4, 3)]);
     assert!(comparison.pages.iter().all(|pair| !pair.moved));
+}
+
+/// The steps of a slide: the same words on each, another line in red.
+fn steps() -> Vec<Lines> {
+    let step = |red: usize| {
+        let mut lines = text(3);
+        lines[red] = format!("!{}", lines[red]);
+        lines
+    };
+    [text(40)].into_iter().chain((1..5).map(step)).chain([text(50)]).collect()
+}
+
+/// Without digests the colours alone tell the steps apart, as after a change on every page.
+#[test]
+fn steps_in_other_colours_meet_themselves() {
+    let before = steps();
+    let mut removed = before.clone();
+    removed.remove(3);
+    let mut swapped = before.clone();
+    swapped.swap(2, 3);
+    for with_digests in [true, false] {
+        let comparison = compare(&before, &removed, with_digests, &Settings::default());
+        assert_eq!(pairs(&comparison), [(1, 1), (2, 2), (3, 3), (5, 4), (6, 5)]);
+        assert_eq!(alone(&comparison, Status::Removed), [4]);
+        let comparison = compare(&before, &swapped, with_digests, &Settings::default());
+        assert_eq!(pairs(&comparison), [(1, 1), (2, 2), (3, 4), (4, 3), (5, 5), (6, 6)]);
+        assert_eq!(comparison.pages.iter().filter(|pair| pair.moved).count(), 1);
+    }
+}
+
+/// One word in red is so little that only the digests can tell.
+#[test]
+fn an_equal_page_wins_against_pages_that_are_nearly_equal() {
+    let step = |red: usize| {
+        let mut lines = text(3);
+        for (i, word) in ["first", "second", "third"].into_iter().enumerate() {
+            lines.push(if i == red { format!("!{word}") } else { word.to_owned() });
+        }
+        lines
+    };
+    let before: Vec<Lines> = [text(40), step(0), step(2), step(3), text(50)].into();
+    // The first step went behind the others.
+    let after: Vec<Lines> = [text(40), step(2), step(3), step(0), text(50)].into();
+    let comparison = compare(&before, &after, true, &Settings::default());
+    assert_eq!(pairs(&comparison), [(1, 1), (2, 4), (3, 2), (4, 3), (5, 5)]);
+    assert_eq!(comparison.pages.iter().filter(|pair| pair.moved).count(), 1);
 }
 
 /// Numbers that look random and are the same on every run.

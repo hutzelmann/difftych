@@ -4,7 +4,8 @@
 //!
 //! 1. pairs the caller names,
 //! 2. long runs of pages with equal digests; none of these is read,
-//! 3. pages with most of their content in common: those that keep their order, then the others,
+//! 3. other equal pages, and pages with most of their content in common: those that keep their
+//!    order, then the others; a page with an equal partner meets no other one,
 //! 4. of what is left between two pairs: pages with less in common, or with the same title,
 //! 5. pages that were split or merged.
 
@@ -59,7 +60,7 @@ pub fn matched(known: &Known, before: &Pages, after: &Pages) -> Matching {
         pages.iter().map(|(number, page)| (*number, vocabulary.read(page))).collect()
     };
     let contents = Sides { before: read(before), after: read(after) };
-    let mut matcher = Matcher::new(known, &contents);
+    let mut matcher = Matcher::new(known, &contents, &vocabulary);
     let likenesses = matcher.likenesses();
     matcher.alike(&likenesses);
     matcher.related(&likenesses);
@@ -80,14 +81,18 @@ struct Matcher<'a> {
 }
 
 impl<'a> Matcher<'a> {
-    fn new(known: &'a Known, contents: &'a Sides<BTreeMap<usize, Contents>>) -> Self {
+    fn new(
+        known: &'a Known,
+        contents: &'a Sides<BTreeMap<usize, Contents>>,
+        vocabulary: &Vocabulary,
+    ) -> Self {
         let all = |pages: &'a BTreeMap<usize, Contents>| {
             pages.iter().map(|(number, page)| (*number, page)).collect()
         };
         Self {
             known,
             contents,
-            library: Library::new(all(&contents.before), all(&contents.after)),
+            library: Library::new(all(&contents.before), all(&contents.after), vocabulary),
             chain: known
                 .equal
                 .iter()
@@ -111,19 +116,27 @@ impl<'a> Matcher<'a> {
         self.contents.before.get(&before).is_none_or(Contents::is_blank)
     }
 
-    /// How much free pages have in common; equal ones all.
+    /// How much free pages have in common; equal ones all. A page that has an equal partner meets no
+    /// other one, however alike.
     fn likenesses(&self) -> Vec<Likeness> {
-        let found = self.library.likenesses();
-        let mut found: Vec<Likeness> =
-            found.into_iter().filter(|one| self.is_free(one.before, one.after)).collect();
+        let mut found = self.library.likenesses();
+        let taken = self.known.with_equal();
+        found.retain(|one| {
+            self.is_free(one.before, one.after)
+                && !taken.before.contains(&one.before)
+                && !taken.after.contains(&one.after)
+                && !self.known.are_equal(one.before, one.after)
+        });
         let titles = self.own_titles();
         for one in &mut found {
-            if self.known.are_equal(one.before, one.after) {
-                one.common = 1.0;
-            } else if one.common >= ENTITLED && titles.contains(&(one.before, one.after)) {
+            if one.common >= ENTITLED && titles.contains(&(one.before, one.after)) {
                 one.common = one.common.max(ALIKE);
+                one.worth = one.worth.max(ALIKE);
             }
         }
+        let whole = |before, after| Likeness { before, after, common: 1.0, worth: 1.0 };
+        let equal = self.known.equal_pairs().into_iter().filter(|fit| !self.is_blank(fit.before));
+        found.extend(equal.map(|fit| whole(fit.before, fit.after)));
         // Blank pages have nothing in common that could be counted.
         let blank = |pages: &BTreeMap<usize, Contents>, free: &BTreeSet<usize>| -> Vec<usize> {
             pages
@@ -134,7 +147,7 @@ impl<'a> Matcher<'a> {
         };
         let after = blank(&self.contents.after, &self.free.after);
         for before in blank(&self.contents.before, &self.free.before) {
-            found.extend(after.iter().map(|after| Likeness { before, after: *after, common: 1.0 }));
+            found.extend(after.iter().map(|after| whole(before, *after)));
         }
         found
     }
@@ -180,7 +193,7 @@ impl<'a> Matcher<'a> {
         let fit = |one: &Likeness| {
             // The steps of a slide have much in common. Equal pages must win against several of
             // them that would fit too.
-            let weight = one.common.powi(8) * if self.is_blank(one.before) { 0.01 } else { 1.0 };
+            let weight = one.worth.powi(8) * if self.is_blank(one.before) { 0.01 } else { 1.0 };
             Fit {
                 before: one.before,
                 after: one.after,
@@ -193,8 +206,8 @@ impl<'a> Matcher<'a> {
         alike.retain(|one| self.is_free(one.before, one.after) && !self.is_blank(one.before));
         alike.sort_by(|a, b| {
             let far = |one: &Likeness| one.before.abs_diff(one.after);
-            b.common
-                .total_cmp(&a.common)
+            b.worth
+                .total_cmp(&a.worth)
                 .then(far(a).cmp(&far(b)))
                 .then((a.before, a.after).cmp(&(b.before, b.after)))
         });

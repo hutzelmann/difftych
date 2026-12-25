@@ -58,14 +58,21 @@ impl Known {
         self.digests.before[before].is_some() && self.digests.before[before] == self.digests.after[after]
     }
 
-    /// The equal pages that keep their order and stand in long runs; all when no other is left.
-    fn certain(&self) -> Vec<(usize, usize)> {
+    /// The free later pages with each digest, in order.
+    fn places(&self) -> BTreeMap<Digest, Vec<usize>> {
         let mut places: BTreeMap<Digest, Vec<usize>> = BTreeMap::new();
         for j in &self.free.after {
             if let Some(digest) = self.digests.after[*j] {
                 places.entry(digest).or_default().push(*j);
             }
         }
+        places
+    }
+
+    /// All pairs of free pages that are equal, for each earlier page the nearest ones. A page that
+    /// occurs only once says more about where one is and weighs more.
+    pub fn equal_pairs(&self) -> Vec<Fit> {
+        let places = self.places();
         let mut fits = Vec::new();
         for i in &self.free.before {
             let Some(places) = self.digests.before[*i].and_then(|digest| places.get(&digest)) else {
@@ -73,10 +80,38 @@ impl Known {
             };
             let mut near = places.clone();
             near.sort_by_key(|j| (j.abs_diff(*i), *j));
-            // A page that occurs only once says more about where one is.
             let weight = 1.0 / places.len() as f64;
             fits.extend(near.into_iter().take(MOST).map(|j| Fit { before: *i, after: j, weight }));
         }
+        fits
+    }
+
+    /// The free pages that have an equal partner for certain: the other document holds as many
+    /// copies or more.
+    pub fn with_equal(&self) -> Sides<BTreeSet<usize>> {
+        let after = self.places();
+        let mut before: BTreeMap<Digest, Vec<usize>> = BTreeMap::new();
+        for i in &self.free.before {
+            if let Some(digest) = self.digests.before[*i] {
+                before.entry(digest).or_default().push(*i);
+            }
+        }
+        let mut found = Sides::<BTreeSet<usize>>::default();
+        for (digest, old) in &before {
+            let Some(new) = after.get(digest) else { continue };
+            if old.len() <= new.len() {
+                found.before.extend(old);
+            }
+            if new.len() <= old.len() {
+                found.after.extend(new);
+            }
+        }
+        found
+    }
+
+    /// The equal pages that keep their order and stand in long runs; all when no other is left.
+    fn certain(&self) -> Vec<(usize, usize)> {
+        let fits = self.equal_pairs();
         let chain: Vec<(usize, usize)> = heaviest(&fits).iter().map(|fit| (fit.before, fit.after)).collect();
         if chain.len() == self.free.before.len() && chain.len() == self.free.after.len() {
             return chain;

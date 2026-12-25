@@ -5,7 +5,8 @@
 ### Requirement: Matching by content
 Pages SHALL be matched by what stands on them, never by page number or label alone. A page
 without a partner SHALL be `added` or `removed`. Where nothing else decides, the place in the
-document SHALL decide.
+document SHALL decide. A page that has an equal partner SHALL NOT meet one that merely has the same
+words.
 
 #### Scenario: One page inserted
 - **WHEN** a page is inserted in the middle of a document
@@ -63,6 +64,11 @@ document SHALL decide.
 - **WHEN** a word changes in one step of a slide and another step is added
 - **THEN** the edited step is changed and the new one is added
 
+#### Scenario: A step that differs only in colour is removed
+- **WHEN** the steps of a slide hold the same words, each with another line in red, and one is taken
+  out
+- **THEN** that step is removed and every other page is unchanged
+
 #### Scenario: The last steps only
 - **WHEN** the earlier PDF shows slides in steps and the later one holds only the last step of each
 - **THEN** each last step is unchanged and meets its page there, and the other steps are removed
@@ -106,6 +112,10 @@ fact beside its status, since a moved page can also be changed.
 
 #### Scenario: Two pages change places
 - **WHEN** two pages next to each other change places
+- **THEN** both are unchanged and exactly one of them is moved
+
+#### Scenario: Steps that differ only in colour change places
+- **WHEN** two steps with the same words, each with another line in red, change places
 - **THEN** both are unchanged and exactly one of them is moved
 
 ### Requirement: Every page is accounted for

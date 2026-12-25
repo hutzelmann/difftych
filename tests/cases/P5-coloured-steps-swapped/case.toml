@@ -1,0 +1,18 @@
+id = "P5-coloured-steps-swapped"
+spec = "page-matching"
+scenario = "Steps that differ only in colour change places"
+source = ["before.tex", "after.tex"]
+
+# Pages 2 to 5 hold the same words, each with another line in red. Either of the two that changed
+# places can be called the moved one.
+[[page]]
+before = 3
+after = 4
+status = "unchanged"
+moved = { one_of = "swap" }
+
+[[page]]
+before = 4
+after = 3
+status = "unchanged"
+moved = { one_of = "swap" }
