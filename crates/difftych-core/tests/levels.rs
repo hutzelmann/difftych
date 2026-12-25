@@ -520,6 +520,50 @@ fn a_word_alone_on_a_line_goes_with_its_sentence_and_not_to_the_new_one() {
     assert_eq!(two[1], [moved; 3]);
 }
 
+/// Two paragraphs, the second one two lines below the first one, and the last word of each.
+fn two_paragraphs([first, second]: [&[&str]; 2]) -> (Vec<Thing>, [Thing; 2]) {
+    let below = 100.0 + (first.len() + 1) as f32 * LINE;
+    let paragraphs = [lines(first, 40.0, 100.0), lines(second, 40.0, below)];
+    let ends = paragraphs.each_ref().map(|words| words[words.len() - 1].clone());
+    (paragraphs.concat(), ends)
+}
+
+/// Checks that the last word of both paragraphs is shifted, and by the way to its own other place.
+fn assert_ends_stay(old: [&[&str]; 2], new: [&[&str]; 2]) {
+    let ((before, old_ends), (after, new_ends)) = (two_paragraphs(old), two_paragraphs(new));
+    let [on_old, on_new] = boxes(before, after);
+    for pair in old_ends.iter().zip(&new_ends) {
+        let (Thing::Word { x, y, .. }, Thing::Word { x: new_x, y: new_y, .. }) = pair else { continue };
+        for (regions, thing, x_in, y_in) in [(&on_old, pair.0, x, y), (&on_new, pair.1, new_x, new_y)] {
+            assert_eq!(level(regions, thing), Level::Shifted, "{thing:?}: {regions:?}");
+            let place = Rect::new(x_in + LETTER, y_in - 2.0, x_in + LETTER, y_in - 2.0);
+            let by = regions.iter().find(|region| region.area.contains(&place, 0.0)).and_then(|one| one.by);
+            let is_own = by.is_some_and(|by| (by[0] - new_x + x).abs() + (by[1] - new_y + y).abs() < 0.2);
+            assert!(is_own, "{thing:?} goes to {:?}, not by {by:?}", pair.1);
+        }
+    }
+}
+
+#[test]
+fn a_word_alone_on_a_line_stays_in_its_paragraph_when_two_break_at_other_places() {
+    let old = ["the old red roses get fresh water and", "leave their place behind the grey wall", "today"];
+    let new = ["the old roses get fresh water and leave", "their place behind the grey wall today"];
+    assert_ends_stay(
+        [&["the blue iris needs a warm place today"], &old],
+        [&["the blue iris always needs a warm place", "today"], &new],
+    );
+}
+
+#[test]
+fn a_word_alone_on_a_line_stays_in_its_paragraph_when_the_word_before_it_changed() {
+    let (old, new) =
+        (["the old roses climb up the wall", "today"], ["the old roses climb up the fence today"]);
+    assert_ends_stay(
+        [&["the blue iris needs a warm bed today"], &old],
+        [&["the blue iris needs a warm corner", "today"], &new],
+    );
+}
+
 #[test]
 fn a_removed_row_does_not_go_to_a_new_one_when_nothing_was_pushed() {
     // The new row stands above the others of its page, which stay where they were.

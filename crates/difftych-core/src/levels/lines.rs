@@ -6,6 +6,7 @@
 //! then, so lines that are nearly the same belong together too.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::iter::successors;
 
 use super::align::{align, align_rows};
 use super::items::Side;
@@ -30,6 +31,9 @@ const JUST: f32 = 0.01;
 pub const NUMBER: f32 = 0.25;
 /// So many lines at the end of the page before and at the start of the next one are looked at too.
 const BESIDE: usize = 8;
+/// So many words before a word alone on its line are looked for, since the nearest one may be another
+/// one now.
+const BACK: usize = 2;
 /// Pages with more possible pairs of lines than this are left to the search for single words. That is
 /// a page with 2000 free lines on each side.
 const MOST: usize = 4_000_000;
@@ -143,8 +147,13 @@ fn similar<'s>(
             lines.range(first.saturating_sub(1)..=last + 1).flat_map(|(_, lines)| lines).collect()
         };
         let weights = Weights::new(links, &all(of(before), &pages[0]), &all(of(after), &pages[1]));
-        let old = with_beside(of(before), &pages[0], &named.before, |word| links.before[word].is_none());
-        let new = with_beside(of(after), &pages[1], &named.after, |word| links.after[word].is_none());
+        let mut old = with_beside(of(before), &pages[0], &named.before, |word| links.before[word].is_none());
+        let mut new = with_beside(of(after), &pages[1], &named.after, |word| links.after[word].is_none());
+        // The other text breaks before or behind such a word, so it says nothing about whole lines.
+        let (inner_old, inner_new) =
+            (inner(before, of(before), &pages[0]), inner(after, of(after), &pages[1]));
+        old.retain(|line| !is_rest(before, line, &inner_new));
+        new.retain(|line| !is_rest(after, line, &inner_old));
         // What belongs to a line of another page stays free, until `flow` looks at it.
         let is_own = |old: &Words, new: &Words| {
             pages[0].contains(&before.items[old[0]].page) && pages[1].contains(&after.items[new[0]].page)
@@ -152,6 +161,27 @@ fn similar<'s>(
         doubtful.extend(join_alike(links, &weights, &old, &new, ALIKE, is_own));
     }
     doubtful
+}
+
+/// The words of all lines that have another one up to `BACK` words before them in the same line, each
+/// behind that other one.
+fn inner(side: &Side<'_>, lines: &Lines, pages: &[usize]) -> HashSet<[u32; 2]> {
+    let mut found = HashSet::new();
+    for line in pages.iter().filter_map(|page| lines.get(page)).flatten() {
+        let keys = keys(side, line);
+        for back in 1..=BACK {
+            found.extend(keys.iter().zip(keys.iter().skip(back)).map(|(first, second)| [*first, *second]));
+        }
+    }
+    found
+}
+
+/// Whether a line is only the last word of a text, which the other document has in one line with the
+/// words before it. Such words cross from one text to another when both break at other places.
+fn is_rest(side: &Side<'_>, line: &Words, inner: &HashSet<[u32; 2]>) -> bool {
+    let before = |word: &usize| side.items[*word].place.previous;
+    let is_inner = |word: usize| inner.contains(&[word, line[0]].map(|word| side.items[word].key));
+    line.len() < FEWEST && successors(before(&line[0]), before).take(BACK).any(is_inner)
 }
 
 /// The free lines of some pages, between the nearest ones of the pages before and behind. Pages the
