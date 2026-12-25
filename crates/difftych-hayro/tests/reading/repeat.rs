@@ -75,3 +75,18 @@ fn a_digest_of_a_file_is_the_same_on_every_machine() {
     let digests = Pdf::open(LATEX.to_vec()).unwrap().digests().unwrap();
     assert_eq!(digests, [Some(Digest(0x2edb4b5263cc6d2ea716f8872fed4514))]);
 }
+
+/// pdfTeX writes such paths. They must not count as drawn at the corner of the page.
+#[test]
+fn a_path_that_is_only_a_place_is_left_out() {
+    let inks = |content: &str| -> Vec<Rect> {
+        let pdf = Pdf::open(pages("", &[(content, "")]).bytes()).unwrap();
+        let page = pdf.read(&[0], 1).remove(0).unwrap();
+        page.drawing.elements.iter().map(|element| element.ink).collect()
+    };
+    for content in ["170 100 m S", "170 100 m f", "170 100 m B", "170 100 m 170 100 l S", "1 J 170 100 m S"] {
+        assert_eq!(inks(content), [], "{content}");
+    }
+    assert_eq!(inks("170 100 m 180 100 l S"), [Rect::new(170.0, 99.5, 180.0, 100.5)]);
+    assert_eq!(inks("1 J 170 100 m 170 100 l S").len(), 1, "a dot");
+}

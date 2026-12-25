@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use difftych_model::{
-    Blend, Content, Digest, Drawing, Element, Glyph, Group, Hasher, Image, Mask, MaskKind, Mode,
+    Blend, Cap, Content, Digest, Drawing, Element, Glyph, Group, Hasher, Image, Mask, MaskKind, Mode,
     Outline, Paint, Point, Rect, Tiling,
 };
 use hayro_interpret::font::{self, GlyphRun, PositionedGlyph};
@@ -241,7 +241,17 @@ impl<'a> Device<'a> for Recorder<'_, 'a> {
     fn draw_path(&mut self, path: &BezPath, props: DrawProps<'a>, draw_mode: &DrawMode) {
         let path = props.transform * path;
         let look = self.look(&props);
+        // A place alone draws nothing, but pdfTeX writes such paths. With a line to itself it is a dot
+        // for a pen with round or square ends. hayro adds such a line when it is filled, and makes one
+        // of no length 0.0001 long.
+        let place = path.control_box();
+        let only_place = place.width().max(place.height()) < 0.001;
+        let has_line = path.elements().iter().any(|part| !matches!(part, kurbo::PathEl::MoveTo(_)));
         for mode in modes(draw_mode, props.transform) {
+            let is_dot = has_line && matches!(&mode, Mode::Stroke(pen) if pen.cap != Cap::Butt);
+            if only_place && !is_dot {
+                continue;
+            }
             let ink = convert::ink(&path, &mode);
             self.push(Content::Path { shape: convert::shape(&path), mode }, &look, ink);
         }
