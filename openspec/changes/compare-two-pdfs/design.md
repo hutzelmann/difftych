@@ -71,6 +71,10 @@ start difftych, read its answer and show it in their own way.
 - **A frame that grew with its text.** Only the new text is changed, and what it pushed on is only
   shifted. The frame, and a connector that got longer, get no mark; the frame gets a note. A frame
   that changed without changed content inside is changed as a whole.
+- **A line that grew with its words**, such as the bar of a fraction, is treated in the same way. With
+  another colour or thickness, or without changed words, it is changed.
+- **Words that change places.** One or two single words that go elsewhere in their line are changed,
+  since the line says something else. Phrases, lines and columns are only shifted.
 
 ## What hayro does not give
 

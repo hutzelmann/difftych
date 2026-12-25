@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use super::bars::is_level;
 use super::links::{Links, far};
 use super::marks::Marks;
 use crate::Level;
@@ -87,7 +88,7 @@ impl Noted<'_, '_, '_> {
         })
     }
 
-    /// One note for each frame; a border and a fill inside it are one.
+    /// One note for each line and each frame; a border and a fill inside it are one.
     fn grown(&self, i: usize, j: usize) -> Vec<Note> {
         let (before, after) = (self.links.sides.before, self.links.sides.after);
         let mut seen: Vec<difftych_model::Rect> = Vec::new();
@@ -95,6 +96,15 @@ impl Noted<'_, '_, '_> {
         for (a, b) in &self.marks.grown {
             let (old, new) = (&before.items[*a], &after.items[*b]);
             if (old.page, new.page) != (i, j) {
+                continue;
+            }
+            if is_level(&old.area) && is_level(&new.area) {
+                let text = format!(
+                    "a line changed its length with its words: {:.1} → {:.1} pt",
+                    old.area.width(),
+                    new.area.width()
+                );
+                notes.push(Note { code: "frame-grown", text, by: None });
                 continue;
             }
             let one = |other: &difftych_model::Rect| {

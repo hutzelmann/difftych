@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 use difftych_model::{Content, Mode, Point, Rect, Segment};
 
+use super::bars::{Bars, is_level};
 use super::items::Side;
 use super::links::{Link, Links, alike, far};
 use super::order;
@@ -18,7 +19,7 @@ const MOST: usize = 250_000;
 /// Nobody sees that a drawing is larger or smaller by so little, in pt.
 const UNSEEN: f32 = 1.0;
 /// A thing with a smaller side is a line.
-const THIN: f32 = 3.0;
+pub const THIN: f32 = 3.0;
 /// So near to a thing a connector ends that leads to it. Its head stands in between.
 const REACH: f32 = 14.0;
 /// The parts of a line under words have gaps up to this, in pt.
@@ -43,13 +44,18 @@ impl Stretch {
     fn growth(&self) -> f32 {
         (self.across[1] - self.across[0]).abs().max((self.down[1] - self.down[0]).abs())
     }
+
+    /// Whether only the length of a level line can have changed, not its thickness.
+    fn is_level(&self) -> bool {
+        (self.down[1] - self.down[0]).abs() <= NEAR
+    }
 }
 
 pub struct Marks {
     pub changed: Sides<Vec<bool>>,
     /// Differs, but only because of something else that has a mark.
     pub quiet: Sides<Vec<bool>>,
-    /// Frames that grew with their content, before and after.
+    /// Frames and lines that grew with their content, before and after.
     pub grown: Vec<(usize, usize)>,
 }
 
@@ -72,13 +78,23 @@ impl Marks {
         marks
     }
 
-    /// Finds frames that grew with changed words inside, then the connectors that lead to them or to
+    /// Finds frames and lines that grew with changed words, then the connectors that lead to them or to
     /// something else that moved.
     fn stretched(&mut self, links: &Links<'_, '_>, (i, j): (usize, usize)) {
         let (before, after) = (links.sides.before, links.sides.after);
         let fits = fits(links, (i, j));
+        if fits.is_empty() {
+            return;
+        }
         let mut moved: Vec<(Rect, Stretch)> = Vec::new();
+        let bars = Bars::new(links, (i, j));
         for (a, b, stretch) in &fits {
+            let changed = [&self.changed.before[..], &self.changed.after[..]];
+            if self.is_open(*a, *b) && stretch.is_level() && bars.grew(links, (*a, *b), changed) {
+                self.hush(*a, *b);
+                self.grown.push((*a, *b));
+                continue;
+            }
             let (old, new) = (&before.items[*a].area, &after.items[*b].area);
             let is_frame = |area: &Rect| area.width().min(area.height()) > THIN;
             let grew = is_frame(old)
@@ -99,7 +115,10 @@ impl Marks {
             }
         }
         for (a, b, _) in &fits {
-            if self.is_open(*a, *b) && leads(&ends((before, *a), (after, *b)), &moved) {
+            if self.is_open(*a, *b)
+                && !bars.divide((*a, *b))
+                && leads(&ends((before, *a), (after, *b)), &moved)
+            {
                 self.hush(*a, *b);
             }
         }
@@ -309,11 +328,7 @@ fn covered(area: &Rect, word: &Rect) -> f32 {
 
 /// Level lines, with short strokes in a row as one.
 fn lines(side: &Side<'_>, drawn: &[usize]) -> Vec<Rect> {
-    let mut thin: Vec<Rect> = drawn
-        .iter()
-        .map(|i| side.items[*i].area)
-        .filter(|area| area.height() <= THIN && area.width() > area.height())
-        .collect();
+    let mut thin: Vec<Rect> = drawn.iter().map(|i| side.items[*i].area).filter(is_level).collect();
     thin.sort_by(|a, b| {
         let level = |area: &Rect| (area.top * 2.0).round();
         level(a).total_cmp(&level(b)).then(a.left.total_cmp(&b.left))

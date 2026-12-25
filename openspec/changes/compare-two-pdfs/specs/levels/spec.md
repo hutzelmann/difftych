@@ -255,6 +255,20 @@ changed without changed content inside SHALL be changed as a whole.
 - **THEN** the new words are changed, the words pushed on by them are only shifted, and the frame,
   the words before them and the text outside get no mark
 
+### Requirement: Lines that are as long as their words
+A level line that is as long as the words directly above or below it, such as the bar of a fraction
+or a root or a line over or under words, SHALL get no mark but a note when it got longer or shorter
+because these words changed. If it changed in any other way, it SHALL be changed.
+
+#### Scenario: A line grows with its words
+- **WHEN** words are added at the bar of a fraction or a root, or at a line over or under words, and
+  the line gets longer with them
+- **THEN** the new words are changed and the line gets no mark
+
+#### Scenario: A line at words changes in another way
+- **WHEN** such a line gets another colour or thickness, or gets longer while its words stay
+- **THEN** the line is changed on both sides
+
 ### Requirement: Insertion spots
 Where words were inserted, the side that lacks them SHALL carry a mark at most 3 pt wide at the
 place where they went in, with the level changed. It SHALL lie in the line the words belong to. An

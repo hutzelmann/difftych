@@ -1,0 +1,17 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=120pt, margin=20pt]{geometry}
+\usepackage{xcolor}
+\newcommand{\lined}[3]{\leavevmode\setbox0\hbox{#3}\rlap{\color{#2}\rule[-2pt]{\wd0}{#1}}\box0\relax}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\lined{0.4pt}{black}{Go} and look at the garden.
+
+\newpage
+\lined{0.4pt}{blue}{Go} and look at the garden.
+
+\newpage
+The mean of the sample is
+\[ m = \frac{\hbox to 6pt{\hss$a$\hss}}{n} + c \]
+and the result holds for every start.
+\end{document}

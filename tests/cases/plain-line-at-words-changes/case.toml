@@ -1,0 +1,51 @@
+id = "plain-line-at-words-changes"
+spec = "levels"
+scenario = "A line at words changes in another way"
+source = ["before.tex", "after.tex"]
+
+# The line gets longer with its words and also thicker, so the words look different too.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Go", [19.9, 31.5, 32.7, 31.9]]
+shifted = [{ text = "and look at the garden.", by = [17.71, 0] }]
+any = [[31, 20, 37, 33]]
+
+[page.expect.after]
+changed = ["Go out", [19.9, 31.0, 50.4, 31.9]]
+shifted = [{ text = "and look at the garden.", by = [17.71, 0] }]
+
+# The line gets longer with its words and also another colour.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Go", [19.9, 31.5, 32.7, 31.9]]
+shifted = [{ text = "and look at the garden.", by = [17.71, 0] }]
+any = [[31, 20, 37, 33]]
+
+[page.expect.after]
+changed = ["Go out", [19.9, 31.5, 50.4, 31.9]]
+shifted = [{ text = "and look at the garden.", by = [17.71, 0] }]
+
+# The bar gets longer, but the words above and below it stay.
+[[page]]
+before = 3
+after = 3
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = [[159.2, 51.1, 165.2, 51.5]]
+shifted = [{ text = "m =", by = [-26.9, 0] }, { text = "+ c", by = [26.9, 0] }]
+
+[page.expect.after]
+changed = [[132.3, 51.1, 192.1, 51.5]]
+shifted = [{ text = "m =", by = [-26.9, 0] }, { text = "+ c", by = [26.9, 0] }]

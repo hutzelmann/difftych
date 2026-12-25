@@ -1,0 +1,117 @@
+id = "plain-line-grows-with-words"
+spec = "levels"
+scenario = "A line grows with its words"
+also = [{ spec = "result-format", scenario = "A line grows with its words" }]
+source = ["before.tex", "after.tex"]
+
+# The bar of a fraction. The line itself has no mark: it lies in no box of the lists below.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [
+    "small-shift",
+    { code = "frame-grown", text = "a line changed its length with its words: 6.0 → 55.9 pt" },
+]
+
+[page.expect.before]
+shifted = [
+    { text = "m =", by = [-24.96, 2.63] },
+    { text = "a", by = [-25.31, 2.63] },
+    { text = "+ c", by = [24.96, 2.63] },
+]
+spots = [[163, 38, 169, 51]]
+
+[page.expect.after]
+changed = ["+ b + d + e"]
+shifted = [
+    { text = "m =", by = [-24.96, 2.63] },
+    { text = "a", by = [-25.31, 2.63] },
+    { text = "+ c", by = [24.96, 2.63] },
+]
+
+# The bar of a root.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = [
+    { code = "frame-grown", text = "a line changed its length with its words: 21.7 → 39.1 pt" },
+]
+
+[page.expect.before]
+shifted = [{ text = "is the length of the side.", by = [17.37, 0] }]
+spots = [[48, 20, 55, 33]]
+
+[page.expect.after]
+changed = [{ text = "+", nth = 2 }, "d"]
+shifted = [{ text = "is the length of the side.", by = [17.37, 0] }]
+
+# A line over letters.
+[[page]]
+before = 3
+after = 3
+status = "changed"
+notes = [
+    { code = "frame-grown", text = "a line changed its length with its words: 15.5 → 32.0 pt" },
+]
+
+[page.expect.before]
+changed = ["AB"]
+shifted = [{ text = "is the way from start to end.", by = [16.45, 0] }]
+
+[page.expect.after]
+changed = ["ABDE"]
+shifted = [{ text = "is the way from start to end.", by = [16.45, 0] }]
+
+# A line under words.
+[[page]]
+before = 4
+after = 4
+status = "changed"
+notes = [
+    { code = "frame-grown", text = "a line changed its length with its words: 12.8 → 30.5 pt" },
+]
+
+[page.expect.before]
+shifted = [{ text = "and look at the garden.", by = [17.71, 0] }]
+spots = [[31, 20, 37, 33]]
+
+[page.expect.after]
+changed = ["out"]
+shifted = [{ text = "and look at the garden.", by = [17.71, 0] }]
+
+# The line stands over some letters of a word.
+[[page]]
+before = 5
+after = 5
+status = "changed"
+notes = [
+    "small-shift",
+    { code = "frame-grown", text = "a line changed its length with its words: 9.5 → 19.4 pt" },
+]
+
+[page.expect.before]
+changed = ["xabc"]
+
+[page.expect.after]
+changed = ["xabdec"]
+
+# The numerator is a fraction itself, so two bars get longer.
+[[page]]
+before = 6
+after = 6
+status = "changed"
+notes = [
+    "small-shift",
+    { code = "frame-grown", text = "a line changed its length with its words: 4.3 → 34.4 pt" },
+    { code = "frame-grown", text = "a line changed its length with its words: 6.7 → 36.8 pt" },
+]
+
+[page.expect.before]
+changed = ["b"]
+shifted = [{ text = "m =", by = [-15.06, 1.36] }, { text = "+ c", by = [15.06, 1.36] }]
+
+[page.expect.after]
+changed = ["b+d+e+f"]
+shifted = [{ text = "m =", by = [-15.06, 1.36] }, { text = "+ c", by = [15.06, 1.36] }]

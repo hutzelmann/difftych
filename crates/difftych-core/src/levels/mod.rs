@@ -6,9 +6,10 @@
 //! 2. `partners`: partners on pages that belong together, by what stands around each thing,
 //! 3. `travel`: partners on other pages, for text and figures that are free so far,
 //! 4. `gaps`: single words between words that have a partner,
-//! 5. `marks`, `order`: frames that grew, lines under words, what came to lie on top,
+//! 5. `marks`, `bars`, `order`: frames and lines that grew, lines under words, what came to lie on top,
 //! 6. `spots`, `regions`, `notes`, `causes`: what the reader gets.
 
+mod bars;
 mod causes;
 mod gaps;
 mod items;
