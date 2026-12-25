@@ -117,7 +117,9 @@ less than 0.5 pt.
 
 ### Requirement: A shift of its own
 Each word and each drawing SHALL have its own shift. What moved and also changed SHALL be changed,
-and the rest of the block it belongs to only shifted.
+and the rest of the block it belongs to only shifted. Whole lines, columns and longer phrases that
+change places SHALL be only shifted. A single word that goes to another place inside its line SHALL
+be changed, and so SHALL two single words that change places there: the line says something else.
 
 #### Scenario: A line flows to the next page
 - **WHEN** the last line of a page goes to the start of the next page
@@ -155,6 +157,18 @@ and the rest of the block it belongs to only shifted.
 #### Scenario: Lines change places
 - **WHEN** two lines change places
 - **THEN** both lines are only shifted and all others are unchanged
+
+#### Scenario: Two words change places
+- **WHEN** "from 12 to 15" becomes "from 15 to 12"
+- **THEN** both numbers are changed on both sides, and the words around them are unchanged
+
+#### Scenario: One word goes to another place in its line
+- **WHEN** the first word of a line becomes its last one
+- **THEN** that word is changed on both sides and the words between are only shifted
+
+#### Scenario: Phrases change places
+- **WHEN** two phrases of three words change places inside a line
+- **THEN** both phrases are only shifted and the words between them are unchanged
 
 #### Scenario: One column becomes two
 - **WHEN** the lower half of a column becomes a second column

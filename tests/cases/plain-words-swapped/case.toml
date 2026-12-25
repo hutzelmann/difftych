@@ -1,0 +1,48 @@
+id = "plain-words-swapped"
+spec = "levels"
+scenario = "Two words change places"
+also = [
+    { spec = "levels", scenario = "Phrases change places" },
+    { spec = "levels", scenario = "One word goes to another place in its line" },
+]
+source = ["before.tex", "after.tex"]
+
+# "from 12 to 15" becomes "from 15 to 12". Both words stay on the page, but the text says something else.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["12", "15"]
+
+[page.expect.after]
+changed = ["12", "15"]
+
+# The phrases are equally long, so all between them stays. 28 letters of 5.23 pt lie between the places.
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+
+[page.expect.before]
+shifted = [{ text = "ripe red apples", by = [146.45, 0] }, { text = "new green pears", by = [-146.45, 0] }]
+
+[page.expect.after]
+shifted = [{ text = "ripe red apples", by = [146.45, 0] }, { text = "new green pears", by = [-146.45, 0] }]
+
+# One word that goes to another place in its line is changed as well.
+[[page]]
+before = 3
+after = 3
+status = "changed"
+
+[page.expect.before]
+changed = ["today"]
+shifted = [{ text = "we walk along the river", by = [-31.38, 0] }]
+spots = [[170, 20, 177, 33]]
+
+[page.expect.after]
+changed = ["today"]
+shifted = [{ text = "we walk along the river", by = [-31.38, 0] }]
+spots = [[15, 20, 21, 33]]
