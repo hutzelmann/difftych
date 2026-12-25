@@ -3,10 +3,10 @@
 ## ADDED Requirements
 
 ### Requirement: Matching by content
-Pages SHALL be matched by what stands on them, never by page number or label alone. A page
-without a partner SHALL be `added` or `removed`. Where nothing else decides, the place in the
-document SHALL decide. A page that has an equal partner SHALL NOT meet one that merely has the same
-words.
+Pages SHALL be matched by what stands on them. Page labels, printed page numbers, headers and
+footers SHALL have no say. A page without a partner SHALL be `added` or `removed`. Where nothing
+else decides, the place in the document SHALL decide. A page that has an equal partner SHALL NOT
+meet one that merely has the same words.
 
 #### Scenario: One page inserted
 - **WHEN** a page is inserted in the middle of a document
@@ -27,6 +27,14 @@ words.
 #### Scenario: Pages without text
 - **WHEN** pages hold only drawings and one of the drawings changes
 - **THEN** each page meets the page at its own place
+
+#### Scenario: Pictures with a printed page number
+- **WHEN** pages hold a picture and a footer with the page number, and a page is inserted
+- **THEN** each picture meets itself, not the one that had its number, and the new page is added
+
+#### Scenario: A page that holds only a footer
+- **WHEN** a page without content is inserted that has the footer of all others
+- **THEN** it is added, and no page counts as split
 
 #### Scenario: Pages added at both ends
 - **WHEN** a page is added before the first and one after the last page
@@ -68,6 +76,11 @@ words.
 - **WHEN** the steps of a slide hold the same words, each with another line in red, and one is taken
   out
 - **THEN** that step is removed and every other page is unchanged
+
+#### Scenario: An item is inserted in a list shown in steps
+- **WHEN** a list is built up in steps, a new item goes in the middle and every page has a number
+- **THEN** the first step that shows the item is added, and each other step meets its own earlier
+  version
 
 #### Scenario: The last steps only
 - **WHEN** the earlier PDF shows slides in steps and the later one holds only the last step of each

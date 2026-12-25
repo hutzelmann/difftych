@@ -19,7 +19,7 @@ fn page(lines: &[String]) -> Page {
             Some(line) => (line, [255, 0, 0, 255]),
             None => (line.as_str(), [0, 0, 0, 255]),
         };
-        for (column, word) in line.split(' ').enumerate() {
+        for (column, word) in line.split(' ').enumerate().filter(|(_, word)| !word.is_empty()) {
             let (x, y) = (20.0 + 60.0 * column as f32, 30.0 + 15.0 * row as f32);
             let mut look = Hasher::default();
             look.bytes(word.as_bytes());
@@ -228,6 +228,29 @@ fn an_equal_page_wins_against_pages_that_are_nearly_equal() {
     let comparison = compare(&before, &after, true, &Settings::default());
     assert_eq!(pairs(&comparison), [(1, 1), (2, 4), (3, 2), (4, 3), (5, 5)]);
     assert_eq!(comparison.pages.iter().filter(|pair| pair.moved).count(), 1);
+}
+
+/// The pages differ in one word and in the number at their lower edge.
+#[test]
+fn printed_page_numbers_have_no_say() {
+    // Row 17 stands 285 pt down on a page of 300 pt.
+    let numbered = |pages: &[usize], day: &str| -> Vec<Lines> {
+        let page = |(at, topic): (usize, &usize)| {
+            let mut lines = vec![String::new(); 18];
+            lines[0] = "Same title".into();
+            lines[5] = format!("all pages say this but topic{topic}");
+            lines[17] = format!("{day} page {}", at + 1);
+            lines
+        };
+        pages.iter().enumerate().map(page).collect()
+    };
+    let before = numbered(&[1, 2, 3, 4, 5, 6, 7], "Monday");
+    let removed = compare(&before, &numbered(&[1, 2, 3, 5, 6, 7], "Friday"), true, &Settings::default());
+    assert_eq!(pairs(&removed), [(1, 1), (2, 2), (3, 3), (5, 4), (6, 5), (7, 6)]);
+    assert_eq!(alone(&removed, Status::Removed), [4]);
+    let swapped = compare(&before, &numbered(&[1, 2, 4, 3, 5, 6, 7], "Friday"), true, &Settings::default());
+    assert_eq!(pairs(&swapped), [(1, 1), (2, 2), (3, 4), (4, 3), (5, 5), (6, 6), (7, 7)]);
+    assert_eq!(swapped.pages.iter().filter(|pair| pair.moved).count(), 1);
 }
 
 /// Numbers that look random and are the same on every run.

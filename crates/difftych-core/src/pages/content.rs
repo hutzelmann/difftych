@@ -5,9 +5,10 @@ use std::collections::{BTreeMap, HashMap};
 
 use difftych_model::{Content, Digest, Drawing, Hasher, Mode, Page, Paint, Rect, Word};
 
+use super::running::Running;
 use crate::look;
 
-/// Words, title and drawings of one page. Places do not count.
+/// Words, title and drawings of one page, without headers and footers. Places do not count.
 #[derive(Debug, Clone, Default)]
 pub struct Contents {
     /// How often each word occurs, by its number in the [`Vocabulary`].
@@ -31,12 +32,12 @@ pub struct Vocabulary {
     looks: HashMap<(u32, Digest), u32>,
     /// The word of each look.
     word_of: Vec<u32>,
-    drawings: HashMap<u128, u32>,
+    drawings: HashMap<Digest, u32>,
 }
 
 impl Vocabulary {
-    pub fn read(&mut self, page: &Page) -> Contents {
-        let words: Vec<&Word> = page.words.iter().filter(|word| !word.hidden).collect();
+    pub fn read(&mut self, page: &Page, running: &Running) -> Contents {
+        let words = running.without(page);
         let mut counts: BTreeMap<u32, u32> = BTreeMap::new();
         let mut looks: BTreeMap<u32, u32> = BTreeMap::new();
         for word in &words {
@@ -50,7 +51,8 @@ impl Vocabulary {
             *looks.entry(look).or_default() += 1;
         }
         let mut drawings: BTreeMap<u32, u32> = BTreeMap::new();
-        for key in keys(&page.drawing) {
+        let frame = &page.drawing.frame;
+        for (key, _) in keys(&page.drawing).filter(|(key, area)| !running.holds(*key, area, frame)) {
             let next = self.drawings.len() as u32;
             *drawings.entry(*self.drawings.entry(key).or_insert(next)).or_default() += 1;
         }
@@ -107,9 +109,9 @@ fn title(words: &[&Word], frame: &Rect) -> Option<String> {
     Some(line.iter().map(|word| word.text.as_str()).collect::<Vec<_>>().join(" "))
 }
 
-/// What is drawn beside the text, each by its kind, size and colour. The ground of the page is
+/// What is drawn beside the text, each by its kind, size and colour, and where. The ground of the page is
 /// left out.
-fn keys(drawing: &Drawing) -> impl Iterator<Item = u128> {
+pub fn keys(drawing: &Drawing) -> impl Iterator<Item = (Digest, Rect)> {
     let frame = drawing.frame;
     look::seen(drawing).filter_map(move |seen| {
         let mut hasher = Hasher::default();
@@ -127,7 +129,7 @@ fn keys(drawing: &Drawing) -> impl Iterator<Item = u128> {
         hasher.word(ink.width().round() as u64);
         hasher.word(ink.height().round() as u64);
         paint(&mut hasher, seen.element.paint.as_ref());
-        Some(hasher.finish().0)
+        Some((hasher.finish(), seen.area))
     })
 }
 

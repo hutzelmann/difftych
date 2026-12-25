@@ -61,8 +61,8 @@ in the [README](README.md).
 | --- | --- | --- |
 | P1 | A moved slide meets the wrong page | `P1-slide-moved` |
 | P3 | A slide behind a generated overview is not found | `P3-overview` |
-| P4 | Of ten removed slides one is shown | `P4-removed-and-added`, `P4-ten-removed` |
-| P5 | Steps of a slide are missing | `P5-coloured-step-removed`, `P5-coloured-steps-swapped`, `P5-handout`, `P5-step-added`, `P5-step-changed` |
+| P4 | Of ten removed slides one is shown | `P4-picture-inserted-with-footer`, `P4-removed-and-added`, `P4-ten-removed` |
+| P5 | Steps of a slide are missing | `P5-coloured-step-removed`, `P5-coloured-steps-swapped`, `P5-handout`, `P5-item-inserted-with-footer`, `P5-step-added`, `P5-step-changed` |
 | P6 | Tasks meet by page number instead of content | `P6-task-meets-itself` |
 | P9 | A whole document is paired page by page | `P9-whole-files` |
 
@@ -99,7 +99,7 @@ in the [README](README.md).
 | D8 | Several slides share a title | `D8-repeated-titles` |
 | D9 | All kinds of edit at once | `D9-every-kind-of-edit` |
 | D10 | Two documents have nothing in common | `D10-unrelated` |
-| D11 | Slides hold no text | `D11-blank-pages`, `D11-pictures-only` |
+| D11 | Slides hold no text | `D11-blank-pages`, `D11-only-a-footer`, `D11-pictures-only` |
 | D12 | Page labels printed in the text move on | `D12-printed-labels` |
 | D13 | Plain numbers are no page numbers | `D13-plain-numbers` |
 | D14 | Citations have other numbers | `D14-forms-of-citations`, `D14-rule-off` |

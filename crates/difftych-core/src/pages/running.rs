@@ -1,0 +1,203 @@
+//! What runs along the edge of the pages: headers, footers and printed page numbers. It tells
+//! where a page stands and not what is on it, so it has no say in which pages belong together.
+
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+
+use difftych_model::{Digest, Page, Rect, Word};
+
+use super::content::keys;
+use crate::compare::Pages;
+
+/// How far from the upper or lower edge such things stand, as a share of the height of the page.
+const EDGE: f32 = 0.15;
+/// They are not larger than the text, unlike a title.
+const LARGEST: f32 = 1.1;
+/// Words and drawings must be at one place on so many pages, and on half of all.
+const FEWEST: usize = 3;
+/// The same for numbers, which must count with the pages too.
+const FEWEST_NUMBERS: usize = 2;
+
+/// A place near the edge: how far down it is, in pt.
+type Height = i32;
+
+/// The headers and footers of some documents.
+#[derive(Debug, Default)]
+pub struct Running {
+    words: HashSet<(String, Height)>,
+    /// Words that hold a number, with "#" for each one, and which of its kind in the line it is.
+    numbers: HashSet<(String, Height, usize)>,
+    drawings: HashSet<(u128, Height)>,
+}
+
+impl Running {
+    /// Adds those of one document.
+    pub fn add(&mut self, pages: &Pages) {
+        let largest = LARGEST * usual_size(pages);
+        let mut words: BTreeMap<(String, Height), usize> = BTreeMap::new();
+        let mut numbers: BTreeMap<(String, Height, usize), Vec<(usize, Vec<u64>)>> = BTreeMap::new();
+        let mut drawings: BTreeMap<(u128, Height), usize> = BTreeMap::new();
+        for (page, held) in pages {
+            let edge = edge_words(held).into_iter().filter(|word| word.size <= largest);
+            let mut seen = BTreeSet::new();
+            for word in edge {
+                if !word.values.is_empty() {
+                    let place = (word.pattern, word.height, word.rank);
+                    numbers.entry(place).or_default().push((*page, word.values));
+                }
+                seen.insert((word.text.to_owned(), word.height));
+            }
+            seen.into_iter().for_each(|place| *words.entry(place).or_default() += 1);
+            let drawn: BTreeSet<_> = edge_drawings(held).collect();
+            drawn.into_iter().for_each(|place| *drawings.entry(place).or_default() += 1);
+        }
+        let often = |count: usize, fewest: usize| count >= fewest && 2 * count >= pages.len();
+        self.words
+            .extend(words.into_iter().filter(|(_, count)| often(*count, FEWEST)).map(|(place, _)| place));
+        self.drawings
+            .extend(drawings.into_iter().filter(|(_, count)| often(*count, FEWEST)).map(|(place, _)| place));
+        let counting = numbers
+            .into_iter()
+            .filter(|(_, found)| often(found.len(), FEWEST_NUMBERS) && counts_with_pages(found));
+        self.numbers.extend(counting.map(|(place, _)| place));
+    }
+
+    /// The words of a page that can be seen, without headers and footers.
+    pub fn without<'a>(&self, page: &'a Page) -> Vec<&'a Word> {
+        let running: BTreeSet<usize> = edge_words(page)
+            .into_iter()
+            .filter(|word| {
+                self.words.contains(&(word.text.to_owned(), word.height))
+                    || self.numbers.contains(&(word.pattern.clone(), word.height, word.rank))
+            })
+            .map(|word| word.index)
+            .collect();
+        let words = page.words.iter().enumerate();
+        words.filter(|(index, word)| !word.hidden && !running.contains(index)).map(|(_, word)| word).collect()
+    }
+
+    /// Whether something drawn stands on most pages at this place.
+    pub fn holds(&self, key: Digest, area: &Rect, frame: &Rect) -> bool {
+        height(area.top, area.bottom, frame).is_some_and(|height| self.drawings.contains(&(key.0, height)))
+    }
+}
+
+/// A word near the upper or lower edge.
+struct EdgeWord<'a> {
+    index: usize,
+    text: &'a str,
+    height: Height,
+    size: f32,
+    /// The text with "#" for each number.
+    pattern: String,
+    values: Vec<u64>,
+    /// How many words with this pattern stand before it in its line.
+    rank: usize,
+}
+
+fn edge_words(page: &Page) -> Vec<EdgeWord<'_>> {
+    let mut found: Vec<(f32, EdgeWord)> = Vec::new();
+    for (index, word) in page.words.iter().enumerate().filter(|(_, word)| !word.hidden) {
+        let Some(height) = height(word.origin.y, word.origin.y, &page.drawing.frame) else { continue };
+        let (pattern, values) = numbers_in(&word.text);
+        let word = EdgeWord { index, text: &word.text, height, size: word.size, pattern, values, rank: 0 };
+        found.push((page.words[index].origin.x, word));
+    }
+    // From left to right, since the order of drawing says nothing.
+    found.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut ranks: BTreeMap<(Height, String), usize> = BTreeMap::new();
+    let mut words: Vec<EdgeWord> = found.into_iter().map(|(_, word)| word).collect();
+    for word in words.iter_mut().filter(|word| !word.values.is_empty()) {
+        let rank = ranks.entry((word.height, word.pattern.clone())).or_default();
+        word.rank = *rank;
+        *rank += 1;
+    }
+    words
+}
+
+fn edge_drawings(page: &Page) -> impl Iterator<Item = (u128, Height)> {
+    let frame = page.drawing.frame;
+    keys(&page.drawing)
+        .filter_map(move |(key, area)| height(area.top, area.bottom, &frame).map(|height| (key.0, height)))
+}
+
+/// Where something stands, if all of it is near the same edge.
+fn height(top: f32, bottom: f32, frame: &Rect) -> Option<Height> {
+    let edge = EDGE * frame.height();
+    (bottom <= frame.top + edge || top >= frame.bottom - edge).then(|| bottom.round() as Height)
+}
+
+/// The size that most words of the document do not exceed.
+fn usual_size(pages: &Pages) -> f32 {
+    let words = pages.values().flat_map(|page| &page.words).filter(|word| !word.hidden);
+    let mut sizes: Vec<f32> = words.map(|word| word.size).collect();
+    sizes.sort_by(f32::total_cmp);
+    sizes.get(sizes.len() / 2).copied().unwrap_or(0.0)
+}
+
+/// "3:07" is "#:#" with 3 and 7.
+fn numbers_in(text: &str) -> (String, Vec<u64>) {
+    let (mut pattern, mut values) = (String::new(), Vec::<u64>::new());
+    let mut in_number = false;
+    for char in text.chars() {
+        let digit = char.to_digit(10).map(u64::from);
+        match (digit, values.last_mut()) {
+            (Some(digit), Some(value)) if in_number => {
+                *value = value.saturating_mul(10).saturating_add(digit)
+            }
+            (Some(digit), _) => {
+                pattern.push('#');
+                values.push(digit);
+            }
+            (None, _) => pattern.push(char),
+        }
+        in_number = digit.is_some();
+    }
+    (pattern, values)
+}
+
+/// Whether a number goes up with the pages. All steps of a slide may have one number, and "2:01"
+/// may follow "1:38". A few pages may break the order, since they may have been moved with their
+/// old number.
+fn counts_with_pages(found: &[(usize, Vec<u64>)]) -> bool {
+    let goes_on = |two: &&[(usize, Vec<u64>)]| {
+        let (from, to) = (&two[0], &two[1]);
+        let pages = (to.0 - from.0) as u64;
+        let step = from.1.iter().zip(&to.1).find(|(from, to)| from != to);
+        step.is_none_or(|(from, to)| to > from && to - from <= pages)
+    };
+    let steps = found.len().saturating_sub(1);
+    let good = found.windows(2).filter(goes_on).count();
+    found.iter().any(|(_, values)| *values != found[0].1) && 5 * good >= 4 * steps
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{counts_with_pages, numbers_in};
+
+    fn counts(texts: &[(usize, &str)]) -> bool {
+        counts_with_pages(&texts.iter().map(|(page, text)| (*page, numbers_in(text).1)).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn numbers_are_told_from_the_rest_of_a_word() {
+        assert_eq!(numbers_in("3:07"), ("#:#".to_owned(), vec![3, 7]));
+        assert_eq!(numbers_in("page12/40"), ("page#/#".to_owned(), vec![12, 40]));
+        assert_eq!(numbers_in("none"), ("none".to_owned(), vec![]));
+        assert_eq!(numbers_in("99999999999999999999999").1, [u64::MAX]);
+    }
+
+    #[test]
+    fn page_numbers_count_with_the_pages() {
+        assert!(counts(&[(0, "1"), (1, "2"), (2, "3")]));
+        assert!(counts(&[(4, "1"), (5, "1"), (6, "2"), (9, "4")]), "steps, and pages without one");
+        assert!(counts(&[(0, "1:07"), (1, "1:08"), (2, "2:01"), (3, "2:02")]), "chapters");
+        assert!(counts(&[(0, "9/12"), (1, "10/12")]), "with the number of pages");
+    }
+
+    #[test]
+    fn other_numbers_do_not() {
+        assert!(!counts(&[(0, "2026"), (1, "2026"), (2, "2026")]), "always the same");
+        assert!(!counts(&[(0, "5"), (1, "3"), (2, "8"), (3, "2")]), "up and down");
+        assert!(!counts(&[(0, "10"), (1, "20"), (2, "30")]), "faster than the pages");
+    }
+}

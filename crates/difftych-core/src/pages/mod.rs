@@ -1,6 +1,7 @@
 //! Which page of the earlier document belongs to which page of the later one.
 //!
-//! Page numbers, labels and bookmarks have no say. In this order:
+//! Page numbers, printed or not, labels and bookmarks have no say, and neither have headers and
+//! footers. In this order:
 //!
 //! 1. pairs the caller names,
 //! 2. long runs of pages with equal digests; none of these is read,
@@ -12,12 +13,14 @@
 mod chain;
 mod content;
 mod known;
+mod running;
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use chain::{Fit, gap, heaviest};
 use content::{Contents, Library, Likeness, Vocabulary, without};
 pub use known::Known;
+use running::Running;
 
 use crate::compare::Pages;
 use crate::result::Sides;
@@ -56,8 +59,12 @@ const NEARER: f64 = 1e-6;
 
 pub fn matched(known: &Known, before: &Pages, after: &Pages) -> Matching {
     let mut vocabulary = Vocabulary::default();
+    let mut running = Running::default();
+    for pages in [before, after] {
+        running.add(pages);
+    }
     let mut read = |pages: &Pages| -> BTreeMap<usize, Contents> {
-        pages.iter().map(|(number, page)| (*number, vocabulary.read(page))).collect()
+        pages.iter().map(|(number, page)| (*number, vocabulary.read(page, &running))).collect()
     };
     let contents = Sides { before: read(before), after: read(after) };
     let mut matcher = Matcher::new(known, &contents, &vocabulary);
