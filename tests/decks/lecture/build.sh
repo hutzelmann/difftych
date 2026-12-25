@@ -17,7 +17,7 @@ build() { # build <source> <name of the PDF> <date in seconds since 1970> <produ
 build deck.tex deck 1000000000 "first build"
 build deck_v2.tex deck_v2 1000000000 "first build"
 build deck.tex rebuilt 1100000000 "second build"
-# LaTeX writes the list of the pages last, so any program refuses half a file. In the order for the
-# web it comes first: some programs open the half and take the missing pages for removed ones.
-qpdf --linearize --object-streams=disable --deterministic-id deck_v2.pdf "$folder/web.pdf"
+# LaTeX writes the list of the pages last, so programs find no page in half a file. In the order for the
+# web it comes first: Poppler still counts 90 pages in the half, and Ghostscript draws 39 of them.
+qpdf --linearize --object-streams=generate --deterministic-id deck_v2.pdf "$folder/web.pdf"
 head -c $(($(wc -c < "$folder/web.pdf") / 2)) "$folder/web.pdf" > cut.pdf
