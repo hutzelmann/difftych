@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use difftych_model::Point;
 
 use super::items::{Side, same_look};
+use super::wording::Wording;
 use crate::look::Letters;
 use crate::result::Sides;
 
@@ -23,6 +24,8 @@ pub struct Links<'s, 'a> {
     pub sides: Sides<&'s Side<'a>>,
     pub before: Vec<Option<Link>>,
     pub after: Vec<Option<Link>>,
+    /// Known once whole rows have their partners.
+    pub wording: Option<Wording>,
     letters: Letters,
 }
 
@@ -58,12 +61,19 @@ impl<'s, 'a> Links<'s, 'a> {
             before: vec![None; before.items.len()],
             after: vec![None; after.items.len()],
             sides: Sides { before, after },
+            wording: None,
             letters: Letters::default(),
         }
     }
 
+    /// Whether two items may still be joined.
     pub fn is_free(&self, before: usize, after: usize) -> bool {
-        self.before[before].is_none() && self.after[after].is_none()
+        self.before[before].is_none() && self.after[after].is_none() && !self.are_apart(before, after)
+    }
+
+    /// Whether two words stand in rows that only have the cells in common that all rows have.
+    fn are_apart(&self, before: usize, after: usize) -> bool {
+        self.wording.as_ref().is_some_and(|wording| wording.are_apart(self, before, after))
     }
 
     /// How far a later item stands from an earlier one.

@@ -28,7 +28,7 @@ const NEEDED: [f32; 3] = [2.0, 1.4, 1.0];
 /// The same for what found no partner on another page either.
 const LEFT: [f32; 3] = [1.0, 0.8, 0.8];
 /// A word that went no further is the same one, whatever happened around it, in pt.
-const CLOSE: f32 = 8.0;
+pub const CLOSE: f32 = 8.0;
 const LEAD: f32 = 0.15;
 /// More possible pairs than this are not weighed one by one.
 const MOST_PAIRS: usize = 2500;
@@ -139,7 +139,7 @@ impl Search {
             .iter()
             .copied()
             .take_while(|after| down(after) <= wanted + 2.0 * SAME_WAY)
-            .find(|after| links.after[*after].is_none() && alike(links.way(before, *after), by, SAME_WAY))
+            .find(|after| alike(links.way(before, *after), by, SAME_WAY) && links.is_free(before, *after))
     }
 
     fn support(&self, links: &Links<'_, '_>, before: usize, after: usize) -> f32 {
@@ -233,7 +233,8 @@ fn possible(links: &Links<'_, '_>, index: &Index) -> Vec<(usize, usize)> {
         for page in pages.get(&item.group).into_iter().flatten() {
             let Some(same) = index.get(&(*page, item.key)) else { continue };
             if same.len() * counts[&(item.page, item.key)] <= MOST_PAIRS {
-                pairs.extend(same.iter().map(|after| (before, *after)));
+                pairs
+                    .extend(same.iter().map(|after| (before, *after)).filter(|(i, j)| links.is_free(*i, *j)));
             }
         }
     }

@@ -12,6 +12,7 @@ use super::items::Side;
 use super::links::{Links, far};
 use super::rows::Words;
 use super::travel::Named;
+use super::wording::Wording;
 
 /// A line of fewer words says little by itself, unless it stayed where it was.
 const FEWEST: usize = 2;
@@ -26,7 +27,7 @@ const SURE: f32 = 0.75;
 /// What two lines are worth that have just enough in common.
 const JUST: f32 = 0.01;
 /// A number counts less than another word, since inserting a line changes all numbers below it.
-const NUMBER: f32 = 0.25;
+pub const NUMBER: f32 = 0.25;
 /// So many lines at the end of the page before and at the start of the next one are looked at too.
 const BESIDE: usize = 8;
 /// Pages with more possible pairs of lines than this are left to the search for single words. That is
@@ -38,8 +39,11 @@ pub fn join(links: &mut Links<'_, '_>, named: &Named) {
     let groups = groups(links);
     same(links, &all(&before.rows), &all(&after.rows));
     flow(links, named, &groups, EQUAL);
+    // What follows joins what is only alike, so it has to know which rows were joined already.
+    links.wording = Some(Wording::new(links));
     let doubtful = similar(links, named, &groups, |side| &side.rows);
     flow(links, named, &groups, ALIKE);
+    links.wording = Some(Wording::new(links));
     // Two columns make one row, but each has its own lines.
     same(links, &all(&before.lines), &all(&after.lines));
     similar(links, named, &groups, |side| &side.lines);
@@ -48,6 +52,8 @@ pub fn join(links: &mut Links<'_, '_>, named: &Named) {
             links.join(before, after);
         }
     }
+    // By now more rows have partners.
+    links.wording = Some(Wording::new(links));
 }
 
 type Lines = BTreeMap<usize, Vec<Words>>;
@@ -101,6 +107,7 @@ fn same(links: &mut Links<'_, '_>, old: &[&Words], new: &[&Words]) {
 fn are_free(links: &Links<'_, '_>, old: &[usize], new: &[usize]) -> bool {
     old.iter().all(|word| links.before[*word].is_none())
         && new.iter().all(|word| links.after[*word].is_none())
+        && old.iter().zip(new).all(|(before, after)| links.is_free(*before, *after))
 }
 
 fn join_words(links: &mut Links<'_, '_>, old: &[usize], new: &[usize]) {
@@ -184,11 +191,22 @@ fn join_alike(
     if old.len() * new.len() > MOST {
         return doubtful;
     }
-    for (i, j) in align_rows(&weights.worths(old, new, needed)) {
+    let mut worths = weights.worths(old, new, needed);
+    if links.wording.is_some() {
+        for (old, worths) in old.iter().zip(&mut worths) {
+            for (new, worth) in new.iter().zip(worths).filter(|(_, worth)| **worth > 0.0) {
+                if !weights.held(old, new).iter().any(|(before, after)| links.is_free(*before, *after)) {
+                    *worth = 0.0;
+                }
+            }
+        }
+    }
+    for (i, j) in align_rows(&worths) {
         if !may_join(old[i], new[j]) {
             continue;
         }
-        let common = weights.held(old[i], new[j]);
+        let mut common = weights.held(old[i], new[j]);
+        common.retain(|(before, after)| links.is_free(*before, *after));
         // Of two lines side by side one may be another one now, and only share a word or two.
         for line in old[i].chunk_by(|_, word| !links.sides.before.items[*word].place.starts_line) {
             let of_line = || common.iter().copied().filter(|(word, _)| line.contains(word));

@@ -4,12 +4,13 @@
 //!
 //! 1. `items`: words and drawings, with equal numbers for equal contents,
 //! 2. `lines`: whole lines that stayed the same or nearly so, also over the end of a page,
-//! 3. `partners`: partners on pages that belong together, by what stands around each thing,
-//! 4. `travel`: partners on other pages, for text and figures that are free so far,
-//! 5. `gaps`: single words between words that have a partner,
-//! 6. `rules`, `borders`: the lines of tables, by the rows and columns they belong to,
-//! 7. `marks`, `bars`, `order`: frames and lines that grew, lines under words, what came to lie on top,
-//! 8. `spots`, `regions`, `notes`, `causes`: what the reader gets.
+//! 3. `wording`: which rows of one wording are two rows and share cells by chance only,
+//! 4. `partners`: partners on pages that belong together, by what stands around each thing,
+//! 5. `travel`: partners on other pages, for text and figures that are free so far,
+//! 6. `gaps`: single words between words that have a partner,
+//! 7. `rules`, `borders`: the lines of tables, by the rows and columns they belong to,
+//! 8. `marks`, `bars`, `order`: frames and lines that grew, lines under words, what came to lie on top,
+//! 9. `spots`, `regions`, `notes`, `causes`: what the reader gets.
 
 mod align;
 mod bars;
@@ -29,6 +30,7 @@ mod rows;
 mod rules;
 mod spots;
 mod travel;
+mod wording;
 
 use std::collections::{BTreeMap, BTreeSet};
 

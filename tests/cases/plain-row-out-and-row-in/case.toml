@@ -1,0 +1,33 @@
+id = "plain-row-out-and-row-in"
+spec = "levels"
+scenario = "One row is removed and another one is added"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+# The rows differ in their first cell only. The cells of the row that went away are not those of the new
+# one, although they look the same.
+[page.expect.before]
+unchanged = ["apple 10 kg ok", "garlic 10 kg ok"]
+changed = ["fern 10 kg ok"]
+shifted = [
+  { text = "birch 10 kg ok", by = [0, 11.96] },
+  { text = "cedar 10 kg ok", by = [0, 11.96] },
+  { text = "daisy 10 kg ok", by = [0, 11.96] },
+  { text = "elder 10 kg ok", by = [0, 11.96] },
+]
+spots = [[22, 21, 30, 46], [79, 21, 87, 46], [121, 21, 129, 46], [163, 21, 171, 46]]
+
+[page.expect.after]
+unchanged = ["apple 10 kg ok", "garlic 10 kg ok"]
+changed = ["zinnia 10 kg ok"]
+shifted = [
+  { text = "birch 10 kg ok", by = [0, 11.96] },
+  { text = "cedar 10 kg ok", by = [0, 11.96] },
+  { text = "daisy 10 kg ok", by = [0, 11.96] },
+  { text = "elder 10 kg ok", by = [0, 11.96] },
+]
+spots = [[22, 81, 30, 106], [79, 81, 87, 106], [121, 81, 129, 106], [163, 81, 171, 106]]

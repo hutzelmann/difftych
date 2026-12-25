@@ -144,6 +144,19 @@ be changed, and so SHALL two single words that change places there: the line say
 - **WHEN** a row is added to a table whose rows differ in their first cell only
 - **THEN** all cells of the new row are changed and all rows below it are only shifted
 
+#### Scenario: One row is removed and another one is added
+- **WHEN** a row is removed from such a table and another one is added at another place in it
+- **THEN** all cells of both rows are changed, also those that are the same in all rows
+
+#### Scenario: A new row stands where another one stood
+- **WHEN** a new row stands where another row of such a table stood
+- **THEN** the cells that look the same at that place get no mark, and only the others are changed
+
+#### Scenario: A row goes elsewhere and one of its cells changes
+- **WHEN** a row of such a table goes to another place in it, and a cell that does not name the row
+  changes
+- **THEN** only that cell is changed, and the rest of the row is only shifted
+
 #### Scenario: A table with equal cells flows over several pages
 - **WHEN** a row is added on the first page of such a table and the last row of each page goes to the
   next one

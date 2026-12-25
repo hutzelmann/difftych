@@ -1,0 +1,36 @@
+id = "plain-row-moves-with-a-new-cell"
+spec = "levels"
+scenario = "A row goes elsewhere and one of its cells changes"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+# "fern" goes from the sixth place to the second one and is "bad" there. Its name tells that it is the same
+# row. As with a new row, the other page has a narrow mark where the new cell came in, and one where the old
+# cell went away.
+[page.expect.before]
+unchanged = ["apple 10 kg ok", "garlic 10 kg ok"]
+changed = [[166.4, 81.1, 176.6, 88.1]]
+shifted = [
+  { text = "fern 10 kg", by = [0, -47.82] },
+  { text = "birch 10 kg ok", by = [0, 11.96] },
+  { text = "cedar 10 kg ok", by = [0, 11.96] },
+  { text = "daisy 10 kg ok", by = [0, 11.96] },
+  { text = "elder 10 kg ok", by = [0, 11.96] },
+]
+spots = [[163, 21, 171, 46]]
+
+[page.expect.after]
+unchanged = ["apple 10 kg ok", "garlic 10 kg ok"]
+changed = ["bad"]
+shifted = [
+  { text = "fern 10 kg", by = [0, -47.82] },
+  { text = "birch 10 kg ok", by = [0, 11.96] },
+  { text = "cedar 10 kg ok", by = [0, 11.96] },
+  { text = "daisy 10 kg ok", by = [0, 11.96] },
+  { text = "elder 10 kg ok", by = [0, 11.96] },
+]
+spots = [[163, 81, 171, 106]]

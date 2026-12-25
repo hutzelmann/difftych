@@ -58,8 +58,16 @@ fn opposite(links: &Links<'_, '_>, old: &[usize]) -> Vec<usize> {
 }
 
 fn longest_common(links: &Links<'_, '_>, old: &[usize], new: &[usize]) -> Vec<(usize, usize)> {
-    let same =
-        |i: usize, j: usize| links.sides.before.items[old[i]].key == links.sides.after.items[new[j]].key;
+    let items = (&links.sides.before.items, &links.sides.after.items);
+    // The numbers in front of rows are counted anew, so they may go on to the next row.
+    let is_number = |i: usize| {
+        let word = links.sides.before.word(i);
+        word.is_some_and(|word| !word.text.contains(char::is_alphabetic))
+    };
+    let same = |i: usize, j: usize| {
+        let (old, new) = (old[i], new[j]);
+        items.0[old].key == items.1[new].key && (is_number(old) || links.is_free(old, new))
+    };
     let found = align(old.len(), new.len(), |i, j| if same(i, j) { 1.0 } else { 0.0 });
     found.into_iter().map(|(i, j)| (old[i], new[j])).collect()
 }

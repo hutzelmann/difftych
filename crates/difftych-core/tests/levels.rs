@@ -613,3 +613,21 @@ fn a_border_between_two_changed_words_goes_with_the_rest_of_its_row() {
     assert_eq!(borders(&before, 1), [Level::Shifted; 5], "the row with two other words before");
     assert_eq!(borders(&after, 2), [Level::Shifted; 5], "and after");
 }
+
+#[test]
+fn lines_of_one_wording_removed_and_added_elsewhere_are_changed_as_a_whole() {
+    let new = "the zinnia bed gets water";
+    let [gone, come] = by_line(&WATER, &[WATER[0], new, WATER[1], WATER[2], WATER[4]]);
+    let (same, moved, changed) = (vec![Level::Unchanged], vec![Level::Shifted], vec![Level::Changed]);
+    assert_eq!(gone, [same.clone(), moved.clone(), moved.clone(), changed.clone(), same.clone()]);
+    assert_eq!(come, [same.clone(), changed, moved.clone(), moved, same]);
+}
+
+#[test]
+fn a_removed_line_and_a_new_one_on_the_next_page_share_nothing() {
+    let later = ["the fern bed gets water", "the garlic bed gets water", "the hazel bed gets water"];
+    let second = [later[0], later[1], "the zinnia bed gets water", later[2]];
+    let first = [WATER[0], WATER[2], WATER[3], WATER[4]];
+    let [[gone, _], [_, come]] = on_two_pages([&WATER, &later], [&first, &second], [100.0, 100.0]);
+    assert_eq!([&gone[1], &come[2]], [&[Level::Changed]; 2], "{gone:?} {come:?}");
+}

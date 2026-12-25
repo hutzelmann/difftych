@@ -1,0 +1,16 @@
+id = "plain-row-takes-a-place"
+spec = "levels"
+scenario = "A new row stands where another one stood"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+# Only the name looks different to the reader.
+[page.expect.before]
+changed = ["daisy"]
+
+[page.expect.after]
+changed = ["zinnia"]

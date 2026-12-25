@@ -63,6 +63,9 @@ fn runs(links: &Links<'_, '_>, named: &Named) -> Vec<(usize, usize, usize)> {
     for i in 0..old.items.len() {
         let Some(keys) = start(old, i, |i| is_free(old, &links.before, &named.before, i)) else { continue };
         for j in starts.get(&keys).into_iter().flatten().take(MOST) {
+            if !links.is_free(i, *j) {
+                continue;
+            }
             let back = (old.items[i].place.previous, new.items[*j].place.previous);
             if matches!(back, (Some(a), Some(b)) if links.is_free(a, b) && old.items[a].key == new.items[b].key)
             {
