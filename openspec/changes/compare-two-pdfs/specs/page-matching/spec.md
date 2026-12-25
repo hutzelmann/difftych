@@ -32,6 +32,11 @@ meet one that merely has the same words.
 - **WHEN** pages hold a picture and a footer with the page number, and a page is inserted
 - **THEN** each picture meets itself, not the one that had its number, and the new page is added
 
+#### Scenario: A page number larger than the header
+- **WHEN** pages hold only a picture, a header and a page number in larger letters, and a page is
+  inserted
+- **THEN** each picture meets itself, the new page is added, and no page counts as split
+
 #### Scenario: A page that holds only a footer
 - **WHEN** a page without content is inserted that has the footer of all others
 - **THEN** it is added, and no page counts as split

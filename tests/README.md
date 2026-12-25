@@ -66,6 +66,13 @@ magick -size 40x24 'gradient:#5a8cdc-#cde8dc' -fill '#3c783c' -draw 'rectangle 2
 magick -size 6x4 xc: -fx '(i+j)%2' +level-colors '#dce6f0,#1e5aa0' squares.png
 # N8-rounded-positions
 magick -size 8x8 xc: -fx '(i+j)%2' +level-colors '#dce6f0,#1e5aa0' squares.png
+# P4-picture-only-inserted
+magick -size 60x36 xc:white -fill none -stroke '#1e5aa0' -strokewidth 3 -draw 'circle 30,18 30,5' circle.png
+magick -size 60x36 xc:white -fill none -stroke '#b43c28' -strokewidth 3 -draw 'rectangle 10,6 50,30' frame.png
+magick -size 60x36 xc:white -fill '#3c783c' -draw 'polygon 10,31 30,5 50,31' triangle.png
+magick -size 60x36 xc:white -fill '#f0c83c' -draw 'rectangle 6,14 54,22' bar.png
+magick -size 60x36 xc:white -fill '#5a5a5a' -draw 'rectangle 26,4 34,32' post.png
+magick -size 60x36 xc:white -fill none -stroke '#783c96' -strokewidth 3 -draw 'line 8,5 52,31 line 8,31 52,5' cross.png
 ```
 
 ## `case.toml`

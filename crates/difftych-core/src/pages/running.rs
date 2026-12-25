@@ -10,7 +10,7 @@ use crate::compare::Pages;
 
 /// How far from the upper or lower edge such things stand, as a share of the height of the page.
 const EDGE: f32 = 0.15;
-/// They are not larger than the text, unlike a title.
+/// Words at the upper edge are not larger than the text, unless they are a title.
 const LARGEST: f32 = 1.1;
 /// Words and drawings must be at one place on so many pages, and on half of all.
 const FEWEST: usize = 3;
@@ -44,7 +44,7 @@ impl Running {
         let mut numbers: BTreeMap<(String, Height, usize), Vec<Numbered>> = BTreeMap::new();
         let mut drawings: BTreeMap<(u128, Height), usize> = BTreeMap::new();
         for (page, held) in pages {
-            let edge = edge_words(held).into_iter().filter(|word| word.size <= largest);
+            let edge = edge_words(held).into_iter().filter(|word| word.size <= largest || !word.may_be_title);
             let mut seen = BTreeSet::new();
             for word in edge {
                 if !word.values.is_empty() {
@@ -107,6 +107,10 @@ struct EdgeWord<'a> {
     values: Vec<u64>,
     /// How many words with this pattern stand before it in its line.
     rank: usize,
+    /// Only larger letters tell a title from a header, but where nearly all text is header and
+    /// footer, a page number may be the largest. No title stands at the lower edge or is a mere
+    /// number.
+    may_be_title: bool,
 }
 
 fn edge_words(page: &Page) -> Vec<EdgeWord<'_>> {
@@ -114,8 +118,9 @@ fn edge_words(page: &Page) -> Vec<EdgeWord<'_>> {
     for (index, word) in page.words.iter().enumerate().filter(|(_, word)| !word.hidden) {
         let Some(height) = height(word.origin.y, word.origin.y, &page.drawing.frame) else { continue };
         let (pattern, values) = numbers_in(&word.text);
-        let word = EdgeWord { index, text: &word.text, height, size: word.size, pattern, values, rank: 0 };
-        found.push((page.words[index].origin.x, word));
+        let (text, size, x) = (word.text.as_str(), word.size, word.origin.x);
+        found
+            .push((x, EdgeWord { index, text, height, size, pattern, values, rank: 0, may_be_title: false }));
     }
     // From left to right, since the order of drawing says nothing.
     found.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -126,7 +131,24 @@ fn edge_words(page: &Page) -> Vec<EdgeWord<'_>> {
         word.rank = *rank;
         *rank += 1;
     }
+    let middle = page.drawing.frame.top + page.drawing.frame.height() / 2.0;
+    let titles: Vec<(Height, f32)> = words
+        .iter()
+        .filter(|word| page.words[word.index].origin.y < middle && has_letters(&word.pattern))
+        .map(|word| (word.height, word.size))
+        .collect();
+    for word in &mut words {
+        // The number in "3 Results" belongs to the title.
+        word.may_be_title = titles.iter().any(|(height, size)| {
+            *height == word.height && *size <= LARGEST * word.size && word.size <= LARGEST * size
+        });
+    }
     words
+}
+
+/// Whether a pattern holds more than numbers and signs.
+fn has_letters(pattern: &str) -> bool {
+    pattern.chars().any(|char| char.is_alphanumeric() && ![SMALL_ROMAN, LARGE_ROMAN].contains(&char))
 }
 
 fn edge_drawings(page: &Page) -> impl Iterator<Item = (u128, Height)> {
@@ -245,7 +267,8 @@ fn counts_with_pages(found: &[Numbered]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{any_kind, counts_with_pages, numbers_in};
+    use super::{any_kind, counts_with_pages, edge_words, numbers_in};
+    use difftych_model::{Drawing, Page, Point, Rect, Word};
 
     fn counts(texts: &[(usize, &str)]) -> bool {
         counts_with_pages(&texts.iter().map(|(page, text)| (*page, numbers_in(text).1)).collect::<Vec<_>>())
@@ -268,6 +291,39 @@ mod tests {
         for word in ["iiii", "ixi", "vx", "iix", "cmd", "dim", "Iv", "Mix", "v2", "in", "–", ""] {
             assert!(numbers_in(word).1.iter().all(|value| *value == 2), "{word}");
         }
+    }
+
+    #[test]
+    fn a_number_in_a_title_belongs_to_the_title() {
+        // Each word with its left edge, baseline and size, on a page of 400 x 300 pt.
+        let words = |words: &[(&str, f32, f32, f32)]| -> Vec<(String, bool)> {
+            let word = |(text, x, y, size): &(&str, f32, f32, f32)| Word {
+                text: (*text).to_owned(),
+                size: *size,
+                origin: Point::new(*x, *y),
+                end: Point::new(x + size, *y),
+                ink: Rect::new(*x, y - size, x + size, *y),
+                elements: Vec::new(),
+                hidden: false,
+            };
+            let drawing = Drawing::new(Rect::new(0.0, 0.0, 400.0, 300.0));
+            let page = Page { words: words.iter().map(word).collect(), drawing, problems: Vec::new() };
+            edge_words(&page).iter().map(|word| (word.text.to_owned(), word.may_be_title)).collect()
+        };
+        let is = |text: &str, title| (text.to_owned(), title);
+        assert_eq!(
+            words(&[("3", 20.0, 30.0, 14.0), ("Results", 40.0, 30.0, 14.0)]),
+            [is("3", true), is("Results", true)]
+        );
+        // A page number beside a small header, and one at the lower edge.
+        assert_eq!(
+            words(&[("Notes", 20.0, 30.0, 8.0), ("3", 370.0, 30.0, 14.0)]),
+            [is("Notes", true), is("3", false)]
+        );
+        assert_eq!(
+            words(&[("Page", 20.0, 290.0, 14.0), ("3", 60.0, 290.0, 14.0)]),
+            [is("Page", false), is("3", false)]
+        );
     }
 
     #[test]

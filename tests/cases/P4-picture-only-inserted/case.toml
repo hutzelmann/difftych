@@ -1,0 +1,75 @@
+id = "P4-picture-only-inserted"
+spec = "page-matching"
+scenario = "A page number larger than the header"
+source = ["before.tex", "after.tex"]
+
+# The day in the header differs, so every page that stays is changed. This case is about which pages
+# meet; other cases look at the marks.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
+
+[[page]]
+after = 3
+status = "added"
+
+[[page]]
+before = 3
+after = 4
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
+
+[[page]]
+before = 4
+after = 5
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
+
+[[page]]
+before = 5
+after = 6
+status = "changed"
+
+[page.expect.before]
+rest = "any"
+changed = ["Monday"]
+
+[page.expect.after]
+rest = "any"
+changed = ["Friday"]
