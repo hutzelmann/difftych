@@ -1,0 +1,46 @@
+# Contributing to difftych
+
+The rules for the code are in [AGENTS.md](AGENTS.md). They hold for people and coding agents alike.
+
+## Setup
+
+- Rust through [rustup](https://rustup.rs), which installs the version `rust-toolchain.toml` pins
+- `cargo install cargo-deny --version 0.22.3 --locked` for the licence check
+- optional: [OpenSpec](https://github.com/Fission-AI/OpenSpec) to validate the specs,
+  `pdflatex` and `mutool` to build new cases, Poppler to look for private words inside PDFs
+
+Then `cargo xtask check` must pass. What is optional and missing is named and left out.
+
+| Check | Looks at | Alone |
+| --- | --- | --- |
+| format | `cargo fmt` | `cargo fmt --all` |
+| lints | clippy, with length and complexity of functions | `cargo clippy --workspace --all-targets` |
+| limits | length of files | `cargo xtask limits` |
+| imports | which crate may use what | `cargo xtask imports` |
+| licences | licences, banned crates, sources | `cargo deny check licenses bans sources` |
+| private words | files, history, commit messages | `cargo xtask private` |
+| specs | form of the specs | `openspec validate --all --strict` |
+| tests | all tests, cases included | `cargo test --workspace` |
+
+## Private words
+
+Whoever has private places keeps them in `openspec/local.md`, which git ignores. The check reads
+the list below the heading `## Private words`:
+
+```markdown
+## Private words
+
+- a word or a phrase, found as a whole word in any case
+- /a pattern between slashes/
+```
+
+Without that file the check says so and passes. It sees a commit message only after the commit, so
+run it again before pushing.
+
+## How a change goes through OpenSpec
+
+What difftych does is written in `openspec/specs/`, one folder per capability. A change of that
+behaviour is planned in `openspec/changes/<name>/` before it is built: `proposal.md`, `design.md`,
+`specs/`, `tasks.md`. When it is built, its requirements move into `openspec/specs/` and its folder
+into `openspec/changes/archive/`. A fix that brings the code back to what a spec says needs a case,
+not a change.

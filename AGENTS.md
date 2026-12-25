@@ -1,0 +1,44 @@
+# Working on difftych
+
+difftych compares two PDFs and gives every word and drawing one of three levels: unchanged, only
+shifted, changed. Precision comes first, speed second. This file is for people and coding agents
+alike.
+
+## Layout
+
+- `crates/difftych-model/`: the page model; no PDF library in it
+- `crates/difftych-hayro/`: reads PDFs into the page model; the only crate that knows hayro
+- `crates/difftych-core/`: the comparison, pure functions on the page model
+- `crates/difftych-cli/`: the program `difftych`
+- `tests/cases/`: pairs of PDFs with what must come out; `tests/harness/`: checks them
+- `xtask/`: the checks; `openspec/`: what the software does (`specs/`) and planned changes
+
+## Command
+
+`cargo xtask check` runs all checks and tests. It passes before a change is done. Do not weaken a
+test or an expectation to get there.
+
+## Rules
+
+- **Size.** The limits are in `limits.toml` (files) and `clippy.toml` (functions). Do not raise
+  them or switch them off; split the code.
+- **Imports.** `xtask/src/imports.rs` says which crate may use what. A new dependency needs a line
+  there, and a permissive licence (`deny.toml`).
+- **hayro** is pinned exactly. No type of it shows in the public side of `difftych-hayro`.
+- **MuPDF, Poppler** and other GPL or AGPL programs may only be called as outside programs, in
+  tests and helpers. Never link them or copy code from them.
+- **Cases.** Every scenario of the specs has a case, names its test, or waits with a reason in
+  `tests/waiting.toml`. Expectations are written by hand from looking at the pages, never copied
+  from what difftych answers. The format is in `tests/README.md`.
+- **Example sources** are short plain LaTeX, Typst or Marp that anyone can build with one call.
+- **Panics.** A broken PDF gives a message. `unwrap` and `panic!` are for tests only.
+
+## Commits
+
+Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `build:`), one topic each.
+
+## Public repository
+
+No course material, no names of people, private courses, repositories or tools, no home paths, in
+code, tests, PDFs, documents or commit messages. Such places and words belong in
+`openspec/local.md`, which git ignores; `cargo xtask private` looks for them.
