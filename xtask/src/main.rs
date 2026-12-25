@@ -6,6 +6,7 @@ mod engine;
 mod files;
 mod imports;
 mod limits;
+mod lints;
 mod private;
 
 use std::process::ExitCode;
