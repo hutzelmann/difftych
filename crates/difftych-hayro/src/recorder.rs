@@ -9,7 +9,6 @@ use difftych_model::{
 };
 use hayro_interpret::font::{self, GlyphRun, PositionedGlyph};
 use hayro_interpret::hayro_cmap::WritingMode;
-use hayro_interpret::hayro_syntax::object::{ObjectIdentifier, Stream};
 use hayro_interpret::hayro_syntax::xref::XRef;
 use hayro_interpret::kurbo::{self, Affine, BezPath, Shape as _};
 use hayro_interpret::pattern::Pattern;
@@ -32,8 +31,7 @@ pub(crate) struct Caches<'a> {
     pub(crate) whole: Known,
     masks: HashMap<u128, Arc<Mask>>,
     tilings: HashMap<u128, Arc<Tiling>>,
-    contents: Contents<'a>,
-    images: HashMap<ObjectIdentifier, Digest>,
+    pub(crate) contents: Contents<'a>,
     /// By the place of the shading in memory. It is kept, so the place is not used again.
     shadings: HashMap<*const ShadingType, (Arc<ShadingType>, Digest)>,
 }
@@ -47,7 +45,6 @@ impl<'a> Caches<'a> {
             masks: HashMap::new(),
             tilings: HashMap::new(),
             contents: Contents::new(xref, true),
-            images: HashMap::new(),
             shadings: HashMap::new(),
         }
     }
@@ -189,24 +186,6 @@ impl<'c, 'a> Recorder<'c, 'a> {
             mode: Mode::Invisible,
         }
     }
-
-    fn image_digest(&mut self, stream: &Stream<'_>) -> Digest {
-        let id = stream.obj_id();
-        // Images inside the content of a page are no objects and have the number 0.
-        if id.obj_number != 0
-            && let Some(known) = self.caches.images.get(&id)
-        {
-            return *known;
-        }
-        let raw = || {
-            let mut hasher = Hasher::default();
-            hasher.bytes(&stream.raw_data());
-            hasher.finish()
-        };
-        let digest = self.caches.contents.stream(stream).unwrap_or_else(raw);
-        self.caches.images.insert(id, digest);
-        digest
-    }
 }
 
 /// The ways of painting; hayro may name two at once.
@@ -272,12 +251,12 @@ impl<'a> Device<'a> for Recorder<'_, 'a> {
 
     fn draw_image(&mut self, image: hayro::Image<'a, '_>, props: ImageDrawProps<'a>) {
         let (digest, paint) = match &image {
-            hayro::Image::Raster(image) => (self.image_digest(image.stream()), None),
+            hayro::Image::Raster(image) => (self.caches.contents.image(image.stream()), None),
             hayro::Image::Stencil(image) => {
                 let mut paint = None;
                 // hayro shows the colour only together with the pixels; a few of them will do.
                 image.with_stencil(|_, with| paint = Some(self.paint(with)), Some((1, 1)));
-                (self.image_digest(image.stream()), paint)
+                (self.caches.contents.image(image.stream()), paint)
             }
         };
         let size = [image.width(), image.height()];

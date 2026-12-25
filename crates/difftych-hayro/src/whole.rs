@@ -4,24 +4,27 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use difftych_model::Problem;
-use hayro_interpret::hayro_syntax::Filter;
 use hayro_interpret::hayro_syntax::object::{Array, Dict, MaybeRef, Object, ObjectIdentifier, Stream};
 use hayro_interpret::hayro_syntax::page::{Page, Resources};
 
+use crate::content::Contents;
+use crate::packing::State;
 use crate::syntax::{self, Kind, Syntax};
 use crate::{Unreadable, tree};
 
 /// What is known of the parts that pages share. Use it for one document only.
 #[derive(Default)]
-pub(crate) struct Known {
-    contents: HashMap<ObjectIdentifier, Rc<Syntax>>,
-    states: HashMap<ObjectIdentifier, State>,
-}
+pub(crate) struct Known(HashMap<ObjectIdentifier, Rc<Syntax>>);
 
 /// An error when nothing of the content can be read; otherwise everything about the page, its
 /// forms, patterns, fonts, images and annotations that is missing or damaged.
-pub(crate) fn check(page: &Page<'_>, known: &mut Known) -> Result<BTreeSet<Problem>, Unreadable> {
-    let mut check = Check { known, problems: BTreeSet::new(), seen: HashSet::new(), next: Vec::new() };
+pub(crate) fn check(
+    page: &Page<'_>,
+    known: &mut Known,
+    contents: &mut Contents<'_>,
+) -> Result<BTreeSet<Problem>, Unreadable> {
+    let mut check =
+        Check { known, contents, problems: BTreeSet::new(), seen: HashSet::new(), next: Vec::new() };
     let state = check.streams_of(page)?;
     let resources = Rc::new(page.resources().clone());
     let syntax = syntax::read(page.page_stream().unwrap_or_default());
@@ -34,15 +37,16 @@ pub(crate) fn check(page: &Page<'_>, known: &mut Known) -> Result<BTreeSet<Probl
     Ok(check.problems)
 }
 
-struct Check<'k, 'a> {
+struct Check<'k, 'x, 'a> {
     known: &'k mut Known,
+    contents: &'k mut Contents<'x>,
     problems: BTreeSet<Problem>,
     seen: HashSet<ObjectIdentifier>,
     /// Contents to look at, with the resources they use when they have none of their own.
     next: Vec<(Stream<'a>, Rc<Resources<'a>>)>,
 }
 
-impl<'a> Check<'_, 'a> {
+impl<'a> Check<'_, '_, 'a> {
     /// The state of the content as a whole.
     fn streams_of(&mut self, page: &Page<'_>) -> Result<State, Unreadable> {
         let parts: Vec<Option<Stream<'_>>> = match page.raw().get::<Object<'_>>(b"Contents") {
@@ -58,7 +62,8 @@ impl<'a> Check<'_, 'a> {
             None if !page.raw().contains_key(b"Contents") => Vec::new(),
             _ => return Err(Unreadable("the content of the page cannot be found".into())),
         };
-        let states: Vec<State> = parts.iter().map(|part| part.as_ref().map_or(State::Lost, state)).collect();
+        let states: Vec<State> =
+            parts.iter().map(|part| part.as_ref().map_or(State::Lost, State::of)).collect();
         if !states.is_empty() && states.iter().all(|state| *state == State::Lost) {
             return Err(Unreadable("the content of the page cannot be decoded".into()));
         }
@@ -83,7 +88,7 @@ impl<'a> Check<'_, 'a> {
         }
         let state = self.whole(stream, Problem::DamagedContent);
         let new = || Rc::new(syntax::read(&stream.decoded_data().unwrap_or_default()));
-        let syntax = Rc::clone(self.known.contents.entry(id).or_insert_with(new));
+        let syntax = Rc::clone(self.known.0.entry(id).or_insert_with(new));
         let own = stream.dict().get::<Dict<'_>>(b"Resources");
         let resources = own.map_or_else(|| Rc::clone(outer), |own| Rc::new(Resources::new(own)));
         self.uses(&syntax, state, &resources);
@@ -91,9 +96,14 @@ impl<'a> Check<'_, 'a> {
 
     /// Whether the data of a stream can be unpacked and fits its checksum.
     fn whole(&mut self, stream: &Stream<'_>, otherwise: Problem) -> State {
-        let state = *self.known.states.entry(stream.obj_id()).or_insert_with(|| state(stream));
+        let state = self.contents.state(stream);
         self.expect(state <= State::Unproven, otherwise);
         state
+    }
+
+    fn image(&mut self, stream: &Stream<'_>) {
+        let state = self.contents.image_state(stream);
+        self.expect(state <= State::Unproven, Problem::UnreadableImage);
     }
 
     fn uses(&mut self, syntax: &Syntax, state: State, resources: &Rc<Resources<'a>>) {
@@ -138,10 +148,10 @@ impl<'a> Check<'_, 'a> {
         match tree::name(object.dict(), b"Subtype").as_deref() {
             Some(b"Form") => self.next.push((object, Rc::clone(resources))),
             Some(b"Image") => {
-                self.whole(&object, Problem::UnreadableImage);
+                self.image(&object);
                 for key in [b"SMask".as_slice(), b"Mask"] {
                     if let Some(mask) = object.dict().get::<Stream<'_>>(key) {
-                        self.whole(&mask, Problem::UnreadableImage);
+                        self.image(&mask);
                     }
                 }
             }
@@ -210,49 +220,6 @@ impl<'a> Check<'_, 'a> {
     }
 }
 
-/// From good to bad.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum State {
-    Whole,
-    /// It can be unpacked, but nothing says whether all of it is there.
-    Unproven,
-    Damaged,
-    Lost,
-}
-
-/// hayro gives what it could unpack of damaged data without a word, so compare the checksum.
-fn state(stream: &Stream<'_>) -> State {
-    let filters = stream.filters();
-    let plain = filters.as_slice() == [Filter::FlateDecode] && !stream.dict().contains_key(b"DecodeParms");
-    // Unpacking pictures only to see whether it works would take long, and hayro warns of them.
-    let picture = [Filter::DctDecode, Filter::JpxDecode, Filter::Jbig2Decode, Filter::CcittFaxDecode];
-    if filters.iter().any(|filter| picture.contains(filter)) {
-        return State::Whole;
-    }
-    let Ok(data) = stream.decoded_data() else { return State::Lost };
-    let packed = stream.raw_data();
-    if filters.is_empty() {
-        // Zeros count as space in a content, so what they took the place of is gone unseen.
-        let zeros = || data.split(|byte| *byte != 0).any(|run| run.len() >= 8);
-        let promised = stream.dict().get::<u32>(b"Length").and_then(|length| usize::try_from(length).ok());
-        return if promised == Some(packed.len()) && !zeros() { State::Whole } else { State::Unproven };
-    }
-    if !plain {
-        return State::Unproven;
-    }
-    if packed.is_empty() {
-        return State::Lost;
-    }
-    // Some programs count a line end after the data into its length.
-    let end = &packed[packed.len().saturating_sub(8)..];
-    let sum = adler32(&data).to_be_bytes();
-    match end.windows(4).any(|window| window == sum) {
-        true => State::Whole,
-        false if data.is_empty() => State::Lost,
-        false => State::Damaged,
-    }
-}
-
 /// Whether the file ends as a PDF does and the list of its objects is where the end says. If not,
 /// hayro searches the file for objects, and what it does not find is missing without a word.
 pub(crate) fn has_its_end(file: &[u8]) -> bool {
@@ -296,31 +263,9 @@ fn has_objects(data: &[u8]) -> bool {
     starts || data.windows(6).any(|window| window == b"endobj")
 }
 
-fn adler32(data: &[u8]) -> u32 {
-    const MODULUS: u32 = 65_521;
-    let (mut a, mut b) = (1, 0);
-    // So many steps cannot overflow 32 bits.
-    for part in data.chunks(5552) {
-        for byte in part {
-            a += u32::from(*byte);
-            b += a;
-        }
-        a %= MODULUS;
-        b %= MODULUS;
-    }
-    b << 16 | a
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{adler32, has_its_end};
-
-    #[test]
-    fn checksums_are_those_of_zlib() {
-        assert_eq!(adler32(b""), 1);
-        assert_eq!(adler32(b"Wikipedia"), 0x11e6_0398);
-        assert_eq!(adler32(&[255; 100_000]), 0x149a_302c);
-    }
+    use super::has_its_end;
 
     #[test]
     fn a_file_has_its_end_when_the_list_of_objects_is_there() {

@@ -5,6 +5,7 @@ use hayro::vello_cpu::color::palette::css::WHITE;
 use hayro::{PixmapSettings, RenderCache, RenderSettings};
 use hayro_interpret::hayro_syntax::page::Page;
 
+use crate::content::Contents;
 use crate::whole::{self, Known};
 use crate::{Unreadable, Warnings};
 
@@ -14,7 +15,7 @@ const MOST_PIXELS: f32 = 100e6;
 const LONGEST_SIDE: f32 = 65_535.0;
 
 pub(crate) fn draw(page: &Page<'_>, scale: f32) -> Result<Picture, Unreadable> {
-    let mut problems = whole::check(page, &mut Known::default())?;
+    let mut problems = whole::check(page, &mut Known::default(), &mut Contents::new(page.xref(), false))?;
     let (width, height) = page.render_dimensions();
     let (width, height) = (width * scale, height * scale);
     let fits = width >= 1.0

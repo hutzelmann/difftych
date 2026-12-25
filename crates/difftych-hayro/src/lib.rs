@@ -8,6 +8,7 @@ mod guard;
 mod labels;
 mod navigation;
 mod outlines;
+mod packing;
 mod picture;
 mod recorder;
 mod strings;
@@ -129,7 +130,7 @@ impl Pdf {
     fn read_page<'a>(&'a self, page: usize, caches: &mut Caches<'a>) -> Result<Page, Unreadable> {
         let page = self.page(page)?;
         let read = guard::catch(|| {
-            let mut problems = whole::check(page, &mut caches.whole)?;
+            let mut problems = whole::check(page, &mut caches.whole, &mut caches.contents)?;
             let warnings = Warnings::default();
             let transform = convert::affine(page.initial_transform(true).as_coeffs());
             let frame = frame(page);

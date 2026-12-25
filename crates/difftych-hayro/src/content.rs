@@ -4,10 +4,11 @@ use std::collections::HashMap;
 
 use difftych_model::{Digest, Hasher};
 use hayro_interpret::hayro_syntax::Pdf;
-use hayro_interpret::hayro_syntax::object::{Dict, MaybeRef, ObjRef, Object, Stream};
+use hayro_interpret::hayro_syntax::object::{Dict, MaybeRef, ObjRef, Object, ObjectIdentifier, Stream};
 use hayro_interpret::hayro_syntax::page::Page;
 use hayro_interpret::hayro_syntax::xref::XRef;
 
+use crate::packing::State;
 use crate::tree;
 
 /// Deeper nesting is not followed; what holds it then has no digest.
@@ -21,6 +22,9 @@ pub(crate) struct Contents<'a> {
     known: HashMap<ObjRef, Option<Digest>>,
     /// Undo lossless compression, so that the same data compressed otherwise is the same.
     unpack: bool,
+    images: HashMap<ObjectIdentifier, Digest>,
+    /// Noted whenever data is unpacked, so that nobody has to unpack it again to know.
+    states: HashMap<ObjectIdentifier, State>,
 }
 
 /// Entries that lead away from what is drawn, or that change without an effect on it.
@@ -41,13 +45,39 @@ fn is_aside(key: &[u8]) -> bool {
 
 impl<'a> Contents<'a> {
     pub(crate) fn new(xref: &'a XRef, unpack: bool) -> Self {
-        Self { xref, known: HashMap::new(), unpack }
+        Self { xref, known: HashMap::new(), unpack, images: HashMap::new(), states: HashMap::new() }
     }
 
-    pub(crate) fn stream(&mut self, stream: &Stream<'_>) -> Option<Digest> {
+    pub(crate) fn image(&mut self, stream: &Stream<'_>) -> Digest {
+        let id = stream.obj_id();
+        // Images inside the content of a page are no objects and have the number 0.
+        if id.obj_number != 0
+            && let Some(known) = self.images.get(&id)
+        {
+            return *known;
+        }
         let mut hasher = Hasher::default();
-        self.add_stream(&mut hasher, stream, 0)?;
-        Some(hasher.finish())
+        if self.add_stream(&mut hasher, stream, 0).is_none() {
+            hasher = Hasher::default();
+            hasher.bytes(&stream.raw_data());
+        }
+        let digest = hasher.finish();
+        self.images.insert(id, digest);
+        digest
+    }
+
+    /// Whether the data of a stream can be unpacked and fits its checksum.
+    pub(crate) fn state(&mut self, stream: &Stream<'_>) -> State {
+        *self.states.entry(stream.obj_id()).or_insert_with(|| State::of(stream))
+    }
+
+    /// The same for an image. Its digest needs the same data, so both are made in one step, unless
+    /// this is for digests of packed data.
+    pub(crate) fn image_state(&mut self, stream: &Stream<'_>) -> State {
+        if self.unpack && !self.states.contains_key(&stream.obj_id()) {
+            self.image(stream);
+        }
+        self.state(stream)
     }
 
     fn add(&mut self, hasher: &mut Hasher, object: &Object<'_>, depth: usize) -> Option<()> {
@@ -104,9 +134,12 @@ impl<'a> Contents<'a> {
 
     fn add_stream(&mut self, hasher: &mut Hasher, stream: &Stream<'_>, depth: usize) -> Option<()> {
         // Pictures with a compression of their own, such as JPEG, stay packed.
-        if self.unpack
-            && let Ok(data) = stream.decoded_data()
-        {
+        let data = if self.unpack { stream.decoded_data().ok() } else { None };
+        let id = stream.obj_id();
+        if self.unpack && id.obj_number != 0 {
+            self.states.entry(id).or_insert_with(|| State::of_unpacked(stream, data.as_deref()));
+        }
+        if let Some(data) = data {
             let packing: &[&[u8]] = &[b"Filter", b"DecodeParms", b"F", b"DP"];
             self.add_entries(hasher, stream.dict(), depth, packing)?;
             hasher.bytes(&data);
