@@ -1,0 +1,185 @@
+# Where each known problem is proven
+
+The problems come from real work with comparisons of PDFs. Their ids stand at the start of the
+folder names in `tests/cases`. Of 118 problems 90 are the job of difftych. The other 28 cannot be
+solved by reading two PDFs: 12 belong to the caller, who starts difftych and chooses the two files,
+and 16 to the viewer, which shows the answer.
+
+What does not pass yet is listed in [waiting.toml](waiting.toml). How a case is written is explained
+in the [README](README.md).
+
+## difftych's job
+
+### Marks on a page
+
+| Id | What goes wrong, or must work | Proven by |
+| --- | --- | --- |
+| M1 | A new page shares words with others and is still new as a whole | `M1-page-added` |
+| M2 | A new page leaves no insertion spot on the page before it | `M2-no-spot-for-a-page` |
+| M3 | The inside of a frame stays dark although its border changed | `M3-frame-recoloured` |
+| M4 | A small mark changes the reading order and half the page lights up | `M4-mark-reorders-text` |
+| M5 | The spot for the first word of a line stands on the line above | `M5-first-word-removed` |
+| M6 | The spot for a lone new word stands at the wrong place | `M6-word-alone` |
+| M7 | A figure that stays is marked beside text that moved | `M7-text-beside-figure` |
+| M8 | Moved text cannot be told from changed text | `M8-line-on-top`, `M8-only-moved` |
+| M9 | A line with a single brace lights up in a program that moved | `M9-block-and-mark` |
+| M10 | A new symbol lights up empty paper on the other side | `M10-symbol-removed`, `M10-words-and-symbol` |
+| M11 | An added underline is not found | `M11-underline`, `M11-underlined-before` |
+| M12 | Fonts claim other heights and most of the page lights up | `M12-font-heights` |
+| M13 | The same, with words inserted in a label | `M13-font-heights-in-label` |
+| M14 | The same words with another font height count as changed | `M14-only-font-heights` |
+| M15 | A figure drawn in another order counts as many changed lines | `M15-other-drawing-order` |
+| M16 | Figures are not compared when the number of pages differs | `M16-page-added`, `M16-page-split` |
+| M17 | A figure that moves on its own counts as changed | `M17-figure-moves-alone` |
+| M18 | Columns or lines that change places light up | `M18-columns-swapped`, `M18-lines-swapped` |
+| M19 | A line that went to the next page is lost | `M19` |
+| M20 | A pale fill that changes is missed | `M20-pale-box` |
+| M22 | Another page size is not reported | `M22-wider-page` |
+| M23 | Hidden text lights up blank paper | `M23-hidden-text` |
+| M24 | One slide is inserted on a page that shows four | `M24-four-slides-on-a-page` |
+| M25 | A detail changes inside a figure that moved | `M25-line-added`, `M25-line-removed`, `M25-red-line-added` |
+| M26 | A shift just below the limit is not mentioned | `M26-at-the-limit`, `M26-lower-limit`, `M26-shift-8pt` |
+
+### Differences that are none
+
+| Id | What goes wrong, or must work | Proven by |
+| --- | --- | --- |
+| N1 | Pages without a visible change are listed | `N1-nothing-visible` |
+| N2 | Other page or citation numbers count as changes | `N2-citations`, `N2-page-number`, `N2-page-number-rule-off` |
+| N3 | A wider number moves the glyphs behind it a little | `N3-wider-number` |
+| N4 | One typo counts as many changed lines | `N4-typo` |
+| N5 | A line is read as two | `N5-line-in-two-pieces` |
+| N6 | Tasks behind an inserted one count as new | `N6-task-inserted` |
+| N7 | A resolved reference leaves loose marks | `N7-reference-resolved`, `N7-rule-off` |
+| N8 | Positions differ by rounding | `N8-rounded-positions`, `N8-tiny-move` |
+| N9 | Dates and file IDs differ | `N9-other-dates` |
+| N10 | Another number hides a line with another colour | `N10-number-and-colour` |
+
+### Which page meets which
+
+| Id | What goes wrong, or must work | Proven by |
+| --- | --- | --- |
+| P1 | A moved slide meets the wrong page | `P1-slide-moved` |
+| P3 | A slide behind a generated overview is not found | `P3-overview` |
+| P4 | Of ten removed slides one is shown | `P4-removed-and-added`, `P4-ten-removed` |
+| P5 | Steps of a slide are missing | `P5-handout`, `P5-step-added`, `P5-step-changed` |
+| P6 | Tasks meet by page number instead of content | `P6-task-meets-itself` |
+| P9 | A whole document is paired page by page | `P9-whole-files` |
+
+### Speed
+
+| Id | What goes wrong, or must work | Proven by |
+| --- | --- | --- |
+| V11 | The same input must give the same answer | needs a test: `tests/waiting.toml` |
+
+### Links, bookmarks, metadata, places of figures
+
+| Id | What goes wrong, or must work | Proven by |
+| --- | --- | --- |
+| L1 | Another address behind a link is not seen | `L1-link-address`, `L1-links` |
+| L3 | A renamed bookmark is not seen | `L3-bookmark-renamed` |
+| L4 | An empty title in the metadata stops the program | `L4-empty-title` |
+| L5 | Text runs over the edge of the page unnoticed | `L5-over-the-edge` |
+| L6 | A paragraph that breaks anew is not named | `L6-paragraph-reflowed` |
+| L7 | A figure jumps between two steps | `L7-figure-jumps`, `L7-image-jumps`; the jump itself waits for `openspec/changes/check-one-pdf` |
+| L8 | The same for a drawing made of paths and text | `L8-tikz-jumps`; as L7 |
+| L9 | Other metadata is not reported | `L9-title-in-metadata` |
+
+### Whole documents
+
+| Id | What goes wrong, or must work | Proven by |
+| --- | --- | --- |
+| D1 | One slide inserted | `D1-slide-inserted` |
+| D2 | Slides added before the first and after the last | `D2-added-at-the-ends` |
+| D3 | Slides removed at the start, in a row and at the end | `D3-removed-at-the-ends` |
+| D4 | One slide moved by five places | `D4-moved-five-places` |
+| D5 | An edited slide keeps its title | `D5-same-title` |
+| D6 | An edited slide has no title | `D6-without-a-title` |
+| D7 | A slide gives way to another one | `D7-page-replaced` |
+| D8 | Several slides share a title | `D8-repeated-titles` |
+| D9 | All kinds of edit at once | `D9-every-kind-of-edit` |
+| D10 | Two documents have nothing in common | `D10-unrelated` |
+| D11 | Slides hold no text | `D11-blank-pages`, `D11-pictures-only` |
+| D12 | Page labels printed in the text move on | `D12-printed-labels` |
+| D13 | Plain numbers are no page numbers | `D13-plain-numbers` |
+| D14 | Citations have other numbers | `D14-forms-of-citations`, `D14-rule-off` |
+| D15 | A citation is added | `D15-citation-added` |
+| D16 | Numbers in brackets are no citations | `D16-other-brackets` |
+| D17 | Two builds differ in their metadata only | `D17-rebuilt-deck` |
+| D18 | The same file twice, or a file without pages | `D18-no-pages-after`, `D18-no-pages-before`, `D18-same-file` |
+| D19 | A drawing is added and the text stays | `D19-drawing-added` |
+| D21 | A thousand slides | needs a test: `tests/waiting.toml` |
+| D22 | A file cannot be read | `D22-cut-file`; a missing file is tested in `cli.rs` |
+| D24 | The caller wants to see citation numbers | `D24-citation-rule-off` |
+| D25 | Another colour, underline or image with the same text | `D25-image-swapped`, `D25-word-recoloured`, `M11-underline` |
+| D26 | A page that only moved counts as changed | `D26-only-moved` |
+
+### PDFs made by Marp
+
+| Id | What goes wrong, or must work | Proven by |
+| --- | --- | --- |
+| G1 | A Marp deck is built twice | `G1-built-twice` |
+| G2 | Another browser version, a speaker note, bookmarks | `G2-bookmarks-added`, `G2-other-browser`, `G2-speaker-note` |
+| G3 | Another program wrote the PDF anew | `G3-written-anew` |
+| G4 | Only a soft shadow changes | `G4-shadow` |
+| G5 | Only the opacity of a text changes | `G5-opacity` |
+| G6 | A colour of the theme changes on many slides | `G6-theme-colour` |
+| G7 | The font size of the theme changes | `G7-font-size` |
+| G8 | A label in a generated diagram changes | `G8-diagram-label`, `G8-lower-limit` |
+| G9 | Pictures are replaced by similar ones | `G9-photo-with-equal-parts`, `G9-pictures-replaced` |
+| G10 | A line is added to a list shown in steps | `G10-line-in-steps` |
+| G11 | Slide numbers without page labels | `G11-number-by-place` |
+| G12 | Slides without page labels and bookmarks | `G12-moved-and-edited`, `G12-pages-swapped`, `G12-slide-moved` |
+| G13 | Boxes of glyphs are too high, or differ | `G13-other-font-boxes`, `G13-word` |
+| G14 | Another address behind a link, in Marp | `G14-link-address` |
+| G15 | A word changes in coloured code | `G15-word-in-code` |
+| G16 | Large pages take long | needs a test: `tests/waiting.toml` |
+
+### Plain changes
+
+These never went wrong and must stay right: all folders whose name starts with `plain-`.
+
+## The caller's job
+
+Both PDFs are right in these problems, and nothing in them shows the mistake. The last column says
+what the caller needs from difftych to solve them.
+
+| Id | Problem | Why difftych cannot solve it | What it needs |
+| --- | --- | --- | --- |
+| N11 | A PDF comes from an early LaTeX pass | only the caller knows which pass was the last | a cut file is refused (`D22-cut-file`) |
+| P2 | Pages that an edit changed elsewhere are not shown | which source was edited is not in a PDF | all pairs that differ, without a limit |
+| P7 | A page changed through a macro | a PDF does not name the macro | every changed page, and one note for one cause on many pages |
+| P8 | Nobody says which edit moved the numbers | that is in the sources | the note `renumbered`, and the added and removed pages |
+| B1 | The earlier page already holds another edit | only the caller knows what the reader saw last | `sha256` of both files |
+| B2 | The comparison starts before the edits of others | as B1 | as B1 |
+| B3 | Another edit on the same page | as B1 | a box and a level for each region |
+| B4 | Two edits on one page | as B1 | the same bytes for the same input |
+| B5 | A new page was revised and has no earlier version | the earlier round is another file | page pairs named by the caller † |
+| B6 | A new page is partly dimmed | the reader never saw its earlier version | as B5 † |
+| B7 | The earlier pages come from an old state | as B1 | as B1 |
+| B9 | The text beside the picture describes another state | difftych does not know that text | as B1 |
+
+## The viewer's job
+
+The answer is right in these problems and only its display is not.
+
+| Id | Problem | Why it is the viewer's | What it needs |
+| --- | --- | --- | --- |
+| M21 | Dark pages hardly show what is dimmed | the marks are right (`plain-dark-page`) | the colour of the page † |
+| B8 | An old picture is shown under an old address | addresses are given by the viewer | `sha256` of both files |
+| V1 | The two pages do not line up | placing them is layout | the size of both pages † |
+| V2 | A small task on a large blank page | the crop is the viewer's; the marks are right (`plain-page-grows`, `plain-word-and-lines`) | the box of all content † |
+| V3 | A tag at the far right keeps the crop wide | as V2 | as V2 † |
+| V4 | A picture is too tall for its format | the format is chosen by the viewer | boxes in pt, not in pixels |
+| V5 | Many steps are all shown large | how many are shown is layout | the label of each page † |
+| V6 | More than a hundred pairs on one web page | the limit is the viewer's | all pairs with their status |
+| V7 | A tall picture cannot be read when zoomed | zoom | the size of the pages † |
+| V8 | The zoom jumps when sides are switched | zoom | which page belongs to which |
+| V9 | Small pictures are drawn at full size | a style rule | nothing |
+| V10 | The label of a button is cut off | a style rule | nothing |
+| V12 | The crop takes a coloured page for content | as V2 | the box of all content, without the fill of the page † |
+| L2 | Boxes drawn around links disturb | drawing them is a choice | links apart from the regions |
+| D20 | Most of a document changed | how loudly that is shown is a choice | the status of each page |
+| D23 | The answer has nothing to single out, or a wrong form | what is shown then is a choice | `format`, `version`, `status` and the note `mostly-changed` |
+
+† Not in the [result format](../openspec/changes/compare-two-pdfs/specs/result-format/spec.md) yet.

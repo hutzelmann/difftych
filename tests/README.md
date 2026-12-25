@@ -11,7 +11,12 @@ tests/cases/<id>/
   before.words after.words   where each word stands, written by an outside program
 tests/waiting.toml           cases that do not pass yet, scenarios without a case
 tests/harness/               reads all this and checks a result
+tests/decks/                 longer documents that several cases share
+tests/tools/                 small scripts that make PDFs
 ```
+
+[CASES.md](CASES.md) lists all known problems with the cases that prove them, and names those that
+are not the job of difftych.
 
 ## Running
 
@@ -31,8 +36,12 @@ A case that cannot be loaded fails in any event.
    call each. If the trap needs something unusual, say why in one comment. For Typst, Marp or a
    script give the command in `build`.
 2. Write a `case.toml` with `id`, `spec`, `scenario` and `source`.
+   - A PDF that LaTeX cannot write as needed is described in a `pair.py`, built by
+     `python3 -I ../../tools/write_pdfs.py pair.py`; it needs Python alone.
+   - `tests/decks/garden` holds Marp decks. Its `build.sh` says what it needs; Marp writes the time
+     into each PDF, so building again gives the same pages but other bytes.
 3. `cargo xtask case build <id>` makes the PDFs and the word files (needs `pdflatex` and `mutool`).
-   For PDFs that come from elsewhere `cargo xtask case words <id>` makes the word files alone.
+   For the Marp decks and PDFs from elsewhere `cargo xtask case words <id>` makes the word files alone.
 4. Look at the pages and write down what must come out. Do not copy it from an answer of difftych.
 5. Add the scenario to the spec if it is new. If the case does not pass yet, list it in
    `waiting.toml` with the reason.

@@ -3,7 +3,7 @@
 ## 1. Foundation
 
 - [x] 1.1 Workspace, checks, runner for the cases, two example cases
-- [ ] 1.2 The known problem cases as folders in `tests/cases`, each tied to a scenario
+- [x] 1.2 The known problem cases as folders in `tests/cases`, each tied to a scenario
 
 ## 2. Reading
 
