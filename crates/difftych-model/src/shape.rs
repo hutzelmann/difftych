@@ -29,6 +29,8 @@ pub struct Shape(pub Vec<Segment>);
 const PIECES: usize = 16;
 /// Two places closer than this are one: positions differ by as much between equal builds.
 const NEAR: f32 = 0.015;
+/// Shapes with more pairs of edges are not compared edge by edge.
+const MOST_EDGES: usize = 4_000_000;
 
 impl Shape {
     /// The upright rectangle this shape is, if it is one.
@@ -73,6 +75,19 @@ impl Shape {
         }
     }
 
+    /// Whether this shape, `by` further on, has the same outline as another one that is written down
+    /// in another way: with other curves or more points. An open part counts as closed.
+    pub fn runs_along(&self, other: &Self, by: Point, near: f32) -> bool {
+        let moved = |point: Point| Point::new(point.x + by.x, point.y + by.y);
+        let a: Vec<_> = self.edges().into_iter().map(|(from, to)| (moved(from), moved(to))).collect();
+        let b = other.edges();
+        !a.is_empty()
+            && !b.is_empty()
+            && a.len() * b.len() <= MOST_EDGES
+            && follows(&a, &b, near)
+            && follows(&b, &a, near)
+    }
+
     /// Straight edges, with every part closed.
     fn edges(&self) -> Vec<(Point, Point)> {
         let mut edges = Vec::new();
@@ -107,6 +122,17 @@ impl Shape {
         edges.retain(|(from, to)| from != to);
         edges
     }
+}
+
+/// Whether every edge ends on another one.
+fn follows(edges: &[(Point, Point)], others: &[(Point, Point)], near: f32) -> bool {
+    let on = |point: Point, (from, to): &(Point, Point)| {
+        let (dx, dy) = (to.x - from.x, to.y - from.y);
+        let along = ((point.x - from.x) * dx + (point.y - from.y) * dy) / (dx * dx + dy * dy);
+        let along = along.clamp(0.0, 1.0);
+        (from.x + along * dx - point.x).hypot(from.y + along * dy - point.y) <= near
+    };
+    edges.iter().all(|(_, to)| others.iter().any(|other| on(*to, other)))
 }
 
 fn curve(edges: &mut Vec<(Point, Point)>, [a, b, c, d]: [Point; 4]) {

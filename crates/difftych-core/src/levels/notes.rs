@@ -1,0 +1,139 @@
+//! Notes about what moved, stayed or grew on a page.
+
+use std::collections::BTreeSet;
+
+use super::links::{Links, far};
+use super::marks::Marks;
+use crate::Level;
+use crate::result::{Note, Region, Sides};
+
+/// Smaller shifts are rounding, in pt.
+const ROUNDING: f32 = 0.5;
+/// A page has changed for the most part when no more of its words than this stayed, if there are
+/// at least so many.
+const STAYED: f32 = 0.2;
+const WORDS: usize = 8;
+/// Edges of one frame, such as a fill and the border around it, are so near to each other, in pt.
+const ONE_FRAME: f32 = 8.0;
+
+pub struct Noted<'s, 'l, 'a> {
+    pub links: &'l Links<'s, 'a>,
+    pub marks: &'l Marks,
+    pub limit: f32,
+}
+
+impl Noted<'_, '_, '_> {
+    /// The notes for the pages `i` and `j`.
+    pub fn notes(&self, i: usize, j: usize, regions: &Sides<Vec<Region>>) -> Vec<Note> {
+        let mut notes = Vec::new();
+        notes.extend(self.small_shift(i, j));
+        notes.extend(moved_to_page(regions));
+        notes.extend(self.reflowed(i, j));
+        notes.extend(self.mostly_changed(i, j));
+        notes.extend(self.grown(i, j));
+        notes
+    }
+
+    /// The largest shift that has no mark.
+    fn small_shift(&self, i: usize, j: usize) -> Option<Note> {
+        let shifts = self.links.sides.before.on(i).filter(|item| !self.marks.changed.before[*item]);
+        let small = shifts
+            .filter_map(|item| self.links.target(item))
+            .filter(|(page, by)| *page == j && far(*by) >= ROUNDING && far(*by) < self.limit)
+            .map(|(_, by)| by);
+        let by = small.reduce(|most, by| if far(by) > far(most) + 0.005 { by } else { most })?;
+        let way = |value: f32, more: &str, less: &str| {
+            (value.abs() >= 0.05)
+                .then(|| format!("{:.1} pt {}", value.abs(), if value > 0.0 { more } else { less }))
+        };
+        let ways: Vec<String> =
+            [way(by[0], "right", "left"), way(by[1], "down", "up")].into_iter().flatten().collect();
+        let text = format!("something moved by {}, less than the limit", ways.join(" and "));
+        Some(Note { code: "small-shift", text, by: Some(by) })
+    }
+
+    /// Whether two words that follow each other stand in one line on one side only.
+    fn reflowed(&self, i: usize, j: usize) -> Option<Note> {
+        let (before, after) = (self.links.sides.before, self.links.sides.after);
+        let breaks = |first: usize| {
+            let second = before.items[first].place.next?;
+            let (a, b) = (self.links.before[first]?, self.links.before[second]?);
+            let new = &after.items[b.item];
+            let follow = after.items[a.item].place.next == Some(b.item) && new.page == j;
+            let moved = far(a.by).max(far(b.by)) >= ROUNDING;
+            (follow && moved && new.place.starts_line != before.items[second].place.starts_line).then_some(())
+        };
+        let found = before.on(i).filter_map(breaks).next().is_some();
+        found.then(|| Note {
+            code: "reflowed",
+            text: "the lines of a text break at other places".into(),
+            by: None,
+        })
+    }
+
+    fn mostly_changed(&self, i: usize, j: usize) -> Option<Note> {
+        let sides = self.links.sides;
+        let words = |side: &super::items::Side<'_>, page: usize, links: &[Option<super::links::Link>]| {
+            let all: Vec<usize> = side.on(page).filter(|item| side.items[*item].is_word()).collect();
+            (all.len(), all.iter().filter(|item| links[**item].is_some()).count())
+        };
+        let (old, kept) = words(sides.before, i, &self.links.before);
+        let (new, came) = words(sides.after, j, &self.links.after);
+        let few = |all: usize, stayed: usize| all >= WORDS && stayed as f32 <= STAYED * all as f32;
+        (few(old, kept) && few(new, came)).then(|| Note {
+            code: "mostly-changed",
+            text: format!("most of the page changed: {kept} of {old} words stayed"),
+            by: None,
+        })
+    }
+
+    /// One note for each frame; a border and a fill inside it are one.
+    fn grown(&self, i: usize, j: usize) -> Vec<Note> {
+        let (before, after) = (self.links.sides.before, self.links.sides.after);
+        let mut seen: Vec<difftych_model::Rect> = Vec::new();
+        let mut notes = Vec::new();
+        for (a, b) in &self.marks.grown {
+            let (old, new) = (&before.items[*a], &after.items[*b]);
+            if (old.page, new.page) != (i, j) {
+                continue;
+            }
+            let one = |other: &difftych_model::Rect| {
+                other.contains(&new.area, 1.0) && new.area.contains(&other.grown(-ONE_FRAME), 0.0)
+                    || new.area.contains(other, 1.0) && other.contains(&new.area.grown(-ONE_FRAME), 0.0)
+            };
+            let known = seen.iter().any(one);
+            seen.push(new.area);
+            if !known {
+                let size =
+                    |area: &difftych_model::Rect| format!("{:.1} × {:.1} pt", area.width(), area.height());
+                let text = format!(
+                    "a frame changed its size with its content: {} → {}",
+                    size(&old.area),
+                    size(&new.area)
+                );
+                notes.push(Note { code: "frame-grown", text, by: None });
+            }
+        }
+        notes
+    }
+}
+
+fn moved_to_page(regions: &Sides<Vec<Region>>) -> Option<Note> {
+    let pages = |regions: &[Region]| -> BTreeSet<usize> {
+        regions
+            .iter()
+            .filter(|region| region.level == Level::Shifted)
+            .filter_map(|region| region.other_page)
+            .collect()
+    };
+    let name = |pages: &BTreeSet<usize>| pages.iter().map(usize::to_string).collect::<Vec<_>>().join(", ");
+    let (to, from) = (pages(&regions.before), pages(&regions.after));
+    let mut parts = Vec::new();
+    if !to.is_empty() {
+        parts.push(format!("content went to page {}", name(&to)));
+    }
+    if !from.is_empty() {
+        parts.push(format!("content came from page {}", name(&from)));
+    }
+    (!parts.is_empty()).then(|| Note { code: "moved-to-page", text: parts.join("; "), by: None })
+}

@@ -78,6 +78,10 @@ impl Rect {
         Self::new(self.left - by, self.top - by, self.right + by, self.bottom + by)
     }
 
+    pub fn middle(&self) -> Point {
+        Point::new(f32::midpoint(self.left, self.right), f32::midpoint(self.top, self.bottom))
+    }
+
     pub fn corners(&self) -> [Point; 4] {
         [
             Point::new(self.left, self.top),

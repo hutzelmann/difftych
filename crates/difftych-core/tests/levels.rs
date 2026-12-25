@@ -1,0 +1,306 @@
+//! The levels of single words and drawings, on made-up pages whose truth is known.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::time::Instant;
+
+use difftych_core::{Comparison, Level, Overview, Pages, Plan, Region, Settings, Status};
+use difftych_model::{
+    Blend, Color, Content, Document, Drawing, Element, FillRule, Glyph, Hasher, Mode, Outline, Page,
+    PageInfo, Paint, Point, Rect, Rotation, Segment, Shape, Text, words,
+};
+
+const BLACK: [u8; 4] = [0, 0, 0, 255];
+const RED: [u8; 4] = [255, 0, 0, 255];
+const BLUE: [u8; 4] = [0, 0, 255, 255];
+/// Height of the letters, distance of the lines and width of a letter.
+const SIZE: f32 = 10.0;
+const LINE: f32 = 14.0;
+const LETTER: f32 = 5.0;
+
+#[derive(Debug, Clone)]
+enum Thing {
+    Word { text: String, x: f32, y: f32, color: [u8; 4] },
+    Bar { area: Rect, color: [u8; 4] },
+}
+
+fn word(text: &str, x: f32, y: f32) -> Thing {
+    Thing::Word { text: text.into(), x, y, color: BLACK }
+}
+
+fn bar(area: [f32; 4], color: [u8; 4]) -> Thing {
+    let [left, top, right, bottom] = area;
+    Thing::Bar { area: Rect::new(left, top, right, bottom), color }
+}
+
+/// The words of a text in one line from (x, y).
+fn line(text: &str, x: f32, y: f32) -> Vec<Thing> {
+    let mut at = x;
+    text.split(' ')
+        .map(|one| {
+            let start = at;
+            at += (one.chars().count() + 1) as f32 * LETTER;
+            word(one, start, y)
+        })
+        .collect()
+}
+
+fn lines(texts: &[&str], x: f32, y: f32) -> Vec<Thing> {
+    texts.iter().enumerate().flat_map(|(n, text)| line(text, x, y + n as f32 * LINE)).collect()
+}
+
+fn element(content: Content, color: [u8; 4], ink: Rect) -> Element {
+    let paint = Some(Paint::Color(Color(color)));
+    Element { content, paint, blend: Blend::Normal, mask: None, ink, clip: None, group: None }
+}
+
+fn letter(letter: char, x: f32, y: f32, color: [u8; 4]) -> Element {
+    let mut look = Hasher::default();
+    look.word(u64::from(letter));
+    let outline = Outline {
+        digest: look.finish(),
+        ink: Some(Rect::new(0.0, 0.0, 0.5, 0.7)),
+        font: None,
+        drawing: None,
+    };
+    let glyph = Glyph {
+        outline: Arc::new(outline),
+        matrix: [SIZE, 0.0, 0.0, -SIZE],
+        origin: Point::new(x, y),
+        end: Point::new(x + LETTER, y),
+        size: SIZE,
+        text: Text::Char(letter),
+        mode: Mode::Fill(FillRule::NonZero),
+    };
+    element(Content::Glyph(glyph), color, Rect::new(x, y - 0.7 * SIZE, x + LETTER, y))
+}
+
+fn page(things: &[Thing]) -> Page {
+    let mut drawing = Drawing::new(Rect::new(0.0, 0.0, 400.0, 600.0));
+    for thing in things {
+        match thing {
+            Thing::Word { text, x, y, color } => {
+                let letters = text.chars().enumerate();
+                drawing
+                    .elements
+                    .extend(letters.map(|(n, one)| letter(one, x + n as f32 * LETTER, *y, *color)));
+            }
+            Thing::Bar { area, color } => {
+                let mut shape: Vec<Segment> = area.corners().map(Segment::Line).to_vec();
+                shape[0] = Segment::Move(area.corners()[0]);
+                shape.push(Segment::Close);
+                let mode = Mode::Fill(FillRule::NonZero);
+                drawing.elements.push(element(Content::Path { shape: Shape(shape), mode }, *color, *area));
+            }
+        }
+    }
+    Page { words: words(&drawing), drawing, problems: Vec::new() }
+}
+
+fn read(document: &[Vec<Thing>]) -> (Overview, Pages) {
+    let frame = Rect::new(0.0, 0.0, 400.0, 600.0);
+    let info = PageInfo {
+        size: [400.0, 600.0],
+        media_box: frame,
+        crop_box: frame,
+        rotation: Rotation::None,
+        label: None,
+        links: Vec::new(),
+    };
+    let pages: Pages = document.iter().map(|things| page(things)).enumerate().collect();
+    let document = Document { pages: vec![info; pages.len()], ..Document::default() };
+    (Overview { digests: vec![None; pages.len()], document }, pages)
+}
+
+fn compare(before: &[Vec<Thing>], after: &[Vec<Thing>]) -> Comparison {
+    let (old, new) = (read(before), read(after));
+    Plan::new(&old.0, &new.0, &Settings::default()).compare(&old.1, &new.1)
+}
+
+/// The boxes of the only pair of pages, before and after.
+fn boxes(before: Vec<Thing>, after: Vec<Thing>) -> [Vec<Region>; 2] {
+    let mut found = compare(&[before], &[after]);
+    let pair = found.pages.pop();
+    pair.map(|pair| [pair.regions.before, pair.regions.after]).unwrap_or_default()
+}
+
+/// What is said of a place: the brightest box over its middle.
+fn at(regions: &[Region], x: f32, y: f32) -> Level {
+    let place = Rect::new(x, y, x, y);
+    let over = regions.iter().filter(|region| region.area.contains(&place, 0.0));
+    over.map(|region| region.level).max().unwrap_or(Level::Unchanged)
+}
+
+fn level(regions: &[Region], thing: &Thing) -> Level {
+    match thing {
+        Thing::Word { text, x, y, .. } => {
+            at(regions, x + text.chars().count() as f32 * LETTER / 2.0, y - 0.3 * SIZE)
+        }
+        Thing::Bar { area, .. } => at(regions, area.middle().x, area.middle().y),
+    }
+}
+
+fn move_all(things: &mut [Thing], across: f32, down: f32) {
+    for thing in things {
+        match thing {
+            Thing::Word { x, y, .. } => (*x, *y) = (*x + across, *y + down),
+            Thing::Bar { area, .. } => {
+                *area =
+                    Rect::new(area.left + across, area.top + down, area.right + across, area.bottom + down);
+            }
+        }
+    }
+}
+
+const FOUR: [&str; 4] = ["• red apples", "• green pears", "• ripe plums", "• sweet cherries"];
+
+#[test]
+fn bullets_that_are_all_alike_go_with_their_lines() {
+    let before = lines(&FOUR, 40.0, 100.0);
+    let mut after = lines(&FOUR[..2], 40.0, 100.0);
+    after.extend(lines(&["• new grapes"], 40.0, 128.0));
+    after.extend(lines(&FOUR[2..], 40.0, 142.0));
+    let [old, new] = boxes(before.clone(), after.clone());
+    // A line is 14 pt, more than the limit of 10 pt.
+    let levels = |regions: &[Region], things: &[Thing]| -> Vec<Level> {
+        things.iter().map(|thing| level(regions, thing)).collect()
+    };
+    let (same, moved, new_line) = (Level::Unchanged, Level::Shifted, Level::Changed);
+    let whole = |per_line: &[Level]| -> Vec<Level> { per_line.iter().flat_map(|one| [*one; 3]).collect() };
+    assert_eq!(levels(&new, &after), whole(&[same, same, new_line, moved, moved]));
+    assert_eq!(levels(&old, &before), whole(&[same, same, moved, moved]));
+    assert!(new.iter().filter_map(|region| region.by).all(|by| (by[1] - 14.0).abs() < 0.1), "{new:?}");
+}
+
+#[test]
+fn a_word_divided_at_the_end_of_a_line_is_still_the_same_word() {
+    let before = lines(&["we keep the water", "gardeners like best"], 40.0, 100.0);
+    let after = lines(&["we keep the water garden-", "ers like best"], 40.0, 100.0);
+    let [old, new] = boxes(before, after);
+    let changed = |regions: &[Region]| regions.iter().any(|region| region.level == Level::Changed);
+    assert!(!changed(&old) && !changed(&new), "{old:?} {new:?}");
+}
+
+#[test]
+fn a_paragraph_that_goes_to_the_next_page_is_shifted_and_names_that_page() {
+    let first = |more: &[&str]| {
+        let all = ["the garden in spring needs", "water light and patience", "from us all"];
+        lines(&[&all, more].concat(), 40.0, 100.0)
+    };
+    let second = |more: &[&str]| {
+        let all = ["autumn brings pears plums", "nuts grapes and quinces", "to every table here"];
+        lines(&[more, &all].concat(), 40.0, 100.0)
+    };
+    let going = ["whoever wants to harvest early", "sows under glass in march"];
+    let found = compare(&[first(&going), second(&[])], &[first(&[]), second(&going)]);
+    let pair = |page: usize| found.pages.iter().find(|pair| pair.before == Some(page)).cloned();
+    let (Some(one), Some(two)) = (pair(1), pair(2)) else { panic!("both pages differ: {found:?}") };
+    let gone = &one.regions.before;
+    assert!(!gone.is_empty() && gone.iter().all(|region| region.level == Level::Shifted), "{gone:?}");
+    assert!(gone.iter().all(|region| region.other_page == Some(2)), "{gone:?}");
+    assert!(two.regions.after.iter().any(|region| region.other_page == Some(1)));
+    for code in [&one.notes, &two.notes] {
+        assert!(code.iter().any(|note| note.code == "moved-to-page"), "{code:?}");
+    }
+}
+
+#[test]
+fn what_came_to_lie_on_top_is_changed() {
+    let low = bar([50.0, 50.0, 150.0, 150.0], RED);
+    let high = bar([100.0, 100.0, 180.0, 130.0], BLUE);
+    let far = bar([250.0, 50.0, 350.0, 150.0], RED);
+    let [old, new] =
+        boxes(vec![low.clone(), high.clone(), far.clone()], vec![far.clone(), high.clone(), low.clone()]);
+    for regions in [&old, &new] {
+        assert_eq!(level(regions, &high), Level::Changed);
+        assert_eq!(level(regions, &far), Level::Unchanged);
+        assert_eq!(at(regions, 60.0, 60.0), Level::Unchanged, "the larger one gets no mark");
+    }
+}
+
+#[test]
+fn many_equal_dots_take_no_long_time() {
+    let dots = |from: f32| -> Vec<Thing> {
+        let place = |n: usize| (from + (n % 90) as f32 * 4.0, 20.0 + (n / 90) as f32 * 8.0);
+        (0..5000)
+            .map(|n| {
+                let (x, y) = place(n);
+                bar([x, y, x + 1.0, y + 1.0], BLUE)
+            })
+            .collect()
+    };
+    let start = Instant::now();
+    let [_, new] = boxes(dots(10.0), dots(25.0));
+    assert!(new.iter().all(|region| region.level == Level::Shifted), "{} boxes", new.len());
+    assert!(start.elapsed().as_secs() < 20, "{:?}", start.elapsed());
+}
+
+/// Numbers that look random and are the same in every run.
+struct Dice(u64);
+
+impl Dice {
+    fn below(&mut self, limit: usize) -> usize {
+        self.0 = self.0.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        ((self.0 >> 33) % limit as u64) as usize
+    }
+}
+
+/// A page of lines that start with a bullet, from few enough words that many occur twice.
+fn random_page(dice: &mut Dice) -> Vec<Vec<Thing>> {
+    let count = 5 + dice.below(12);
+    (0..count)
+        .map(|n| {
+            let words = 3 + dice.below(5);
+            let text: Vec<String> = (0..words).map(|_| format!("w{}", dice.below(60))).collect();
+            line(&format!("• {}", text.join(" ")), 40.0, 60.0 + n as f32 * LINE)
+        })
+        .collect()
+}
+
+#[test]
+fn random_edits_are_found_and_nothing_else_is_marked() {
+    let mut wrong: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for seed in 0..400 {
+        let mut dice = Dice(seed * 7919 + 1);
+        let before = random_page(&mut dice);
+        let mut after = before.clone();
+        // From one line on all moves; in one line a word is another one.
+        let (from, down) = (dice.below(after.len()), 12.0 + dice.below(80) as f32);
+        after[from..].iter_mut().for_each(|line| move_all(line, 0.0, down));
+        let edited = dice.below(after.len());
+        let place = 1 + dice.below(after[edited].len() - 1);
+        if let Thing::Word { text, .. } = &mut after[edited][place] {
+            *text = "xy".into();
+        }
+        let (old, new) = (before.concat(), after.concat());
+        let [on_old, on_new] = boxes(old.clone(), new.clone());
+        for (row, line) in after.iter().enumerate() {
+            for (column, thing) in line.iter().enumerate() {
+                let wanted = match (row == edited && column == place, row >= from) {
+                    (true, _) => Level::Changed,
+                    (false, true) => Level::Shifted,
+                    (false, false) => Level::Unchanged,
+                };
+                for (side, regions, thing) in
+                    [("before", &on_old, &before[row][column]), ("after", &on_new, thing)]
+                {
+                    let is = level(regions, thing);
+                    if is != wanted {
+                        let what = format!("{seed}: {thing:?} is {is:?}, not {wanted:?}");
+                        wrong.entry(side).or_default().push(what);
+                    }
+                }
+            }
+        }
+    }
+    let all: Vec<&String> = wrong.values().flatten().collect();
+    assert!(all.is_empty(), "{} wrong, such as {:#?}", all.len(), &all[..all.len().min(8)]);
+}
+
+#[test]
+fn a_page_against_itself_has_no_boxes() {
+    let mut dice = Dice(5);
+    let one = random_page(&mut dice).concat();
+    let found = compare(std::slice::from_ref(&one), std::slice::from_ref(&one));
+    assert!(found.pages.iter().all(|pair| pair.status == Status::Unchanged));
+}

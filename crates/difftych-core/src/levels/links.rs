@@ -1,0 +1,94 @@
+//! Who is whose partner.
+
+use std::collections::HashMap;
+
+use difftych_model::Point;
+
+use super::items::{Side, same_look};
+use crate::look::Letters;
+use crate::result::Sides;
+
+/// The partner of an item in the other document.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Link {
+    pub item: usize,
+    /// How far it went from before to after, right and down.
+    pub by: [f32; 2],
+    /// Whether both look the same.
+    pub same: bool,
+}
+
+/// All items of both documents with their partners.
+pub struct Links<'s, 'a> {
+    pub sides: Sides<&'s Side<'a>>,
+    pub before: Vec<Option<Link>>,
+    pub after: Vec<Option<Link>>,
+    letters: Letters,
+}
+
+/// Where the later items with a number are, from top to bottom.
+pub type Index = HashMap<(usize, u32), Vec<usize>>;
+
+pub fn index(side: &Side<'_>) -> Index {
+    let mut index = Index::new();
+    for (i, item) in side.items.iter().enumerate() {
+        index.entry((item.page, item.key)).or_default().push(i);
+    }
+    let down = |i: &usize| side.items[*i].at.y;
+    index.values_mut().for_each(|same| same.sort_by(|a, b| down(a).total_cmp(&down(b)).then(a.cmp(b))));
+    index
+}
+
+pub fn apart(from: Point, to: Point) -> [f32; 2] {
+    [to.x - from.x, to.y - from.y]
+}
+
+/// The larger of the ways across and down.
+pub fn far(by: [f32; 2]) -> f32 {
+    by[0].abs().max(by[1].abs())
+}
+
+pub fn alike(a: [f32; 2], b: [f32; 2], near: f32) -> bool {
+    (a[0] - b[0]).abs() <= near && (a[1] - b[1]).abs() <= near
+}
+
+impl<'s, 'a> Links<'s, 'a> {
+    pub fn new(before: &'s Side<'a>, after: &'s Side<'a>) -> Self {
+        Self {
+            before: vec![None; before.items.len()],
+            after: vec![None; after.items.len()],
+            sides: Sides { before, after },
+            letters: Letters::default(),
+        }
+    }
+
+    pub fn is_free(&self, before: usize, after: usize) -> bool {
+        self.before[before].is_none() && self.after[after].is_none()
+    }
+
+    /// How far a later item stands from an earlier one.
+    pub fn way(&self, before: usize, after: usize) -> [f32; 2] {
+        apart(self.sides.before.items[before].at, self.sides.after.items[after].at)
+    }
+
+    pub fn join(&mut self, before: usize, after: usize) {
+        let same = same_look((self.sides.before, before), (self.sides.after, after), &self.letters);
+        self.join_as(before, after, same);
+    }
+
+    /// Joins two items that nobody can tell apart.
+    pub fn join_alike(&mut self, before: usize, after: usize) {
+        self.join_as(before, after, true);
+    }
+
+    fn join_as(&mut self, before: usize, after: usize, same: bool) {
+        let by = self.way(before, after);
+        self.before[before] = Some(Link { item: after, by, same });
+        self.after[after] = Some(Link { item: before, by, same });
+    }
+
+    /// The page the partner of an earlier item stands on, with its shift.
+    pub fn target(&self, before: usize) -> Option<(usize, [f32; 2])> {
+        self.before[before].map(|link| (self.sides.after.items[link.item].page, link.by))
+    }
+}

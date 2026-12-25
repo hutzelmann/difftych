@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 
 use difftych_model::{Digest, Document, Page};
 
-use crate::levels;
+use crate::levels::{self, Findings};
+use crate::look;
 use crate::pages::{self, Known, Matched};
 use crate::result::{Comparison, Note, PagePair, Run, Sides, Status};
 
@@ -64,13 +65,21 @@ impl<'a> Plan<'a> {
     pub fn compare(&self, before: &Pages, after: &Pages) -> Comparison {
         let matched = pages::matched(&self.known, before, after);
         let mut comparison = Comparison::default();
+        let differ: Vec<(usize, usize)> = matched
+            .pairs
+            .iter()
+            .map(|pair| (pair.before, pair.after))
+            .filter(|(i, j)| !self.look_same(before.get(i), after.get(j), (*i, *j)))
+            .collect();
+        let single = Sides {
+            before: matched.removed.iter().map(|(page, _)| *page).collect(),
+            after: matched.added.clone(),
+        };
+        let (findings, notes) = levels::compare(&differ, &single, (before, after), self.settings);
+        let mut findings: BTreeMap<(usize, usize), Findings> = differ.into_iter().zip(findings).collect();
+        comparison.notes = notes;
         for Matched { before: i, after: j, moved } in &matched.pairs {
-            let equal = self.sides.before.digests[*i].is_some()
-                && self.sides.before.digests[*i] == self.sides.after.digests[*j];
-            let regions = match (equal, before.get(i), after.get(j)) {
-                (false, Some(old), Some(new)) => levels::regions(old, new, self.settings),
-                _ => Sides::default(),
-            };
+            let Findings { regions, notes } = findings.remove(&(*i, *j)).unwrap_or_default();
             let brightest = regions.before.iter().chain(&regions.after).map(|region| region.level).max();
             let pair = PagePair {
                 before: Some(i + 1),
@@ -78,7 +87,7 @@ impl<'a> Plan<'a> {
                 status: brightest.map_or(Status::Unchanged, Status::from),
                 moved: *moved,
                 follows: None,
-                notes: self.notes(*i, *j),
+                notes: self.notes(*i, *j).into_iter().chain(notes).collect(),
                 regions,
             };
             add(&mut comparison, pair);
@@ -102,6 +111,15 @@ impl<'a> Plan<'a> {
             .pages
             .sort_by_key(|pair| (pair.after.or(pair.follows), pair.status == Status::Removed, pair.before));
         comparison
+    }
+
+    /// Pages that were not read are equal, as their digests say.
+    fn look_same(&self, old: Option<&Page>, new: Option<&Page>, (i, j): (usize, usize)) -> bool {
+        let digest = self.sides.before.digests[i];
+        if digest.is_some() && digest == self.sides.after.digests[j] {
+            return true;
+        }
+        old.zip(new).is_none_or(|(old, new)| look::same(&old.drawing, &new.drawing))
     }
 
     fn notes(&self, before: usize, after: usize) -> Vec<Note> {

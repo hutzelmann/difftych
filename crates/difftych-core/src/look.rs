@@ -1,11 +1,12 @@
 //! Whether two drawings look the same to a reader: the same things at the same places, whatever
 //! order they are painted in, unless that shows.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 
 use difftych_model::{
-    Clip, Color, Content, Drawing, Element, Glyph, Group, Image, Mask, Mode, Outline, Paint, Point, Rect,
-    Segment, Shape, Stroke, Tiling,
+    Clip, Color, Content, Digest, Drawing, Element, Glyph, Group, Image, Mask, Mode, Outline, Paint, Point,
+    Rect, Segment, Shape, Stroke, Tiling,
 };
 
 /// Places that differ by less are the same, in pt. Rounding moves each side by up to 0.015.
@@ -15,6 +16,12 @@ const NEAR: f32 = 0.03;
 const NEAR_FACTOR: f32 = 0.0003;
 /// The same for the drawings of Type 3 glyphs, in thousandths of an em.
 const NEAR_EM: f32 = 1.0;
+/// The same when a thing moved: the rounding of its old and its new place adds up.
+const NEAR_MOVED: f32 = 0.06;
+/// The same for the drawings of Type 3 glyphs that another program wrote anew.
+const NEAR_SCALED: f32 = 2.0;
+/// TeX may stretch the letters of a line by so much to fill it, which nobody sees.
+const STRETCH: f32 = 0.025;
 
 /// An element with the part of its box that can be seen.
 #[derive(Clone, Copy)]
@@ -26,15 +33,17 @@ pub struct Seen<'a> {
 /// What a reader can see of a drawing: nothing invisible, clipped away, fully transparent or
 /// without ink.
 pub fn seen(drawing: &Drawing) -> impl Iterator<Item = Seen<'_>> {
-    drawing.elements.iter().filter_map(|element| {
-        let inked = match &element.content {
-            Content::Glyph(glyph) => glyph.outline.ink.is_some() || glyph.outline.drawing.is_some(),
-            _ => true,
-        };
-        let clear = matches!(element.paint, Some(Paint::Color(Color([_, _, _, 0]))));
-        let area = drawing.visible(element).filter(|_| inked && !clear)?;
-        Some(Seen { element, area })
-    })
+    drawing.elements.iter().filter_map(|element| Some(Seen { element, area: area(drawing, element)? }))
+}
+
+/// The part of an element that a reader can see.
+pub fn area(drawing: &Drawing, element: &Element) -> Option<Rect> {
+    let inked = match &element.content {
+        Content::Glyph(glyph) => glyph.outline.ink.is_some() || glyph.outline.drawing.is_some(),
+        _ => true,
+    };
+    let clear = matches!(element.paint, Some(Paint::Color(Color([_, _, _, 0]))));
+    drawing.visible(element).filter(|_| inked && !clear)
 }
 
 /// Whether two pages, or two parts of pages, look the same.
@@ -47,17 +56,141 @@ fn same_within(before: &Drawing, after: &Drawing, near: f32) -> bool {
     if old.len() != new.len() {
         return false;
     }
-    let sides = Drawings { before, after, near };
+    let sides = Drawings { before, after, near, by: Point::new(0.0, 0.0) };
     if old.iter().zip(&new).all(|(old, new)| sides.same_element(old, new)) {
         return true;
     }
     sides.partners(&old, &new).is_some_and(|partners| keeps_what_lies_on_top(&old, &partners))
 }
 
+/// Whether an element looks the same on another page or at another place, `by` further on.
+pub fn same_moved(before: (&Drawing, &Element), after: (&Drawing, &Element), by: Point) -> bool {
+    let sides = Drawings { before: before.0, after: after.0, near: NEAR_MOVED, by };
+    let area = |(drawing, element): (&Drawing, &Element)| drawing.visible(element);
+    let (Some(a), Some(b)) = (area(before), area(after)) else { return false };
+    sides.same_rect(&a, &b)
+        && sides.same_content(&before.1.content, &after.1.content)
+        && sides.same_dress(before.1, after.1)
+}
+
+/// Glyphs of Type 3 fonts that were compared, with the answer.
+#[derive(Debug, Default)]
+pub struct Letters(RefCell<HashMap<(Digest, Digest, i32), bool>>);
+
+impl Letters {
+    /// Whether two glyphs look the same on the page. A program that writes a PDF anew may draw a
+    /// Type 3 glyph larger and shrink it with the matrix.
+    fn same(&self, a: &Glyph, b: &Glyph) -> bool {
+        let factor = NEAR_FACTOR * a.size.max(1.0);
+        let same_height =
+            same_matrix(&[0.0, 0.0, a.matrix[2], a.matrix[3]], &[0.0, 0.0, b.matrix[2], b.matrix[3]], factor);
+        let wide = factor.max(STRETCH * a.matrix[0].hypot(a.matrix[1]));
+        let same_width =
+            same_matrix(&[a.matrix[0], a.matrix[1], 0.0, 0.0], &[b.matrix[0], b.matrix[1], 0.0, 0.0], wide);
+        if a.outline.digest == b.outline.digest {
+            return same_height && same_width;
+        }
+        let (Some(old), Some(new)) = (&a.outline.drawing, &b.outline.drawing) else { return false };
+        let length = |glyph: &Glyph| glyph.matrix[2].hypot(glyph.matrix[3]);
+        let larger = length(a) / length(b);
+        let as_large = b.matrix.map(|number| number * larger);
+        if !larger.is_finite() || !same_matrix(&a.matrix, &as_large, wide) {
+            return false;
+        }
+        let key = (a.outline.digest, b.outline.digest, (larger * 1000.0).round() as i32);
+        *self
+            .0
+            .borrow_mut()
+            .entry(key)
+            .or_insert_with(|| same_within(old, &scaled(new, 1.0 / larger), NEAR_SCALED))
+    }
+}
+
+/// The shapes of a drawing, larger by a factor.
+fn scaled(drawing: &Drawing, by: f32) -> Drawing {
+    let at = |point: &Point| Point::new(point.x * by, point.y * by);
+    let mut elements = drawing.elements.clone();
+    for element in &mut elements {
+        let ink = element.ink;
+        element.ink = Rect::new(ink.left * by, ink.top * by, ink.right * by, ink.bottom * by);
+        element.clip = None;
+        if let Content::Path { shape, .. } = &mut element.content {
+            for segment in &mut shape.0 {
+                *segment = match segment {
+                    Segment::Move(a) => Segment::Move(at(a)),
+                    Segment::Line(a) => Segment::Line(at(a)),
+                    Segment::Quad(a, b) => Segment::Quad(at(a), at(b)),
+                    Segment::Cubic(a, b, c) => Segment::Cubic(at(a), at(b), at(c)),
+                    Segment::Close => Segment::Close,
+                };
+            }
+        }
+    }
+    Drawing { elements, ..Drawing::new(Rect::EVERYWHERE) }
+}
+
+/// The same for the glyphs of a word, given in the order of reading. Its letters may be stretched
+/// a little along the line.
+pub fn same_word(
+    before: (&Drawing, &[u32]),
+    after: (&Drawing, &[u32]),
+    by: Point,
+    letters: &Letters,
+) -> bool {
+    let sides = Drawings { before: before.0, after: after.0, near: NEAR_MOVED, by };
+    let seen = |(drawing, elements): (&'_ Drawing, &'_ [u32])| -> Vec<usize> {
+        let index = elements.iter().map(|i| *i as usize);
+        index.filter(|i| drawing.visible(&drawing.elements[*i]).is_some()).collect()
+    };
+    let (old, new) = (seen(before), seen(after));
+    let origin = |drawing: &Drawing, indices: &[usize]| {
+        indices.first().and_then(|i| match &drawing.elements[*i].content {
+            Content::Glyph(glyph) => Some(glyph.origin),
+            _ => None,
+        })
+    };
+    let Some(start) = origin(before.0, &old) else { return old.is_empty() && new.is_empty() };
+    old.len() == new.len()
+        && old.iter().zip(&new).all(|(i, j)| {
+            let (a, b) = (&before.0.elements[*i], &after.0.elements[*j]);
+            match (&a.content, &b.content) {
+                (Content::Glyph(x), Content::Glyph(y)) => {
+                    sides.same_letter(x, y, start) && letters.same(x, y) && sides.same_dress(a, b)
+                }
+                _ => false,
+            }
+        })
+}
+
+/// Whether two shapes are painted in the same way, whatever their size.
+pub fn same_style(before: &Element, after: &Element) -> bool {
+    let nothing = Drawing::new(Rect::EVERYWHERE);
+    let by = Point::new(0.0, 0.0);
+    let sides = Drawings { before: &nothing, after: &nothing, near: NEAR_MOVED, by };
+    let same_mode = match (&before.content, &after.content) {
+        (Content::Path { mode: a, .. }, Content::Path { mode: b, .. }) => sides.same_mode(a, b),
+        _ => false,
+    };
+    same_mode && before.blend == after.blend && sides.same_paint(before.paint.as_ref(), after.paint.as_ref())
+}
+
+/// Whether two paints that cover the whole page look the same.
+pub fn same_ground(before: &[Paint], after: &[Paint]) -> bool {
+    all_same(before.iter(), after.iter(), |a, b| match (a, b) {
+        (Paint::Shading(a), Paint::Shading(b)) => (a.digest, a.opacity) == (b.digest, b.opacity),
+        (Paint::Tiling(a), Paint::Tiling(b)) => {
+            a.opacity == b.opacity && same_within(&a.cell, &b.cell, NEAR_MOVED)
+        }
+        _ => a == b,
+    })
+}
+
 struct Drawings<'a> {
     before: &'a Drawing,
     after: &'a Drawing,
     near: f32,
+    /// How far what is compared moved from before to after.
+    by: Point,
 }
 
 impl Drawings<'_> {
@@ -86,8 +219,13 @@ impl Drawings<'_> {
     fn same_element(&self, old: &Seen<'_>, new: &Seen<'_>) -> bool {
         let (a, b) = (old.element, new.element);
         self.same_rect(&old.area, &new.area)
-            && a.blend == b.blend
             && self.same_content(&a.content, &b.content)
+            && self.same_dress(a, b)
+    }
+
+    /// Whether colours, clips, masks and groups are the same.
+    fn same_dress(&self, a: &Element, b: &Element) -> bool {
+        a.blend == b.blend
             && self.same_paint(a.paint.as_ref(), b.paint.as_ref())
             && self.same_mask(a.mask.as_deref(), b.mask.as_deref())
             && all_same(self.before.cutting(a), self.after.cutting(b), |a, b| self.same_clip(a, b))
@@ -98,7 +236,8 @@ impl Drawings<'_> {
         match (a, b) {
             (Content::Glyph(a), Content::Glyph(b)) => self.same_glyph(a, b),
             (Content::Path { shape: a, mode: x }, Content::Path { shape: b, mode: y }) => {
-                self.same_mode(x, y) && self.same_shape(a, b)
+                self.same_mode(x, y)
+                    && (self.same_shape(a, b) || matches!(x, Mode::Fill(_)) && self.same_outline(a, b))
             }
             (Content::Image(a), Content::Image(b)) => self.same_image(a, b),
             _ => false,
@@ -110,6 +249,15 @@ impl Drawings<'_> {
             && same_matrix(&a.matrix, &b.matrix, NEAR_FACTOR * a.size.max(1.0))
             && self.same_mode(&a.mode, &b.mode)
             && same_outline(&a.outline, &b.outline)
+    }
+
+    /// The same for a letter in a word that starts at `start`.
+    fn same_letter(&self, a: &Glyph, b: &Glyph, start: Point) -> bool {
+        let far = (a.origin.x - start.x).hypot(a.origin.y - start.y);
+        let near = self.near + STRETCH * far;
+        (a.origin.x + self.by.x - b.origin.x).abs() <= near
+            && (a.origin.y + self.by.y - b.origin.y).abs() <= near
+            && self.same_mode(&a.mode, &b.mode)
     }
 
     fn same_image(&self, a: &Image, b: &Image) -> bool {
@@ -129,9 +277,17 @@ impl Drawings<'_> {
     fn same_stroke(&self, a: &Stroke, b: &Stroke) -> bool {
         let same_dashes = all_same(a.dashes.iter(), b.dashes.iter(), |a, b| self.same_length(*a, *b));
         (a.cap, a.join, a.miter_limit) == (b.cap, b.join, b.miter_limit)
-            && same_matrix(&a.pen, &b.pen, self.near)
+            && self.same_pen(&a.pen, &b.pen)
             && same_dashes
             && (a.dashes.is_empty() || self.same_length(a.dash_offset, b.dash_offset))
+    }
+
+    /// A pen has no upper side, so another sign of its numbers may draw the same.
+    fn same_pen(&self, a: &[f32; 4], b: &[f32; 4]) -> bool {
+        let size = |pen: &[f32; 4]| pen.iter().map(|number| number.abs()).fold(0.0, f32::max);
+        // The shape of the round tip: the matrix times itself, turned.
+        let tip = |[a, b, c, d]: &[f32; 4]| [a * a + c * c, a * b + c * d, 0.0, b * b + d * d];
+        same_matrix(a, b, self.near) || same_matrix(&tip(a), &tip(b), self.near * size(a).max(size(b)))
     }
 
     fn same_paint(&self, a: Option<&Paint>, b: Option<&Paint>) -> bool {
@@ -152,7 +308,8 @@ impl Drawings<'_> {
         a.opacity == b.opacity
             && all_same(a.step.iter(), b.step.iter(), |a, b| self.same_length(*a, *b))
             && same_matrix(&a.matrix, &b.matrix, NEAR_FACTOR)
-            && self.same_point(a.origin, b.origin)
+            // A pattern may stay while what it fills moves.
+            && (self.by != Point::new(0.0, 0.0) || self.same_point(a.origin, b.origin))
             && same_within(&a.cell, &b.cell, self.near)
     }
 
@@ -160,11 +317,25 @@ impl Drawings<'_> {
         match (a, b) {
             (Some(a), Some(b)) => {
                 (a.kind, a.background, a.transfer) == (b.kind, b.background, b.transfer)
-                    && same_within(&a.drawing, &b.drawing, self.near)
+                    && self.same_mask_drawing(&a.drawing, &b.drawing)
             }
             (None, None) => true,
             _ => false,
         }
+    }
+
+    fn same_mask_drawing(&self, a: &Drawing, b: &Drawing) -> bool {
+        if self.by == Point::new(0.0, 0.0) {
+            return same_within(a, b, self.near);
+        }
+        // What the mask shows moves with it, but not the edge of the page around it.
+        let inside = Drawings { before: a, after: b, near: self.near, by: self.by };
+        let still = Drawings { before: a, after: b, near: self.near, by: Point::new(0.0, 0.0) };
+        all_same(a.elements.iter(), b.elements.iter(), |a, b| {
+            let page = a.ink.contains(&self.before.frame, 1.0) && b.ink.contains(&self.after.frame, 1.0);
+            let sides = if page { &still } else { &inside };
+            sides.same_content(&a.content, &b.content) && sides.same_paint(a.paint.as_ref(), b.paint.as_ref())
+        })
     }
 
     fn same_clip(&self, a: &Clip, b: &Clip) -> bool {
@@ -174,6 +345,11 @@ impl Drawings<'_> {
     fn same_group(&self, a: &Group, b: &Group) -> bool {
         (a.opacity, a.blend, a.isolated, a.knockout) == (b.opacity, b.blend, b.isolated, b.knockout)
             && self.same_mask(a.mask.as_deref(), b.mask.as_deref())
+    }
+
+    /// Whether two filled shapes that are written down in another way cover the same.
+    fn same_outline(&self, a: &Shape, b: &Shape) -> bool {
+        a.0.len() != b.0.len() && a.runs_along(b, self.by, self.near)
     }
 
     fn same_shape(&self, a: &Shape, b: &Shape) -> bool {
@@ -196,7 +372,7 @@ impl Drawings<'_> {
     }
 
     fn same_point(&self, a: Point, b: Point) -> bool {
-        self.same_length(a.x, b.x) && self.same_length(a.y, b.y)
+        self.same_length(a.x + self.by.x, b.x) && self.same_length(a.y + self.by.y, b.y)
     }
 
     fn same_length(&self, a: f32, b: f32) -> bool {

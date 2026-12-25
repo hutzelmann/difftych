@@ -1,0 +1,187 @@
+//! The levels of all that stands on pages that belong together.
+//!
+//! In this order:
+//!
+//! 1. `items`: words and drawings, with equal numbers for equal contents,
+//! 2. `partners`: partners on pages that belong together, by what stands around each thing,
+//! 3. `travel`: partners on other pages, for text and figures that are free so far,
+//! 4. `gaps`: single words between words that have a partner,
+//! 5. `marks`, `order`: frames that grew, lines under words, what came to lie on top,
+//! 6. `spots`, `regions`, `notes`, `causes`: what the reader gets.
+
+mod causes;
+mod gaps;
+mod items;
+mod links;
+mod marks;
+mod notes;
+mod objects;
+mod order;
+mod partners;
+mod regions;
+mod rows;
+mod spots;
+mod travel;
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use items::{Keys, Side};
+use links::{Link, Links, far};
+use marks::Marks;
+use notes::Noted;
+use partners::Search;
+use regions::Mark;
+use spots::View;
+
+use crate::Level;
+use crate::compare::{Pages, Settings};
+use crate::look;
+use crate::result::{Note, Region, Sides};
+
+/// A shift of exactly the limit counts, and rounding must not undo that, in pt.
+const ROUNDING: f32 = 0.03;
+
+/// What there is to say about one pair of pages.
+#[derive(Debug, Default)]
+pub struct Findings {
+    pub regions: Sides<Vec<Region>>,
+    pub notes: Vec<Note>,
+}
+
+/// Compares pairs of pages that differ, from 0, and gives notes for all of them together. Pages in
+/// `alone` have no partner; text may have come from them or gone there.
+pub fn compare(
+    pairs: &[(usize, usize)],
+    alone: &Sides<Vec<usize>>,
+    (before, after): (&Pages, &Pages),
+    settings: &Settings,
+) -> (Vec<Findings>, Vec<Note>) {
+    if pairs.is_empty() {
+        return Default::default();
+    }
+    let groups = groups(pairs, alone);
+    let mut keys = Keys::default();
+    let old = Side::new(before, &groups.before, &mut keys);
+    let new = Side::new(after, &groups.after, &mut keys);
+    let mut links = Links::new(&old, &new);
+    let search = Search::new(&links);
+    search.sure(&mut links);
+    let named = |side: usize| settings.pairs.iter().map(|pair| pair[side]).collect();
+    travel::find(&mut links, &search, &Sides { before: named(0), after: named(1) });
+    search.rest(&mut links);
+    gaps::fill(&mut links);
+    marks::join_resized(&mut links, pairs);
+    let marks = Marks::new(&links, pairs);
+    let limit = settings.shift_limit - ROUNDING;
+    let levels = Levels { links: &links, marks: &marks, limit, pairs: pairs.iter().copied().collect() };
+    (pairs.iter().map(|(i, j)| levels.findings(*i, *j)).collect(), causes::notes(&links))
+}
+
+/// Gives pages that are in pairs with each other the same number.
+fn groups(pairs: &[(usize, usize)], alone: &Sides<Vec<usize>>) -> Sides<BTreeMap<usize, usize>> {
+    let mut groups: Sides<BTreeMap<usize, usize>> = Sides::default();
+    for (n, (i, j)) in pairs.iter().enumerate() {
+        let known = [groups.before.get(i).copied(), groups.after.get(j).copied()];
+        let group = known.into_iter().flatten().min().unwrap_or(n);
+        for old in known.into_iter().flatten().filter(|old| *old != group) {
+            let all = groups.before.values_mut().chain(groups.after.values_mut());
+            all.filter(|one| **one == old).for_each(|one| *one = group);
+        }
+        groups.before.insert(*i, group);
+        groups.after.insert(*j, group);
+    }
+    let mut next = pairs.len();
+    for (side, pages) in [(&mut groups.before, &alone.before), (&mut groups.after, &alone.after)] {
+        for page in pages {
+            side.entry(*page).or_insert(next);
+            next += 1;
+        }
+    }
+    groups
+}
+
+struct Levels<'s, 'l, 'a> {
+    links: &'l Links<'s, 'a>,
+    marks: &'l Marks,
+    limit: f32,
+    pairs: BTreeSet<(usize, usize)>,
+}
+
+impl Levels<'_, '_, '_> {
+    fn findings(&self, i: usize, j: usize) -> Findings {
+        let (before, after) = (self.links.sides.before, self.links.sides.after);
+        let old = |item: usize| {
+            let pair = |other: usize| (i, other);
+            self.mark(
+                self.links.before[item],
+                &self.marks.changed.before,
+                &self.marks.quiet.before,
+                item,
+                (after, j),
+                pair,
+            )
+        };
+        let new = |item: usize| {
+            let pair = |other: usize| (other, j);
+            self.mark(
+                self.links.after[item],
+                &self.marks.changed.after,
+                &self.marks.quiet.after,
+                item,
+                (before, i),
+                pair,
+            )
+        };
+        let spots = Sides {
+            before: View { here: after, there: before, links: &self.links.after, back: &self.links.before }
+                .spots(j, i, self.pairs.iter().find(|pair| pair.1 == j) == Some(&(i, j))),
+            after: View { here: before, there: after, links: &self.links.before, back: &self.links.after }
+                .spots(i, j, self.pairs.range((i, 0)..).next() == Some(&(i, j))),
+        };
+        let mut regions = Sides {
+            before: regions::regions(before, i, old, spots.before),
+            after: regions::regions(after, j, new, spots.after),
+        };
+        let ground = |side: &Side<'_>, page: usize| side.grounds.get(&page).cloned().unwrap_or_default();
+        if !look::same_ground(&ground(before, i), &ground(after, j)) {
+            for (side, page, regions) in [(before, i, &mut regions.before), (after, j, &mut regions.after)] {
+                let all = side.pages.get(&page).map(|page| page.drawing.frame);
+                *regions = all
+                    .into_iter()
+                    .map(|area| Region { area, level: Level::Changed, by: None, other_page: None })
+                    .collect();
+            }
+        }
+        let noted = Noted { links: self.links, marks: self.marks, limit: self.limit };
+        Findings { notes: noted.notes(i, j, &regions), regions }
+    }
+
+    fn mark(
+        &self,
+        link: Option<Link>,
+        changed: &[bool],
+        quiet: &[bool],
+        item: usize,
+        (other, page): (&Side<'_>, usize),
+        pair: impl Fn(usize) -> (usize, usize),
+    ) -> Mark {
+        if changed[item] {
+            return Mark::CHANGED;
+        }
+        let Some(link) = link.filter(|_| !quiet[item]) else { return Mark::NONE };
+        let there = other.items[link.item].page;
+        let is_far = far(link.by) >= self.limit;
+        if there == page {
+            if is_far {
+                Mark { level: Level::Shifted, by: Some(link.by), other_page: None }
+            } else {
+                Mark::NONE
+            }
+        } else if !is_far && self.pairs.contains(&pair(there)) {
+            // The pair with that page says that it stayed.
+            Mark::NONE
+        } else {
+            Mark { level: Level::Shifted, by: None, other_page: Some(there + 1) }
+        }
+    }
+}
