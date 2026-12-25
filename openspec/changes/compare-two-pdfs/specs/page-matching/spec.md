@@ -37,6 +37,11 @@ meet one that merely has the same words.
   inserted
 - **THEN** each picture meets itself, the new page is added, and no page counts as split
 
+#### Scenario: Pictures on pages of slightly different height
+- **WHEN** pages hold only a picture and a footer with the page number, their heights differ by 1 to
+  2 pt as in a scan, and a page is removed
+- **THEN** that page is removed and each other picture meets itself
+
 #### Scenario: A page that holds only a footer
 - **WHEN** a page without content is inserted that has the footer of all others
 - **THEN** it is added, and no page counts as split

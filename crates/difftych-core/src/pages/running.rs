@@ -22,8 +22,13 @@ const ARABIC: char = '#';
 const SMALL_ROMAN: char = 'ⅰ';
 const LARGE_ROMAN: char = 'Ⅰ';
 
-/// A place near the edge: how far down it is, in pt.
-type Height = i32;
+/// A place near an edge: how far it is from that edge, in pt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Height {
+    BelowUpper(i32),
+    AboveLower(i32),
+}
+
 /// A page, from 0, and the numbers in one of its words.
 type Numbered = (usize, Vec<u64>);
 
@@ -158,10 +163,21 @@ fn edge_drawings(page: &Page) -> impl Iterator<Item = (u128, Height)> {
     })
 }
 
-/// Where something stands, if all of it is near the same edge.
+/// Where something stands, if all of it is near the same edge. The pages of a scan differ in height
+/// by a pt or two, and a footer keeps its distance from the lower edge.
 fn height(top: f32, bottom: f32, frame: &Rect) -> Option<Height> {
     let edge = EDGE * frame.height();
-    (bottom <= frame.top + edge || top >= frame.bottom - edge).then(|| bottom.round() as Height)
+    let (below, above) = (bottom - frame.top, frame.bottom - bottom);
+    if below <= edge {
+        Some(Height::BelowUpper(whole(below)))
+    } else {
+        (top >= frame.bottom - edge).then(|| Height::AboveLower(whole(above)))
+    }
+}
+
+/// In whole pt. Half a pt goes up even if it was rounded down a little on some of the pages.
+fn whole(distance: f32) -> i32 {
+    (distance + 0.01).round() as i32
 }
 
 /// The size that most words of the document do not exceed.
@@ -267,11 +283,25 @@ fn counts_with_pages(found: &[Numbered]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{any_kind, counts_with_pages, edge_words, numbers_in};
+    use super::Height::{AboveLower, BelowUpper};
+    use super::{any_kind, counts_with_pages, edge_words, height, numbers_in};
     use difftych_model::{Drawing, Page, Point, Rect, Word};
 
     fn counts(texts: &[(usize, &str)]) -> bool {
         counts_with_pages(&texts.iter().map(|(page, text)| (*page, numbers_in(text).1)).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn a_footer_is_measured_from_the_lower_edge() {
+        for tall in [790.3, 791.0, 791.7, 792.4] {
+            // A visible area that does not start at 0.
+            let frame = Rect::new(0.0, 5.0, 600.0, 5.0 + tall);
+            let at = |y: f32| height(y, y, &frame);
+            assert_eq!(at(frame.bottom - 30.5), Some(AboveLower(31)), "{tall}");
+            assert_eq!(at(frame.top + 31.0), Some(BelowUpper(31)), "{tall}");
+            assert_eq!(at(frame.top + 400.0), None, "{tall}");
+            assert_eq!(height(frame.top + 10.0, frame.bottom - 10.0, &frame), None, "{tall}");
+        }
     }
 
     #[test]

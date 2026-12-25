@@ -1,0 +1,16 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=12cm,paperheight=9cm,margin=0pt]{geometry}
+\usepackage{tikz}
+\pagestyle{empty}
+\parindent0pt
+\textheight9.5cm
+% Like scanned pages: each has a height of its own, and the footer stands 20pt above the lower edge.
+\newcommand{\sheet}[2]{\pdfpageheight#1
+  \vbox to #1{\vfil\centerline{#2}\vfil\centerline{Draft of Friday --- page \thepage}\vskip20pt}\newpage}
+\begin{document}
+\sheet{255pt}{\tikz\draw (0,0) circle (2);}
+\sheet{256.3pt}{\tikz\draw (0,0) rectangle (4,3);}
+\sheet{257pt}{\tikz\draw[thick,blue] (0,0) -- (4,2) -- (0,2) -- (4,0);}
+\sheet{255.6pt}{\tikz\fill[green!60!black] (0,0) ellipse (3 and 1);}
+\sheet{256.7pt}{\tikz\draw[very thick] (0,0) -- (5,1) -- (2,3);}
+\end{document}
