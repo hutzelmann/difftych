@@ -41,6 +41,7 @@ mod objects;
 mod order;
 mod own_numbers;
 mod page_numbers;
+mod page_words;
 mod partners;
 mod parts;
 mod pieces;

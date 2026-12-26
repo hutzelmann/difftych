@@ -1,0 +1,12 @@
+id = "plain-page-of-pages-in-swedish"
+spec = "noise-rules"
+scenario = "The number of pages beside the page number"
+source = ["before.tex", "after.tex"]
+
+# Page 2 is new, so the later numbers and the number of all pages go up by one.
+[document]
+notes = [{ code = "renumbered", rule = "page-numbers", pages = [1, 3, 4, 5], before = ["4", "2", "3"], after = ["5", "3", "4"] }]
+
+[[page]]
+after = 2
+status = "added"

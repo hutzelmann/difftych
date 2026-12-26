@@ -5,13 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::items::Side;
 use super::noise::{parts, text};
-
-/// Words between a page number and the number of all pages.
-const LINKING: [&str; 10] = ["of", "out", "von", "aus", "sur", "de", "di", "z", "af", "av"];
-/// Signs between them or at one of them.
-const SIGNS: [char; 15] = ['/', '⁄', '∕', '|', '¦', '-', '‐', '‑', '–', '—', '−', '(', '[', '{', '⟨'];
-/// Signs that say that a number counts something else.
-const UNITS: [char; 7] = ['%', '‰', '°', '€', '$', '£', '¥'];
+use super::page_words::{has_linking_sign, has_unit, is_linking};
 
 /// The page numbers of one document, by the way they are written: "1/4" and "2/4" are both "#/#".
 #[derive(Default)]
@@ -91,20 +85,20 @@ pub fn is_linked(side: &Side<'_>, item: usize, is_number: impl Fn(usize) -> bool
     let own = parts(text(side, item));
     let next = place.next.filter(|next| !side.items[*next].place.starts_line);
     let beside = next.map_or("", |next| parts(text(side, next)).0);
-    if [own.0, own.2, beside].iter().any(|signs| signs.contains(UNITS)) {
+    if [own.0, own.2, beside].iter().any(|signs| has_unit(signs)) {
         return false;
     }
-    let mut is_linked = own.0.contains(SIGNS);
+    let mut is_linked = has_linking_sign(own.0);
     let mut at = item;
     while let Some(previous) = side.items[at].place.previous.filter(|_| !side.items[at].place.starts_line) {
         let word = text(side, previous);
         if is_number(previous) {
-            return is_linked || parts(word).2.contains(SIGNS);
+            return is_linked || has_linking_sign(parts(word).2);
         }
         let (signs, letters, _) = parts(word);
         if letters.is_empty() {
-            is_linked |= signs.contains(SIGNS);
-        } else if LINKING.contains(&letters.to_lowercase().as_str()) {
+            is_linked |= has_linking_sign(signs);
+        } else if is_linking(letters) {
             is_linked = true;
         } else {
             return false;

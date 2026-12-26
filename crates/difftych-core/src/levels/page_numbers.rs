@@ -11,44 +11,12 @@ use super::labels::{self, Labels};
 use super::links::{Link, Links, far};
 use super::noise::{Facts, Ruled, join_copy, parts, target, text};
 use super::own_numbers::printing;
+use super::page_words::may_stand_beside;
 use super::slots::Slots;
 use super::totals::{Counted, is_linked, only_counts};
 use crate::compare::Rule;
 use crate::pages::{Number, Running, is_outermost};
 use crate::result::Sides;
-
-/// What may stand beside a mere number that is a page number, in the languages of most decks.
-pub const BESIDE: [&str; 29] = [
-    "page",
-    "pages",
-    "p",
-    "pp",
-    "slide",
-    "slides",
-    "frame",
-    "sheet",
-    "of",
-    "out",
-    "seite",
-    "seiten",
-    "s",
-    "folie",
-    "folien",
-    "blatt",
-    "von",
-    "aus",
-    "diapositive",
-    "diapo",
-    "sur",
-    "de",
-    "página",
-    "pagina",
-    "diapositiva",
-    "di",
-    "strona",
-    "z",
-    "sida",
-];
 
 /// A number that got wider may have moved by so much and still stand at its place, in pt.
 const STAYS: f32 = 5.0;
@@ -230,10 +198,7 @@ fn stands_free(side: &Side<'_>, item: usize) -> bool {
     let place = side.items[item].place;
     let next = place.next.filter(|next| !side.items[*next].place.starts_line);
     let previous = place.previous.filter(|_| !place.starts_line);
-    previous.into_iter().chain(next).all(|beside| {
-        let word = parts(text(side, beside)).1.to_lowercase();
-        !word.contains(char::is_alphabetic) || BESIDE.contains(&word.as_str())
-    })
+    previous.into_iter().chain(next).all(|beside| may_stand_beside(text(side, beside)))
 }
 
 /// Numbers in headers and footers.

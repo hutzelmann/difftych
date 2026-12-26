@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use difftych_model::{Document, Page};
 
 use super::noise::parts;
-use super::page_numbers::BESIDE;
+use super::page_words::may_stand_beside;
 use crate::compare::Pages;
 use crate::pages::{Number, Running, is_outermost, numbers_in};
 
@@ -30,16 +30,12 @@ pub fn printing(document: &Document, pages: &Pages, running: &Running) -> BTreeS
 
 /// Whether a name is alone in the outermost line, or with a word such as "page".
 fn is_at_edge(page: &Page, name: &str) -> bool {
-    let is_beside = |text: &str| {
-        let word = parts(text).1.to_lowercase();
-        !word.contains(char::is_alphabetic) || BESIDE.contains(&word.as_str())
-    };
     page.words.iter().enumerate().any(|(index, word)| {
         let is_name = !word.hidden && parts(&word.text).1 == name && is_outermost(page, index);
         is_name
             && page.words.iter().enumerate().all(|(other, beside)| {
                 let is_elsewhere = other == index || (beside.origin.y - word.origin.y).abs() > LINE;
-                is_elsewhere || beside.hidden || is_beside(&beside.text)
+                is_elsewhere || beside.hidden || may_stand_beside(&beside.text)
             })
     })
 }

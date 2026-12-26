@@ -112,7 +112,7 @@ there, if another page of the same PDF has its label at one of these places.
 
 #### Scenario: A number in the text equals the page label
 - **WHEN** a page goes from 3 to 4 and so do a table cell, the number of a formula and that of a task,
-  also if it is the first line of its page
+  also if it is the first line of its page, or the number in "Side 3 of the box"
 - **THEN** these are changed, and the printed page number is unchanged; a cell is also changed on a page
   without a printed number
 
@@ -220,7 +220,8 @@ the number or letter of a lecture, SHALL count as changed when it changes.
 
 #### Scenario: The number of pages beside the page number
 - **WHEN** a page is added at the end and "Page 1 of 4" becomes "Page 1 of 5" on every page
-- **THEN** every page that was there before is unchanged and a note names the numbers
+- **THEN** every page that was there before is unchanged and a note names the numbers, also in other
+  languages, as with "Sida 1 av 4" and "Side 1 af 4"
 
 #### Scenario: A date in the footer ends with the number of pages
 - **WHEN** a page is added to four, and in the footer "2026-12-04" becomes "2026-12-05" and "Page 1 of 4"

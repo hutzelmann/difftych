@@ -1,0 +1,31 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=40pt, top=20pt]{geometry}
+% With hyperref the PDF names each page by its \thepage, but only if they do not just count from 1.
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\begin{document}
+\pagenumbering{roman}
+A box with pictures
+\newpage
+\pagenumbering{arabic}
+The box stands on the table.
+
+Side 1 of the box is white.
+
+It shows a house.
+\newpage
+The box stands on the table.
+
+Side 2 of the box is green.
+
+It shows a tree.
+\newpage
+\thispagestyle{empty}
+The box stands on the table.
+
+Side 3 of the box is blue.
+
+It shows a boat.
+\newpage
+The box is closed.
+\end{document}

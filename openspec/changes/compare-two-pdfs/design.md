@@ -72,6 +72,8 @@ start difftych, read its answer and show it in their own way.
   a renumbered citation before them is marked.
 - **A number beside a word is no page number**, as in "Task 3" on page 3, unless the word is one such
   as "page" or "of". Another word before the number of a footer makes it count as changed.
+  Known limit: "side" is the Danish and Norwegian word for page, so in English a header "Side 2" that
+  counts with the pages is taken for a page number, as "Sheet 2" is.
 - **A number that equals the page label must stand where page numbers do.** Else a cell or the number of
   a formula that goes from 3 to 4 on the page that does the same would be hidden. That place is the one
   in header or footer that counts with the pages. If the page has none, it is a place that holds the

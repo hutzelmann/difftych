@@ -1,0 +1,35 @@
+id = "plain-number-of-a-side-in-the-text"
+spec = "noise-rules"
+scenario = "A number in the text equals the page label"
+source = ["before.tex", "after.tex"]
+
+# In English a side is no page. "Side 2 of the box" on page 2 becomes "Side 3 of the box" on page 3, but
+# only the number at the foot is the page number.
+[[page]]
+after = 3
+status = "added"
+
+[[page]]
+before = 3
+after = 4
+status = "changed"
+notes = [{ code = "renumbered", rule = "page-numbers", before = ["2"], after = ["3"] }]
+
+[page.expect.before]
+changed = [{ text = "2", nth = 1 }]
+
+[page.expect.after]
+changed = [{ text = "3", nth = 1 }]
+
+# No page number is printed here.
+[[page]]
+before = 4
+after = 5
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["3"]
+
+[page.expect.after]
+changed = ["4"]
