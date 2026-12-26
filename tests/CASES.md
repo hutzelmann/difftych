@@ -154,6 +154,7 @@ Those of the first table were wrong when they were found; `waiting.toml` lists t
 | The lines of a table that was made wider or higher have no mark | `plain-table-wider-without-words`, `plain-table-wider-while-a-row-leaves`, `plain-table-rows-get-higher`, `plain-two-tables-with-the-same-columns` |
 | A small bullet lights up at an item that stayed and not at the new one | `plain-impress-bullet-added` |
 | Title, logo and side bar light up on the second half of a slide that was split | `plain-slide-split-in-two` |
+| Most of the page lights up when a DRAFT stamp behind the text goes | `plain-draft-stamp-removed` |
 | The side bar of a changed slide goes to the new slide beside it | `plain-slide-rewritten-beside-a-new-one` |
 
 | What a program does in its own way | Proven by |

@@ -590,10 +590,25 @@ The levels SHALL follow from how a page looks, not from how the program that wro
 - **WHEN** a word changes in a box whose shadow holds the same words, hidden by the box
 - **THEN** the word is changed and the box has no mark
 
+### Requirement: Slanted words
+The mark of a slanted word, such as a stamp across the page, SHALL follow its letters with a box for
+each of them or for a few. Words behind it SHALL have no mark of their own unless they changed.
+
+#### Scenario: A stamp behind the text is removed
+- **WHEN** a large slanted stamp behind the text is removed and a word beside its letters changes
+- **THEN** each letter of the stamp is changed, the word is changed on both sides, the words between the
+  letters have no mark, and the later page has none where the stamp stood
+
+#### Scenario: A stamp behind the text moves
+- **WHEN** a slanted stamp moves by more than the shift limit
+- **THEN** each of its letters is only shifted, and the words between them have no mark
+- **TEST** `crates/difftych-core/tests/slanted.rs::a_slanted_word_that_moved_has_a_box_for_each_letter`
+
 ### Requirement: Insertion spots
 Where words were inserted, the side that lacks them SHALL carry a mark at most 3 pt wide at the
 place where they went in, with the level changed. It SHALL lie in the line the words belong to. An
-added page SHALL give no such mark.
+added page SHALL give no such mark, and neither SHALL turned words without other text beside them, such
+as a stamp or the label of an axis.
 
 #### Scenario: Words inserted in a line
 - **WHEN** a word is inserted in the middle of a line

@@ -1,11 +1,12 @@
 //! From the levels of single items to the boxes of a page.
 
-use difftych_model::Rect;
+use difftych_model::{Rect, Word};
 
 use std::collections::BTreeSet;
 
 use super::items::{Side, is_drawn};
 use super::links::alike;
+use super::pieces::{self, Piece};
 use crate::Level;
 use crate::result::Region;
 
@@ -57,6 +58,7 @@ pub fn regions(side: &Side<'_>, page: usize, mark: impl Fn(usize) -> Mark, spots
     let mut regions = words(side, &marks, &signs);
     regions.extend(drawings(side, &marks, &signs));
     join_changed(side, &marks, &mut regions);
+    regions.extend(slanted(side, &marks, &signs));
     regions.extend(spots.into_iter().map(|area| Mark::CHANGED.region(area)));
     if let Some(page) = side.pages.get(&page) {
         let frame = page.drawing.frame;
@@ -80,12 +82,14 @@ pub fn regions(side: &Side<'_>, page: usize, mark: impl Fn(usize) -> Mark, spots
 }
 
 /// The words of lines that hold nothing but signs without a meaning as text, such as the upper half of
-/// a circle. Their boxes are those of a drawing.
+/// a circle. Their boxes are those of a drawing. Slanted ones are left to their letters: the font of a
+/// stamp may not say what its letters mean.
 fn lines_of_signs(side: &Side<'_>, page: usize) -> BTreeSet<usize> {
     let mut found = BTreeSet::new();
     for first in side.on(page).filter(|i| side.items[*i].is_word() && side.items[*i].place.starts_line) {
         let line: Vec<usize> = std::iter::successors(Some(first), |i| next_in_line(side, *i)).collect();
-        if line.iter().all(|i| side.word(*i).is_some_and(is_drawn)) {
+        let is_sign = |word: &Word| is_drawn(word) && !pieces::is_slanted(word);
+        if line.iter().all(|i| side.word(*i).is_some_and(is_sign)) {
             found.extend(line);
         }
     }
@@ -96,19 +100,50 @@ fn next_in_line(side: &Side<'_>, item: usize) -> Option<usize> {
     side.items[item].place.next.filter(|next| !side.items[*next].place.starts_line)
 }
 
+/// The first words of all lines that are slanted, or of all others, without those made of signs.
+fn line_starts(
+    side: &Side<'_>,
+    marks: &[(usize, Mark)],
+    signs: &BTreeSet<usize>,
+    is_slanted: bool,
+) -> Vec<usize> {
+    let starts = |i: &usize| {
+        side.items[*i].place.starts_line
+            && !signs.contains(i)
+            && side.word(*i).is_some_and(|word| pieces::is_slanted(word) == is_slanted)
+    };
+    marks.iter().map(|(i, _)| *i).filter(starts).collect()
+}
+
+/// Letters of slanted text with the same mark share a box only as far as it stays close to them.
+fn slanted(side: &Side<'_>, marks: &[(usize, Mark)], signs: &BTreeSet<usize>) -> Vec<Region> {
+    let Some(start) = marks.first().map(|(first, _)| *first) else { return Vec::new() };
+    let mut found: Vec<Region> = Vec::new();
+    for first in line_starts(side, marks, signs, true) {
+        let mut open: Option<(Piece, Mark)> = None;
+        for i in std::iter::successors(Some(first), |i| next_in_line(side, *i)) {
+            let (mark, Some(word)) = (marks[i - start].1, side.word(i)) else { continue };
+            for piece in pieces::pieces(side, i) {
+                if open.as_mut().is_some_and(|(last, like)| mark.is_like(like) && last.take(&piece, word)) {
+                    continue;
+                }
+                found.extend(open.replace((piece, mark)).map(|(piece, mark)| mark.region(piece.area)));
+            }
+        }
+        found.extend(open.map(|(piece, mark)| mark.region(piece.area)));
+    }
+    found.retain(|region| region.level != Level::Unchanged);
+    found
+}
+
 /// Neighbours in a line with the same mark share a box.
 fn words(side: &Side<'_>, marks: &[(usize, Mark)], signs: &BTreeSet<usize>) -> Vec<Region> {
     let Some(start) = marks.first().map(|(first, _)| *first) else { return Vec::new() };
     let mut found = Vec::new();
-    for (first, _) in
-        marks.iter().filter(|(i, _)| side.items[*i].is_word() && side.items[*i].place.starts_line)
-    {
-        if signs.contains(first) {
-            continue;
-        }
+    for first in line_starts(side, marks, signs, false) {
         let mut open: Option<Region> = None;
         let mut last = Mark::NONE;
-        for i in std::iter::successors(Some(*first), |i| next_in_line(side, *i)) {
+        for i in std::iter::successors(Some(first), |i| next_in_line(side, *i)) {
             let mark = marks[i - start].1;
             let area = side.items[i].area;
             match &mut open {

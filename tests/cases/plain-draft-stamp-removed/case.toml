@@ -1,0 +1,33 @@
+id = "plain-draft-stamp-removed"
+spec = "levels"
+scenario = "A stamp behind the text is removed"
+source = ["before.tex", "after.tex"]
+
+# Each letter of the stamp has a box of its own. The words between them, also "since the nights are"
+# beside the changed word, stay dark, and so does the paper where the stamp stood.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [
+    "cold",
+    [69.5, 146.8, 118.8, 196.0],  # D
+    [102.3, 115.8, 158.0, 163.8], # R
+    [145.0, 87.5, 190.3, 132.5],  # A
+    [164.5, 49.0, 206.5, 100.0],  # F
+    [193.0, 18.0, 242.3, 67.5],   # T
+]
+# These words stand mostly in the box of a letter and are lit with it.
+any = [
+    "lettuce",
+    { text = "in", nth = 2 },
+    "nest",
+    { text = "the", nth = 9 },
+    { text = "the", nth = 12 },
+    [158.3, 106.0, 159.3, 107.0], # the middle of the word DRAFT, which is not lit as a whole
+]
+
+[page.expect.after]
+changed = ["frosty"]

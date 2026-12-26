@@ -4,6 +4,7 @@ use difftych_model::{Rect, Word};
 
 use super::items::{Side, is_drawn};
 use super::links::Link;
+use super::pieces;
 
 /// Width of a mark in pt, and its height above and below the baseline in em.
 const WIDTH: f32 = 1.5;
@@ -114,6 +115,12 @@ impl View<'_, '_> {
         if let Some(behind) = next.filter(|_| in_line).and_then(word) {
             return self.mark(target, behind.origin.x - ASIDE * behind.size, behind.origin.y, behind.size);
         }
+        // Nothing tells where turned text without other text around it went in, such as a stamp or the
+        // label of an axis. A mark would only light empty paper.
+        let is_alone = run.previous.is_none() && run.next.is_none();
+        if is_alone && self.here.word(first).is_some_and(pieces::is_turned) {
+            return None;
+        }
         self.line_spot(run, target)
     }
 
@@ -148,7 +155,10 @@ impl View<'_, '_> {
             // neighbour tells of a text around the new words, they took a place that was free.
             let alone = above.is_none() && below.is_none();
             let counts = self.back[i].is_none_or(|link| alone && link.by[0].abs() > 1.0);
-            item.is_word() && counts && item.area.intersection(&band).is_some()
+            // Beside the letters of a stamp there is room.
+            let is_there =
+                || pieces::boxes(self.there, i).iter().any(|one| one.intersection(&band).is_some());
+            item.is_word() && counts && is_there()
         };
         if self.there.on(target).any(taken) {
             return None;

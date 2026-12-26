@@ -18,7 +18,7 @@
 //!     under words that broke elsewhere, piece by piece with their words,
 //! 11. `marks`, `dress`, `bars`, `highlights`, `order`: frames and lines that grew, words that got or
 //!     lost a line or a bar, what came to lie on top,
-//! 12. `spots`, `regions`, `notes`, `causes`: what the reader gets.
+//! 12. `spots`, `regions`, `pieces`, `notes`, `causes`: what the reader gets.
 
 mod align;
 mod bars;
@@ -41,6 +41,7 @@ mod order;
 mod page_numbers;
 mod partners;
 mod parts;
+mod pieces;
 mod references;
 mod regions;
 mod rows;

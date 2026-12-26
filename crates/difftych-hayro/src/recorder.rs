@@ -267,8 +267,11 @@ fn glyph_ink(glyph: &Glyph) -> Rect {
     let corners = ink
         .corners()
         .map(|Point { x, y }| Point::new(glyph.origin.x + a * x + c * y, glyph.origin.y + b * x + d * y));
-    let ink = Rect::around(corners).unwrap_or_default();
-    match &glyph.mode {
+    with_pen(Rect::around(corners).unwrap_or_default(), &glyph.mode)
+}
+
+pub(crate) fn with_pen(ink: Rect, mode: &Mode) -> Rect {
+    match mode {
         Mode::Stroke(stroke) => ink.grown(stroke.width() / 2.0),
         _ => ink,
     }
@@ -305,9 +308,13 @@ impl<'a> Device<'a> for Recorder<'_, 'a> {
         let vertical = matches!(run.writing_mode(), WritingMode::Vertical);
         let look = self.look(&props);
         for mode in modes(draw_mode, props.transform) {
-            for glyph in run.glyphs() {
-                let glyph = Glyph { mode: mode.clone(), ..self.glyph(glyph, vertical, &props) };
-                let ink = glyph_ink(&glyph);
+            for placed in run.glyphs() {
+                let glyph = Glyph { mode: mode.clone(), ..self.glyph(placed, vertical, &props) };
+                let ink = match &**placed {
+                    font::Glyph::Outline(shape) => outlines::slanted_ink(self.caches, shape, &glyph),
+                    font::Glyph::Type3(_) => None,
+                };
+                let ink = ink.unwrap_or_else(|| glyph_ink(&glyph));
                 self.push(Content::Glyph(glyph), &look, ink);
             }
         }

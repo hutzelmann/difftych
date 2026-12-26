@@ -4,27 +4,31 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use difftych_model::{Content, Digest, Drawing, Hasher, Outline, Paint as Painted, Rect, Text};
+use difftych_model::{Content, Digest, Drawing, Glyph, Hasher, Outline, Paint as Painted, Point, Rect, Text};
 use hayro_interpret::color::{AlphaColor, Color};
-use hayro_interpret::font::{Glyph, OutlineGlyph, Type3Glyph};
+use hayro_interpret::font::{self, OutlineGlyph, Type3Glyph};
 use hayro_interpret::hayro_cmap::BfString;
 use hayro_interpret::kurbo::{Affine, Shape as _};
 use hayro_interpret::{CacheKey, Paint};
 
 use crate::convert;
-use crate::recorder::{Caches, Recorder};
+use crate::recorder::{Caches, Recorder, with_pen};
 
 /// hayro scales all outlines to so many units per em.
 pub(crate) const UNITS: f32 = 1000.0;
+/// A glyph turned by less counts as upright, as a share of its size.
+const SLANT: f32 = 0.01;
 
 #[derive(Default)]
 pub(crate) struct Outlines {
     outlines: HashMap<u128, Arc<Outline>>,
     /// By glyph and by the paint it is shown in.
     drawn: HashMap<(u128, u128), Arc<Outline>>,
+    /// The boxes of slanted glyphs around their origin, by glyph and matrix.
+    slanted: HashMap<(u128, [u32; 4]), Rect>,
 }
 
-pub(crate) fn text(glyph: &Glyph<'_>) -> Text {
+pub(crate) fn text(glyph: &font::Glyph<'_>) -> Text {
     match glyph.as_unicode() {
         None => Text::Unknown,
         Some(BfString::Char(char)) => Text::Char(char),
@@ -46,6 +50,24 @@ pub(crate) fn outline(caches: &mut Caches<'_>, glyph: &OutlineGlyph) -> Arc<Outl
     };
     let key = glyph.identifier().glyph_key();
     Arc::clone(caches.outlines.outlines.entry(key).or_insert_with(new))
+}
+
+/// The box around the ink of a glyph that stands slanted on the page. A box around the turned box of
+/// the upright glyph would be up to twice as large. `None` for any other glyph, for which that box is
+/// right, and for one without ink.
+pub(crate) fn slanted_ink(caches: &mut Caches<'_>, shape: &OutlineGlyph, glyph: &Glyph) -> Option<Rect> {
+    let [a, b, c, d] = glyph.matrix;
+    let is_slanted = a.abs().min(b.abs()) > SLANT * a.abs().max(b.abs());
+    if !is_slanted || glyph.outline.ink.is_none() {
+        return None;
+    }
+    let key = (shape.identifier().glyph_key(), glyph.matrix.map(f32::to_bits));
+    let ink = *caches.outlines.slanted.entry(key).or_insert_with(|| {
+        let turn = Affine::new([a, b, c, d, 0.0, 0.0].map(|value| f64::from(value / UNITS)));
+        convert::rect((turn * shape.outline()).bounding_box())
+    });
+    let Point { x, y } = glyph.origin;
+    Some(with_pen(Rect::new(ink.left + x, ink.top + y, ink.right + x, ink.bottom + y), &glyph.mode))
 }
 
 /// A glyph of a Type 3 font is a drawing. Most take the colour of the text; these are read in

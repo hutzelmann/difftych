@@ -234,12 +234,19 @@ struct Expected {
 
 impl Expected {
     /// An upright word starts at the left of its box and stands on its bottom. In a turned line the
-    /// box says only where it starts and ends along the line.
+    /// box says only where it starts and ends along the line, and in a slanted one only what is around it.
     fn is_at(&self, word: &Word) -> bool {
         let near = |a: f32, b: f32| (a - b).abs() <= MOST;
         let upright = near(word.origin.x, self.left) && near(word.origin.y, self.bottom);
         let turned = near(word.origin.y, self.top) && (self.left - MOST..self.right).contains(&word.origin.x);
-        (upright && near(word.end.x, self.right)) || (turned && near(word.end.y, self.bottom))
+        let is_in = |place: Point| {
+            Rect::new(self.left, self.top, self.right, self.bottom)
+                .contains(&Rect::new(place.x, place.y, place.x, place.y), MOST)
+        };
+        let is_slanted = !near(word.origin.x, word.end.x) && !near(word.origin.y, word.end.y);
+        (upright && near(word.end.x, self.right))
+            || (turned && near(word.end.y, self.bottom))
+            || (is_slanted && is_in(word.origin) && is_in(word.end))
     }
 
     /// A thin space, as between the dots of "[39]. . .", stays inside a word here; MuPDF divides it.
