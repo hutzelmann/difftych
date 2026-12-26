@@ -171,8 +171,10 @@ fn by_place(links: &mut Links<'_, '_>, facts: &Facts<'_>, pairs: &[(usize, usize
     let most = Sides { before: most(facts, old), after: most(facts, new) };
     let count =
         Sides { before: facts.documents.before.pages.len(), after: facts.documents.after.pages.len() };
+    // The whole word, since the day of a date may be the number of pages too.
     let is_total = |number: &Number, most: u64, count: usize| {
-        number.values.last().is_some_and(|value| *value == most || *value == count as u64)
+        let [value] = number.values[..] else { return false };
+        value == most || value == count as u64
     };
     for (i, j) in pairs {
         let (Some(before), Some(after)) = (old.pages.get(i), new.pages.get(j)) else { continue };

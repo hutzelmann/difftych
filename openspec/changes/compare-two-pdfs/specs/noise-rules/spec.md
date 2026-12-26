@@ -138,3 +138,8 @@ page before and after. It SHALL cover the number of all pages beside a page numb
 #### Scenario: The number of pages beside the page number
 - **WHEN** a page is added at the end and "Page 1 of 4" becomes "Page 1 of 5" on every page
 - **THEN** every page that was there before is unchanged and a note names the numbers
+
+#### Scenario: A date in the footer ends with the number of pages
+- **WHEN** a page is added to four, and in the footer "2026-12-04" becomes "2026-12-05" and "Page 1 of 4"
+  becomes "Page 1 of 5"
+- **THEN** the date is changed on every page, and a note names the number of pages
