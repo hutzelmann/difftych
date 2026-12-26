@@ -334,6 +334,10 @@ its inside. The words inside keep their own level.
 - **WHEN** the head of an arrow goes to its other end
 - **THEN** each head is changed on its side, the shaft is unchanged
 
+#### Scenario: An arrow gets other dashes
+- **WHEN** a dashed arrow gets dots instead, another one gets another colour, and a third one stays
+- **THEN** the first two are changed on both sides, and the third one and the labels are unchanged
+
 #### Scenario: A circle from a font of signs gets larger
 - **WHEN** a circle that is made of the signs of a font gets larger
 - **THEN** the circle is one changed region on both sides, with a box around what is drawn, and there is

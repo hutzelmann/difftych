@@ -1,0 +1,20 @@
+id = "plain-arrow-gets-other-dashes"
+spec = "levels"
+scenario = "An arrow gets other dashes"
+source = ["before.tex", "after.tex"]
+
+# The arrow along the pipe goes from dashes to dots, the one along the hose from blue to red. The arrow
+# along the ditch, the pale lines below the arrows and all words stay.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = [[46, 51.5, 103.2, 53.3], [117.4, 59, 121, 102]]
+unchanged = ["pipe", "hose", "ditch"]
+
+[page.expect.after]
+changed = [[46, 51.5, 103.2, 53.3], [117.4, 59, 121, 102]]
+unchanged = ["pipe", "hose", "ditch"]
