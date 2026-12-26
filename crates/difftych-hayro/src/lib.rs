@@ -6,6 +6,7 @@ mod content;
 mod convert;
 mod effort;
 mod expansion;
+mod fields;
 mod guard;
 mod labels;
 mod navigation;
@@ -76,7 +77,7 @@ impl Pdf {
         self.inner.pages().len()
     }
 
-    /// Sizes, labels, links, bookmarks and metadata, without reading what is drawn.
+    /// Sizes, labels, links, form fields, bookmarks and metadata, without reading what is drawn.
     pub fn document(&self) -> Result<Document, Unreadable> {
         guard::run(|| {
             let navigation = navigation::Navigation::new(&self.inner);
@@ -151,7 +152,7 @@ impl Pdf {
             interpret_page(page, &mut context, &mut recorder);
             let mut drawing = recorder.finish();
             outlines::mend_sizes(&mut drawing);
-            problems.extend(warnings.problems());
+            problems.extend(warnings.problems(page));
             let problems = problems.into_iter().collect();
             Ok(Page { words: words(&drawing), drawing, problems })
         });
@@ -173,6 +174,7 @@ fn info(page: &PdfPage<'_>, label: Option<String>, navigation: &navigation::Navi
     let rect =
         |PdfRect { x0, y0, x1, y1 }| difftych_model::Rect::new(x0 as f32, y0 as f32, x1 as f32, y1 as f32);
     let (width, height) = page.render_dimensions();
+    let (links, fields) = navigation.annotations(page);
     PageInfo {
         size: [width, height],
         media_box: rect(page.media_box()),
@@ -184,7 +186,8 @@ fn info(page: &PdfPage<'_>, label: Option<String>, navigation: &navigation::Navi
             PdfRotation::FlippedHorizontal => Rotation::ThreeQuarters,
         },
         label,
-        links: navigation.links(page),
+        links,
+        fields,
     }
 }
 
@@ -206,7 +209,13 @@ impl Warnings {
         InterpreterSettings { warning_sink: Arc::new(sink), ..InterpreterSettings::default() }
     }
 
-    fn problems(&self) -> Vec<Problem> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    fn problems(&self, page: &PdfPage<'_>) -> Vec<Problem> {
+        let mut problems = self.0.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let is_annotation = |problem: &Problem| *problem == Problem::UnreadableAnnotation;
+        let warned = problems.iter().filter(|problem| is_annotation(problem)).count();
+        if warned > 0 && warned <= fields::without_look(page) {
+            problems.retain(|problem| !is_annotation(problem));
+        }
+        problems
     }
 }

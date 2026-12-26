@@ -99,6 +99,10 @@ start difftych, read its answer and show it in their own way.
   note; each rule can be switched off. Numbers of tasks and figures are marked.
 - **No place on the page.** Links, bookmarks, the title and the page size are told in lists and
   notes. Links are tinted only on request.
+- **Forms.** The value of a field often has no drawing in the PDF; the viewer makes it. So fields are
+  compared by what the PDF says of them and told in notes with their place. A field that has a drawing
+  gets its marks as well. Fields are partners by name, kind and option, else by their place, since some
+  programs number the names anew.
 - **Dark pages.** The rest fades to grey, since less light can hardly be seen there. A page counts as
   dark below a brightness of 70 of 255: there fading starts to show more than dimming does.
 - **A frame that grew with its text.** Only the new text is changed, and what it pushed on is only
@@ -195,6 +199,11 @@ Open:
   dot, in the model and in pictures. MuPDF draws none either, Poppler and Ghostscript draw one.
 - **Isolated and knockout groups** are drawn as plain ones in pictures. The model names them.
 - **UserUnit and XMP metadata** are not read.
+- **Forms.** Of a field only the name, kind, value and place are read. Not read are its look (frame,
+  colours, font), its limits and flags such as read-only, required or hidden, the entries of a list that
+  are not chosen, its default, its scripts and actions, and XFA forms. Fields that stand on no page are
+  left out, and whether a signature is valid is not checked. Values without a drawing are missing in
+  pictures.
 - **Passwords.** A PDF that opens without asking reads like a plain one, whatever its owner forbids.
   One that needs a password is refused with a message; there is no way to give the password. Encrypted
   for certificates is refused too. When an encrypted file has lost its end, the key may be lost with

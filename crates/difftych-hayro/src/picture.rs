@@ -33,7 +33,7 @@ pub(crate) fn draw(page: &Page<'_>, scale: f32) -> Result<Picture, Unreadable> {
     let size = PixmapSettings { x_scale: scale, y_scale: scale, bg_color: WHITE };
     let cache = RenderCache::new();
     let pixels = hayro::render(page, &cache, &warnings.settings(), &RenderSettings::default(), &size);
-    problems.extend(warnings.problems());
+    problems.extend(warnings.problems(page));
     Ok(Picture {
         width: pixels.width().into(),
         height: pixels.height().into(),

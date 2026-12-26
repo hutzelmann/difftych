@@ -87,6 +87,7 @@ fn read(page: Page) -> (Overview, Pages) {
         rotation: Rotation::None,
         label: None,
         links: Vec::new(),
+        fields: Vec::new(),
     };
     let document = Document { pages: vec![info], ..Document::default() };
     (Overview { digests: vec![None], document }, [(0, page)].into_iter().collect())

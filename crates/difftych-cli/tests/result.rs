@@ -123,6 +123,7 @@ fn every_note_has_a_text_and_every_status_and_level_is_known() {
         "text-outside-page": ["after"],
         "damaged-content": ["after"],
         "producer": ["after", "before"],
+        "form-field": ["after", "before", "box", "form_field"],
     });
     let mut codes = std::collections::BTreeSet::new();
     let folders = [
@@ -135,6 +136,7 @@ fn every_note_has_a_text_and_every_status_and_level_is_known() {
         "L5-over-the-edge",
         "N7-reference-resolved",
         "N10-number-and-colour",
+        "plain-form-filled-in",
     ];
     let cases = folders.map(|folder| ["before", "after"].map(|side| format!("cases/{folder}/{side}.pdf")));
     let lecture = ["decks/lecture/deck.pdf", "decks/lecture/deck_v2.pdf"].map(str::to_owned);

@@ -15,7 +15,9 @@ mod words;
 
 pub use coarse::Coarse;
 pub use digest::{Digest, Hasher};
-pub use document::{Bookmark, Document, Link, Metadata, Page, PageInfo, Picture, Problem, Rotation, Target};
+pub use document::{
+    Bookmark, Document, Field, FieldKind, Link, Metadata, Page, PageInfo, Picture, Problem, Rotation, Target,
+};
 pub use drawing::{
     Blend, Cap, Clip, Color, Content, Drawing, Element, Glyph, Group, Image, Join, Mask, MaskKind, Mode,
     Outline, Paint, Shading, Stroke, Text, Tiling,

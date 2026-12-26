@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use difftych_model::{Bookmark, Link, Point, Target};
+use difftych_model::{Bookmark, Field, Link, Point, Target};
 use hayro_interpret::hayro_syntax::Pdf;
 use hayro_interpret::hayro_syntax::object::{
     Array, Dict, MaybeRef, Object, ObjectIdentifier, Rect, String as PdfString,
@@ -10,7 +10,7 @@ use hayro_interpret::hayro_syntax::object::{
 use hayro_interpret::hayro_syntax::page::Page;
 use hayro_interpret::kurbo;
 
-use crate::{convert, strings, tree};
+use crate::{convert, fields, strings, tree};
 
 pub(crate) struct Navigation<'a> {
     pdf: &'a Pdf,
@@ -48,19 +48,25 @@ impl<'a> Navigation<'a> {
         usize::try_from(root.get::<i32>(b"Count")?).ok()
     }
 
-    pub(crate) fn links(&self, page: &Page<'_>) -> Vec<Link> {
+    /// The links of a page and the fields of a form on it.
+    pub(crate) fn annotations(&self, page: &Page<'_>) -> (Vec<Link>, Vec<Field>) {
         let to_page = convert::affine(page.initial_transform(true).as_coeffs());
-        tree::annotations(page)
-            .filter(|annotation| tree::name(annotation, b"Subtype").is_some_and(|kind| kind == b"Link"))
-            .filter_map(|annotation| {
-                let area = annotation.get::<Rect>(b"Rect")?;
-                let area = kurbo::Rect::new(area.x0, area.y0, area.x1, area.y1);
-                Some(Link {
-                    area: convert::rect(to_page.transform_rect_bbox(area)),
-                    target: self.target(&annotation, b"Dest"),
-                })
-            })
-            .collect()
+        let (mut links, mut found) = (Vec::new(), Vec::new());
+        for annotation in tree::annotations(page) {
+            let kind = tree::name(&annotation, b"Subtype").unwrap_or_default();
+            if !matches!(kind.as_slice(), b"Link" | b"Widget") {
+                continue;
+            }
+            let Some(area) = annotation.get::<Rect>(b"Rect") else { continue };
+            let area = kurbo::Rect::new(area.x0, area.y0, area.x1, area.y1);
+            let area = convert::rect(to_page.transform_rect_bbox(area));
+            if kind == b"Link" {
+                links.push(Link { area, target: self.target(&annotation, b"Dest") });
+            } else {
+                found.extend(fields::read(&annotation, area));
+            }
+        }
+        (links, found)
     }
 
     /// Also tells whether all of them were found.

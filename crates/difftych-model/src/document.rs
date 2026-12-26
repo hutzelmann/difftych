@@ -24,6 +24,33 @@ pub struct PageInfo {
     /// The name of the page, if the PDF names its pages.
     pub label: Option<String>,
     pub links: Vec<Link>,
+    /// The fields of a form, in the order of the PDF.
+    pub fields: Vec<Field>,
+}
+
+/// One place of a form to fill in. A viewer may draw its value by itself.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Field {
+    /// With the names of the groups it is in, such as "address.town".
+    pub name: String,
+    pub kind: FieldKind,
+    /// Which one of the radio buttons with this name it is.
+    pub option: String,
+    /// "on" or "off" for boxes and radio buttons, what is printed on a button, "signed" for a
+    /// signature.
+    pub value: String,
+    pub area: Rect,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum FieldKind {
+    Text,
+    /// One or several entries of a list.
+    Choice,
+    CheckBox,
+    RadioButton,
+    Button,
+    Signature,
 }
 
 /// How far a viewer turns the page, clockwise.

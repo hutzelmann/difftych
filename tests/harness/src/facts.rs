@@ -22,9 +22,19 @@ pub struct NoteTable {
     pub rule: Option<String>,
     /// Exactly these later pages, in order.
     pub pages: Option<Vec<usize>>,
-    /// Exactly these texts, in order, for a note that has lists.
-    pub before: Option<Vec<String>>,
-    pub after: Option<Vec<String>>,
+    /// Exactly this text, or these texts in order.
+    pub before: Option<Texts>,
+    pub after: Option<Texts>,
+    /// The place of a form field.
+    #[serde(rename = "box")]
+    pub area: Option<[f64; 4]>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum Texts {
+    One(String),
+    List(Vec<String>),
 }
 
 /// A link, bookmark or metadata entry that differs. What a case leaves out is not compared.
@@ -90,15 +100,26 @@ pub fn check_notes(wanted: &[NoteWanted], got: &[Note], tolerance: f64) -> Vec<S
                 && table.by.is_none_or(|by| same_shift(by, note.by, tolerance))
                 && (table.rule.is_none() || table.rule == note.rule)
                 && table.pages.as_ref().is_none_or(|pages| *pages == note.pages)
-                && same_list(table.before.as_ref(), note.before.as_ref())
-                && same_list(table.after.as_ref(), note.after.as_ref())
+                && same_texts(table.before.as_ref(), note.before.as_ref())
+                && same_texts(table.after.as_ref(), note.after.as_ref())
+                && table.area.is_none_or(|area| same_place(area, note.area))
         }
     };
     check_list("note", wanted, got, fits)
 }
 
-fn same_list(wanted: Option<&Vec<String>>, got: Option<&serde_json::Value>) -> bool {
-    wanted.is_none_or(|wanted| got.is_some_and(|got| *got == serde_json::json!(wanted)))
+fn same_texts(wanted: Option<&Texts>, got: Option<&serde_json::Value>) -> bool {
+    wanted.is_none_or(|wanted| {
+        got.is_some_and(|got| match wanted {
+            Texts::One(text) => got == text,
+            Texts::List(texts) => *got == serde_json::json!(texts),
+        })
+    })
+}
+
+/// Expected boxes are read from the pages, so half a pt does not count.
+fn same_place(wanted: [f64; 4], got: Option<[f64; 4]>) -> bool {
+    got.is_some_and(|got| wanted.iter().zip(got).all(|(a, b)| (a - b).abs() <= 0.5))
 }
 
 /// Compares links, bookmarks or metadata in the same way.

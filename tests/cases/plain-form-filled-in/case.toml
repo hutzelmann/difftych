@@ -1,0 +1,15 @@
+id = "plain-form-filled-in"
+spec = "result-format"
+scenario = "A form is filled in"
+source = ["before.tex", "after.tex"]
+
+# The places are those of the fields in the PDF, 129.51 pt high. The words do not differ, since the
+# viewer draws the values.
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+notes = [
+  { code = "form-field", text = "answer", before = "42", after = "57", box = [82.4, 18.9, 144.2, 32.9] },
+  { code = "form-field", text = "sure", before = "off", after = "on", box = [63.6, 42.8, 77.5, 56.8] },
+]

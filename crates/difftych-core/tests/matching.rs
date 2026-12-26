@@ -73,6 +73,7 @@ fn read(document: &[Lines], with_digests: bool) -> (Overview, Pages) {
         rotation: Rotation::None,
         label: None,
         links: Vec::new(),
+        fields: Vec::new(),
     };
     let digest = |lines: &Lines| {
         let mut hasher = Hasher::default();

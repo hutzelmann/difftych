@@ -2,7 +2,7 @@
 
 use crate::support::{File, pages};
 use difftych_hayro::Pdf;
-use difftych_model::{Bookmark, Document, Link, Point, Rect, Rotation, Target};
+use difftych_model::{Bookmark, Document, FieldKind, Link, Point, Rect, Rotation, Target};
 
 fn open(file: &File) -> Pdf {
     Pdf::open(file.bytes()).unwrap()
@@ -92,6 +92,59 @@ fn a_link_leads_to_an_address_a_place_or_nowhere() {
 fn only_links_are_listed_as_links() {
     let entries = "/Annots [<< /Subtype /Text /Rect [0 0 9 9] >> null 12 << /Subtype /Link >>]";
     assert_eq!(document(&pages("", &[("", entries)])).pages[0].links, Vec::<Link>::new());
+}
+
+/// One field on a page of 300 by 200, as kind, name, option and value.
+fn field(entries: &str) -> (FieldKind, String, String, String) {
+    let widget = format!("/Annots [<< /Subtype /Widget /Rect [40 50 90 70] {entries} >>]");
+    let mut file = pages("", &[("", &widget), ("", "")]);
+    file.add("<< /T (town) /Parent 9 0 R /V (Ulm) >>");
+    file.add("<< /T (address) /FT /Tx /Parent 8 0 R >>");
+    let mut fields = document(&file).pages.remove(0).fields;
+    assert_eq!(fields.len(), 1, "{entries}");
+    let field = fields.remove(0);
+    near(field.area, [40.0, 130.0, 90.0, 150.0]);
+    (field.kind, field.name, field.option, field.value)
+}
+
+#[test]
+fn a_field_has_a_kind_a_name_and_a_value() {
+    use FieldKind::{Button, CheckBox, Choice, RadioButton, Signature, Text};
+    let is = |entries: &str, kind, option: &str, value: &str| {
+        let expected = (kind, "n".to_owned(), option.to_owned(), value.to_owned());
+        assert_eq!(field(&format!("/T (n) {entries}")), expected, "{entries}");
+    };
+    is("/FT /Tx", Text, "", "");
+    is("/FT /Tx /V <FEFF00340032>", Text, "", "42");
+    is("/FT /Tx /V (one\\rtwo)", Text, "", "one\ntwo");
+    is("/FT /Btn /AS /Yes /V /Off", CheckBox, "", "on");
+    is("/FT /Btn /AS /Off /V /Yes", CheckBox, "", "off");
+    is("/FT /Btn /V /Yes", CheckBox, "", "on");
+    is("/FT /Btn", CheckBox, "", "off");
+    let radio = "/FT /Btn /Ff 49152 /AP << /N << /Off null /red << >> >> >>";
+    is(&format!("{radio} /V /red"), RadioButton, "red", "on");
+    is(&format!("{radio} /V /blue"), RadioButton, "red", "off");
+    is(&format!("{radio} /AS /red"), RadioButton, "red", "on");
+    is("/FT /Btn /Ff 65536 /MK << /CA (Send) >>", Button, "", "Send");
+    is("/FT /Sig", Signature, "", "");
+    is("/FT /Sig /V << /Type /Sig >>", Signature, "", "signed");
+    let list = "/FT /Ch /Opt [[(a) (First)] [(b) (Second)] (c)]";
+    is(&format!("{list} /V (b)"), Choice, "", "Second");
+    is(&format!("{list} /V [(a) (c)]"), Choice, "", "First, c");
+}
+
+/// The groups name each other as the group they are in, which must come to an end.
+#[test]
+fn a_field_takes_from_its_group_what_it_lacks() {
+    let (kind, name, _, value) = field("/Parent 8 0 R");
+    assert_eq!((kind, value.as_str()), (FieldKind::Text, "Ulm"));
+    assert!(name.ends_with("address.town"), "{name}");
+}
+
+#[test]
+fn what_is_no_field_is_left_out() {
+    let entries = "/Annots [<< /Subtype /Widget /Rect [0 0 9 9] >> << /Subtype /Widget /FT /Tx >>]";
+    assert_eq!(document(&pages("", &[("", entries)])).pages[0].fields, []);
 }
 
 #[test]

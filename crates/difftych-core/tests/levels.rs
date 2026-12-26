@@ -106,6 +106,7 @@ fn read(document: &[Vec<Thing>]) -> (Overview, Pages) {
         rotation: Rotation::None,
         label: None,
         links: Vec::new(),
+        fields: Vec::new(),
     };
     let pages: Pages = document.iter().map(|things| page(things)).enumerate().collect();
     let document = Document { pages: vec![info; pages.len()], ..Document::default() };

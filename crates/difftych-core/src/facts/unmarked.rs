@@ -83,7 +83,7 @@ fn value(words: &[String]) -> Option<Value> {
     (!words.is_empty()).then(|| Value::Text(words.join(" ")))
 }
 
-fn short(words: &[String]) -> String {
+pub(super) fn short(words: &[String]) -> String {
     let text = words.join(" ");
     match text.char_indices().nth(LONGEST) {
         Some((end, _)) => format!("{}…", &text[..end]),

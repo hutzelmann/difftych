@@ -105,9 +105,11 @@ impl<'a> Plan<'a> {
         let mut findings: BTreeMap<(usize, usize), Findings> = differ.into_iter().zip(findings).collect();
         comparison.notes = notes;
         let mut quiet = Quiet::default();
+        let mut fields = facts::fields::compare(&documents, &partners, &single);
         for Matched { before: i, after: j, moved, .. } in &matched.pairs {
             let Findings { regions, notes } = findings.remove(&(*i, *j)).unwrap_or_default();
             let brightest = regions.before.iter().chain(&regions.after).map(|region| region.level).max();
+            let fields = fields.take(Some(*i), Some(*j));
             let pair = PagePair {
                 before: Some(i + 1),
                 after: Some(j + 1),
@@ -115,7 +117,8 @@ impl<'a> Plan<'a> {
                 moved: *moved,
                 follows: None,
                 size: self.sizes(Some(*i), Some(*j)),
-                notes: [self.notes(*i, *j), notes, facts::notes(before.get(i), after.get(j))].concat(),
+                notes: [self.notes(*i, *j), notes, facts::notes(before.get(i), after.get(j)), fields]
+                    .concat(),
                 regions,
             };
             add(&mut comparison, pair, &mut quiet);
@@ -123,25 +126,26 @@ impl<'a> Plan<'a> {
         comparison.notes.extend(quiet.notes());
         self.lists(&mut comparison, (before, after), &partners, &single);
         let read = Sides { before, after };
-        let alone = |before: Option<usize>, after: Option<usize>, status, follows| PagePair {
-            before,
-            after,
-            status,
-            moved: false,
-            follows,
-            size: self.sizes(before.map(|page: usize| page - 1), after.map(|page: usize| page - 1)),
-            notes: facts::notes(
-                before.and_then(|page| read.before.get(&(page - 1))),
-                after.and_then(|page| read.after.get(&(page - 1))),
-            ),
-            regions: Sides::default(),
+        let mut alone = |before: Option<usize>, after: Option<usize>, status, follows| {
+            let (old, new) =
+                (before.and_then(|i| read.before.get(&i)), after.and_then(|j| read.after.get(&j)));
+            PagePair {
+                before: before.map(|page| page + 1),
+                after: after.map(|page| page + 1),
+                status,
+                moved: false,
+                follows,
+                size: self.sizes(before, after),
+                notes: [facts::notes(old, new), fields.take(before, after)].concat(),
+                regions: Sides::default(),
+            }
         };
         let removed = matched.removed.iter();
         comparison
             .pages
-            .extend(removed.map(|(i, follows)| alone(Some(i + 1), None, Status::Removed, Some(*follows))));
+            .extend(removed.map(|(i, follows)| alone(Some(*i), None, Status::Removed, Some(*follows))));
         let added = matched.added.iter();
-        comparison.pages.extend(added.map(|j| alone(None, Some(j + 1), Status::Added, None)));
+        comparison.pages.extend(added.map(|j| alone(None, Some(*j), Status::Added, None)));
         comparison
             .pages
             .sort_by_key(|pair| (pair.after.or(pair.follows), pair.status == Status::Removed, pair.before));

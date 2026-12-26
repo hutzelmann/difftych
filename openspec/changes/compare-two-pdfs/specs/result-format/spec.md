@@ -146,6 +146,7 @@ side has a value:
 - `renumbered`, `reference-resolved`: `rule`, and `before` and `after` as lists of texts
 - `hidden-text`, `text-outside-page`, `producer`: `before` and `after` as texts
 - `damaged-content`: `before` and `after` as lists of problems
+- `form-field`: `form_field`, `box`, and `before` and `after` as texts
 
 #### Scenario: Numbers stand in lists
 - **WHEN** several citations of a page have other numbers
@@ -218,6 +219,46 @@ pair SHALL have one note with the code `stripes-alternate`, which has no values.
 - **WHEN** a row is added to a table in which every second row has a ground
 - **THEN** the page has one note with the code `stripes-alternate`, and no region for the grounds of the
   other rows
+
+### Requirement: Fields of a form
+A field of a form that was added, removed or got another value SHALL have one note with the code
+`form-field` on its page pair, and no mark for it. A field that only moved, also to another page, or
+that only got another name SHALL have no note. An added or removed page SHALL have none for the fields
+that came or went with it.
+
+#### Scenario: A form is filled in
+- **WHEN** a field gets another value, a box is ticked, and another field stays as it is
+- **THEN** the page is unchanged and has one note for each of the first two, with the old and the new
+  value and the place
+
+#### Scenario: A field comes, goes or moves
+- **WHEN** one field is new, one is gone and one stands on the next page with the same value
+- **THEN** the first two have a note with one side only, and the third has none
+- **TEST** `crates/difftych-core/src/facts/fields.rs::a_field_is_told_when_it_comes_or_goes_not_when_it_moves`
+
+### Requirement: Name and place of a form field
+`form_field` SHALL give the `name` of the field and its `kind`: `text`, `choice`, `check-box`,
+`radio-button`, `button` or `signature`. `box` SHALL be its place on the later page, for a removed
+field on the earlier one.
+
+#### Scenario: Fields of every kind
+- **WHEN** a PDF has fields of all kinds, some in groups
+- **THEN** each is read with its kind, its full name and its value
+- **TEST** `crates/difftych-hayro/tests/reading/document.rs::a_field_has_a_kind_a_name_and_a_value`
+
+### Requirement: Value of a form field
+A side without the field SHALL have no `before` or `after`; an empty value SHALL be an empty text. The
+value SHALL be
+
+- of a check box `on` or `off`
+- of radio buttons with one name the chosen one, so choosing another one is one change
+- of a list the entries as people read them, of a button what is printed on it
+- of a signature `signed`, or empty
+
+#### Scenario: Another radio button is chosen
+- **WHEN** the choice goes from one radio button to another one with the same name
+- **THEN** there is one note with both options, at the button that is chosen now
+- **TEST** `crates/difftych-core/src/facts/fields.rs::another_choice_is_one_note`
 
 ### Requirement: Pages that could not be read in full
 When some content of a page is damaged or cannot be understood, its pair SHALL have a note with the

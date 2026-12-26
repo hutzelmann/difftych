@@ -1,6 +1,7 @@
-//! What differs between two PDFs without a place on a page that could get a mark: links, bookmarks,
-//! metadata, and what the notes of a page tell.
+//! What differs between two PDFs without a place on a page that could get a mark: links, form fields,
+//! bookmarks, metadata, and what the notes of a page tell.
 
+pub mod fields;
 pub mod links;
 pub mod metadata;
 pub mod outline;

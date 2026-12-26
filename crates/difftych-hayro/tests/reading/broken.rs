@@ -186,6 +186,28 @@ fn a_fault_in_a_part_is_a_problem_of_the_page_that_uses_it() {
     assert_eq!(page("0 0 9 9 re f", "re f"), [], "no part is used");
 }
 
+/// LaTeX writes check boxes that name their states and have no look for them.
+#[test]
+fn a_field_without_a_look_is_no_problem() {
+    let page = |fields: &str| {
+        let mut file = pages("", &[("", &format!("/Annots [{fields}]"))]);
+        file.stream("/Subtype /Form /BBox [0 0 9 9]", b"0 0 5 5 re f");
+        problems(file.bytes())
+    };
+    let field = |kind: &str, state: &str, looks: &str| {
+        format!("<< /Subtype /{kind} /FT /Btn /Rect [0 0 9 9] /AS /{state} /AP << /N << {looks} >> >> >>")
+    };
+    assert_eq!(page(&field("Widget", "Yes", "/Yes << >>")), []);
+    assert_eq!(page(&field("Widget", "Off", "/Yes 6 0 R")), []);
+    let lost = field("Widget", "Yes", "/Yes 99 0 R");
+    let stamp = field("Stamp", "Yes", "/Yes << >>");
+    for fault in [lost, stamp] {
+        assert_eq!(page(&fault), [Problem::UnreadableAnnotation], "{fault}");
+        let both = field("Widget", "Off", "/Yes 6 0 R") + &fault;
+        assert_eq!(page(&both), [Problem::UnreadableAnnotation], "{both}");
+    }
+}
+
 #[test]
 fn what_the_resources_do_not_have_is_a_problem_of_the_page() {
     let page = |content: &str| problems(pages("", &[(content, "")]).bytes());

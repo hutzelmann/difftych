@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use difftych_hayro::Pdf;
-use difftych_model::{Content, Page, Point, Text, Word};
+use difftych_model::{Content, Page, Point, Rect, Text, Word};
 
 /// Against Poppler, for start and end of a word.
 const MOST_TO_POPPLER: f32 = 0.001;
@@ -278,7 +278,14 @@ fn words_are_those_of_the_referee() {
             continue;
         }
         let pages = read(&path);
+        let document = Pdf::open(std::fs::read(&path).unwrap()).unwrap().document().unwrap();
         for mut expected in words_of_referee(&referee) {
+            // MuPDF draws the values of a form itself; the page does not have them.
+            let place = Rect::new(expected.left, expected.top, expected.right, expected.bottom);
+            let fields = &document.pages[expected.page - 1].fields;
+            if fields.iter().any(|field| field.area.contains(&place, 0.0)) {
+                continue;
+            }
             count += 1;
             let words = &pages[expected.page - 1].words;
             // The mark before a list item stands apart; MuPDF puts it to the first word.

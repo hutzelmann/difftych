@@ -110,9 +110,21 @@ pub struct Note {
     /// How many words stayed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub words: Option<Words>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub form_field: Option<FormField>,
+    /// Where it stands on the later page, or on the earlier one if only that has it.
+    #[serde(rename = "box", skip_serializing_if = "Option::is_none", serialize_with = "maybe_corners")]
+    pub area: Option<Rect>,
     /// The rule that took the difference for noise.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rule: Option<Rule>,
+}
+
+/// Which field of a form a note is about.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct FormField {
+    pub name: String,
+    pub kind: &'static str,
 }
 
 /// An old or a new value in a note.
@@ -178,6 +190,13 @@ fn size<S: Serializer>(size: &[f32; 2], serializer: S) -> Result<S::Ok, S::Error
 
 fn corners<S: Serializer>(area: &Rect, serializer: S) -> Result<S::Ok, S::Error> {
     [area.left, area.top, area.right, area.bottom].map(rounded).serialize(serializer)
+}
+
+fn maybe_corners<S: Serializer>(area: &Option<Rect>, serializer: S) -> Result<S::Ok, S::Error> {
+    match area {
+        Some(area) => corners(area, serializer),
+        None => serializer.serialize_none(),
+    }
 }
 
 fn sizes<S: Serializer>(size: &Sides<Option<[f32; 2]>>, serializer: S) -> Result<S::Ok, S::Error> {
