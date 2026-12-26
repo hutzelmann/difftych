@@ -101,7 +101,7 @@ in the [README](README.md).
 | D10 | Two documents have nothing in common | `D10-unrelated` |
 | D11 | Slides hold no text | `D11-blank-pages`, `D11-only-a-footer`, `D11-pictures-only` |
 | D12 | Page labels printed in the text move on | `D12-printed-labels` |
-| D13 | Plain numbers are no page numbers | `D13-plain-numbers`, `plain-date-in-the-footer`, `plain-numbers-that-equal-the-page-count`, `plain-year-in-one-word-with-the-page-number`, `plain-page-label-in-the-text`, `plain-label-of-another-page`, `plain-paragraph-goes-below-another-page-number`, `plain-year-beside-the-page-number` |
+| D13 | Plain numbers are no page numbers | `D13-plain-numbers`, `plain-date-in-the-footer`, `plain-numbers-that-equal-the-page-count`, `plain-year-in-one-word-with-the-page-number`, `plain-lecture-number-in-the-page-labels`, `plain-page-label-in-the-text`, `plain-label-of-another-page`, `plain-paragraph-goes-below-another-page-number`, `plain-year-beside-the-page-number` |
 | D14 | Citations have other numbers | `D14-forms-of-citations`, `D14-rule-off`, `plain-list-goes-on-over-the-page`, `plain-lone-entry-behind-a-link`, `plain-citation-link-to-another-work`, `plain-citation-of-another-work`, `plain-citation-of-another-work-in-a-new-list` |
 | D15 | A citation is added | `D15-citation-added`, `plain-citation-added-without-a-comma` |
 | D16 | Numbers in brackets are no citations | `D16-other-brackets`, `plain-brackets-without-a-list`, `plain-bracket-beyond-the-list`, `plain-formula-beside-citations` |

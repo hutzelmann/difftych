@@ -216,3 +216,8 @@ the number of a lecture, SHALL count as changed when it changes.
 #### Scenario: A year in one word with the page number
 - **WHEN** "1/2024", "2/2024" and so on become "1/2025", "2/2025" and so on
 - **THEN** these words are changed on every page
+
+#### Scenario: The number of a lecture in the page labels
+- **WHEN** the PDF names its pages "4-1", "4-2" and so on, prints these names in the footer, and they
+  become "5-1", "5-2" and so on
+- **THEN** these words are changed on every page
