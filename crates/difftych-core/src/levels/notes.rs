@@ -68,7 +68,7 @@ impl Noted<'_, '_, '_> {
         let (before, after) = (self.links.sides.before, self.links.sides.after);
         let breaks = |first: usize| {
             let second = before.items[first].place.next?;
-            let (a, b) = (self.links.before[first]?, self.links.before[second]?);
+            let (a, b) = (self.links.before()[first]?, self.links.before()[second]?);
             let new = &after.items[b.item];
             let follow = after.items[a.item].place.next == Some(b.item) && new.page == j;
             let moved = far(a.by).max(far(b.by)) >= ROUNDING;
@@ -88,8 +88,8 @@ impl Noted<'_, '_, '_> {
             let all: Vec<usize> = side.on(page).filter(|item| side.items[*item].is_word()).collect();
             (all.len(), all.iter().filter(|item| links[**item].is_some()).count())
         };
-        let (old, kept) = words(sides.before, i, &self.links.before);
-        let (new, came) = words(sides.after, j, &self.links.after);
+        let (old, kept) = words(sides.before, i, self.links.before());
+        let (new, came) = words(sides.after, j, self.links.after());
         let few = |all: usize, stayed: usize| all >= WORDS && stayed as f32 <= STAYED * all as f32;
         (few(old, kept) && few(new, came)).then(|| Note {
             code: "mostly-changed",

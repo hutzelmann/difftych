@@ -83,7 +83,9 @@ enum Fate {
 /// Settles the grounds of rows, whatever partners they have so far.
 pub fn settle(links: &mut Links<'_, '_>, rules: &Sides<Rules>, borders: &mut Borders) -> Stripes {
     let mut stripes = Stripes::default();
-    let (before, after) = (links.before.clone(), links.after.clone());
+    // Only the partners of words decide here, and only those of grounds change. So this copy says the same
+    // as `links` until the end; it is there because `links` cannot be read and changed at the same time.
+    let (before, after) = (links.before().to_vec(), links.after().to_vec());
     let mut old = Half::new(links.sides.before, &rules.before, &before);
     let mut new = Half::new(links.sides.after, &rules.after, &after);
     if old.tables.is_empty() && new.tables.is_empty() {

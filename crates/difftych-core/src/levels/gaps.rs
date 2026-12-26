@@ -11,22 +11,22 @@ use difftych_model::{Content, Point};
 const LONGEST: usize = 200;
 
 pub fn fill(links: &mut Links<'_, '_>) {
-    for first in 0..links.before.len() {
+    for first in 0..links.before().len() {
         let item = &links.sides.before.items[first];
         let starts = item.is_word()
-            && links.before[first].is_none()
-            && item.place.previous.is_none_or(|previous| links.before[previous].is_some());
+            && links.before()[first].is_none()
+            && item.place.previous.is_none_or(|previous| links.before()[previous].is_some());
         if !starts {
             continue;
         }
-        let mut old = run(links.sides.before, first, |i| links.before[i].is_none());
+        let mut old = run(links.sides.before, first, |i| links.before()[i].is_none());
         let mut new = opposite(links, &old);
         if new.is_empty() || old.len() > LONGEST || new.len() > LONGEST {
             continue;
         }
         signs::join(links, &old, &new);
-        old.retain(|i| links.before[*i].is_none());
-        new.retain(|i| links.after[*i].is_none());
+        old.retain(|i| links.before()[*i].is_none());
+        new.retain(|i| links.after()[*i].is_none());
         let common = longest_common(links, &old, &new);
         // Two sentences share a word or two without being versions of each other.
         if 3 * common.len() >= old.len().min(new.len()) {
@@ -45,8 +45,8 @@ fn run(side: &Side<'_>, first: usize, free: impl Fn(usize) -> bool) -> Vec<usize
 /// The free later words between the partners of the words around a gap.
 fn opposite(links: &Links<'_, '_>, old: &[usize]) -> Vec<usize> {
     let (before, after) = (links.sides.before, links.sides.after);
-    let free = |i: usize| links.after[i].is_none();
-    let partner = |i: usize| links.before[i].map(|link| link.item);
+    let free = |i: usize| links.after()[i].is_none();
+    let partner = |i: usize| links.before()[i].map(|link| link.item);
     let previous = before.items[old[0]].place.previous.and_then(partner);
     if let Some(next) = previous.and_then(|i| after.items[i].place.next).filter(|i| free(*i)) {
         return run(after, next, free);
@@ -82,8 +82,8 @@ fn divided(links: &mut Links<'_, '_>, old: &[usize], new: &[usize]) {
     let free = |found: &[Option<Link>], run: &[usize]| -> Vec<usize> {
         run.iter().copied().filter(|i| found[*i].is_none()).collect()
     };
-    let old = forms(before, &free(&links.before, old));
-    let new = forms(after, &free(&links.after, new));
+    let old = forms(before, &free(links.before(), old));
+    let new = forms(after, &free(links.after(), new));
     let mut used: [Vec<usize>; 2] = [Vec::new(), Vec::new()];
     for (text, whole, parts) in &old {
         let partner = new.iter().find(|(other, same, others)| {
@@ -147,8 +147,6 @@ fn join_parts(links: &mut Links<'_, '_>, old: &[usize], new: &[usize]) {
     for n in 0..a.len().max(b.len()) {
         let pair = (a.get(behind(old, &a, n)), b.get(behind(new, &b, n)));
         let (Some((i, from)), Some((j, to))) = pair else { continue };
-        let by = apart(*from, *to);
-        links.before[*i].get_or_insert(Link { item: *j, by, same: true });
-        links.after[*j].get_or_insert(Link { item: *i, by, same: true });
+        links.join_if_free(*i, *j, apart(*from, *to));
     }
 }

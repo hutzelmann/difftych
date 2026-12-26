@@ -55,13 +55,13 @@ fn runs(links: &Links<'_, '_>, named: &Named) -> Vec<(usize, usize, usize)> {
     let (old, new) = (links.sides.before, links.sides.after);
     let mut starts: HashMap<[u32; WORDS], Vec<usize>> = HashMap::new();
     for j in 0..new.items.len() {
-        if let Some(keys) = start(new, j, |i| is_free(new, &links.after, &named.after, i)) {
+        if let Some(keys) = start(new, j, |i| is_free(new, links.after(), &named.after, i)) {
             starts.entry(keys).or_default().push(j);
         }
     }
     let mut found = Vec::new();
     for i in 0..old.items.len() {
-        let Some(keys) = start(old, i, |i| is_free(old, &links.before, &named.before, i)) else { continue };
+        let Some(keys) = start(old, i, |i| is_free(old, links.before(), &named.before, i)) else { continue };
         for j in starts.get(&keys).into_iter().flatten().take(MOST) {
             if !links.is_free(i, *j) {
                 continue;
@@ -98,8 +98,8 @@ type Pair = (usize, usize);
 /// Drawings that went the same way to the same page and are together too much for a chance.
 fn drawings(links: &mut Links<'_, '_>, named: &Named) {
     let (old, new) = (links.sides.before, links.sides.after);
-    let may_go = |i: usize| !old.items[i].is_word() && is_free(old, &links.before, &named.before, i);
-    let may_come = |j: usize| !new.items[j].is_word() && is_free(new, &links.after, &named.after, j);
+    let may_go = |i: usize| !old.items[i].is_word() && is_free(old, links.before(), &named.before, i);
+    let may_come = |j: usize| !new.items[j].is_word() && is_free(new, links.after(), &named.after, j);
     let mut free: HashMap<u32, Vec<usize>> = HashMap::new();
     for (j, item) in new.items.iter().enumerate().filter(|(j, _)| may_come(*j)) {
         free.entry(item.key).or_default().push(j);

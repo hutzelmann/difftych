@@ -116,19 +116,30 @@ pub fn compare(
     let named = |side: usize| settings.pairs.iter().map(|pair| pair[side]).collect();
     let named = Sides { before: named(0), after: named(1) };
     lines::join(&mut links, &named);
+    links.check("lines");
     let search = Search::new(&links);
     search.sure(&mut links);
+    links.check("sure partners");
     stays::settle(&mut links, &search.index, pairs);
+    links.check("stays");
     travel::find(&mut links, &search, &named);
+    links.check("travel");
     search.rest(&mut links);
+    links.check("other partners");
     gaps::fill(&mut links);
+    links.check("gaps");
     let facts = Facts { documents, partners, running: &running };
     let ruled = noise::ignore(&mut links, &facts, pairs, settings);
+    links.check("noise");
     let rules = Sides { before: Rules::new(&old), after: Rules::new(&new) };
     let mut borders = borders::settle(&mut links, &rules);
+    links.check("borders");
     let stripes = stripes::settle(&mut links, &rules, &mut borders);
+    links.check("stripes");
     let lines = underlines::settle(&mut links, pairs);
+    links.check("underlines");
     marks::join_resized(&mut links, &borders, pairs);
+    links.check("marks");
     let marks = Marks::new(&links, &borders, (stripes, lines), pairs);
     let limit = settings.shift_limit - ROUNDING;
     let of_pages = pairs.iter().copied().collect();
@@ -173,7 +184,7 @@ impl Levels<'_, '_, '_> {
         let old = |item: usize| {
             let pair = |other: usize| (i, other);
             self.mark(
-                self.links.before[item],
+                self.links.before()[item],
                 &self.marks.changed.before,
                 &self.marks.quiet.before,
                 item,
@@ -184,7 +195,7 @@ impl Levels<'_, '_, '_> {
         let new = |item: usize| {
             let pair = |other: usize| (other, j);
             self.mark(
-                self.links.after[item],
+                self.links.after()[item],
                 &self.marks.changed.after,
                 &self.marks.quiet.after,
                 item,
@@ -193,9 +204,9 @@ impl Levels<'_, '_, '_> {
             )
         };
         let spots = Sides {
-            before: View { here: after, there: before, links: &self.links.after, back: &self.links.before }
+            before: View { here: after, there: before, links: self.links.after(), back: self.links.before() }
                 .spots(j, i, self.pairs.iter().find(|pair| pair.1 == j) == Some(&(i, j))),
-            after: View { here: before, there: after, links: &self.links.before, back: &self.links.after }
+            after: View { here: before, there: after, links: self.links.before(), back: self.links.after() }
                 .spots(i, j, self.pairs.range((i, 0)..).next() == Some(&(i, j))),
         };
         let mut regions = Sides {

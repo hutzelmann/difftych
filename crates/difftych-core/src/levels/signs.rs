@@ -8,7 +8,7 @@ use std::iter::successors;
 use difftych_model::{Content, Glyph, Point, Text};
 
 use super::items::Side;
-use super::links::{Link, Links, apart};
+use super::links::{Links, apart};
 use super::rows::direction;
 use crate::look::{self, Letters};
 
@@ -264,8 +264,6 @@ fn formulas<'r>(side: &Side<'_>, run: &'r [usize]) -> Vec<(String, &'r [usize])>
 /// Each word gets the partner and the shift of its first letter.
 fn join_letters(links: &mut Links<'_, '_>, pair: &Pair<'_, '_>) {
     for (n, (old, new)) in pair.old.letters.iter().zip(&pair.new.letters).enumerate() {
-        let by = pair.way(n);
-        links.before[old.item].get_or_insert(Link { item: new.item, by, same: true });
-        links.after[new.item].get_or_insert(Link { item: old.item, by, same: true });
+        links.join_if_free(old.item, new.item, pair.way(n));
     }
 }

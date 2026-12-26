@@ -44,7 +44,7 @@ impl Slots {
     /// other, from `first` to `last`: each time the first word there and the last one, as far as known.
     pub fn of(&self, links: &Links<'_, '_>, (first, last): (usize, usize)) -> Vec<Slot> {
         let (old, new) = (links.sides.before, links.sides.after);
-        let partner = |item: usize| links.before[item].map(|link: Link| link.item);
+        let partner = |item: usize| links.before()[item].map(|link: Link| link.item);
         let previous = old.items[first].place.previous.and_then(partner);
         let next = old.items[last].place.next.and_then(partner);
         let left = self.beside.before.left.get(&first).copied().and_then(partner);

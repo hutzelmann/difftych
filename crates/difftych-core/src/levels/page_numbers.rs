@@ -55,7 +55,7 @@ pub fn ignore(
     };
     let has_digit =
         |item: &usize| text(links.sides.before, *item).contains(|sign: char| sign.is_ascii_digit());
-    let numbers: Vec<usize> = (0..links.before.len()).filter(has_digit).collect();
+    let numbers: Vec<usize> = (0..links.before().len()).filter(has_digit).collect();
     for item in numbers {
         let ends = slots.of(links, (item, item)).into_iter().flat_map(|slot| slot.ends());
         let partner = ends.into_iter().find(|other| is_named(links, facts, (&names, slots), (item, *other)));
@@ -78,11 +78,11 @@ fn join_kept(
     let (i, j) = (old.items[before].page, new.items[after].page);
     let stays = |link: Link| link.same && far(link.by) <= STAYS;
     let keeps = Sides {
-        before: links.before[before].is_some_and(|link| {
+        before: links.before()[before].is_some_and(|link| {
             let there = new.items[link.item].page;
             stays(link) && there != j && pairs.contains(&(i, there))
         }),
-        after: links.after[after].is_some_and(|link| {
+        after: links.after()[after].is_some_and(|link| {
             let there = old.items[link.item].page;
             stays(link) && there != i && pairs.contains(&(there, j))
         }),
@@ -234,8 +234,8 @@ fn by_place(links: &mut Links<'_, '_>, facts: &Facts<'_>, pairs: &[(usize, usize
                     && is_linked(new, b, |at| counts_at(new, &numbers, at))
             };
             let is_new = said(before, number) != said(after, other)
-                && links.before[a].is_none_or(|link| link.item != b)
-                && links.after[b].is_none_or(|link| link.item != a);
+                && links.before()[a].is_none_or(|link| link.item != b)
+                && links.after()[b].is_none_or(|link| link.item != a);
             if counts
                 && is_new
                 && stands_free(old, a)

@@ -75,8 +75,8 @@ pub fn continued(
     let ahead: BTreeMap<usize, usize> = joined.iter().copied().collect();
     let back: BTreeMap<usize, usize> = joined.iter().map(|(before, after)| (*after, *before)).collect();
     Sides {
-        before: continued_in((&rules.before, &ahead, &links.before), (&rules.after, &back)),
-        after: continued_in((&rules.after, &back, &links.after), (&rules.before, &ahead)),
+        before: continued_in((&rules.before, &ahead, links.before()), (&rules.after, &back)),
+        after: continued_in((&rules.after, &back, links.after()), (&rules.before, &ahead)),
     }
 }
 

@@ -22,7 +22,7 @@ pub fn notes(links: &Links<'_, '_>) -> Vec<Note> {
     let (before, after) = (links.sides.before, links.sides.after);
     let mut colors: Changes<([u8; 4], [u8; 4])> = Changes::new();
     let mut sizes: Changes<[i32; 2]> = Changes::new();
-    for (item, link) in links.before.iter().enumerate() {
+    for (item, link) in links.before().iter().enumerate() {
         let Some(link) = link.filter(|link| !link.same) else { continue };
         let (Some(old), Some(new)) = (before.word(item), after.word(link.item)) else { continue };
         let page = after.items[link.item].page;

@@ -10,7 +10,7 @@ use difftych_model::Rect;
 
 use super::highlights::{self, DASH, Highlight};
 use super::items::Side;
-use super::links::{Link, Links};
+use super::links::{Link, Links, Met};
 use crate::look;
 use crate::result::Sides;
 
@@ -108,7 +108,7 @@ struct View<'k, 'a> {
 /// What a look from one side found.
 #[derive(Default)]
 struct Found {
-    links: Vec<(usize, Link)>,
+    met: Vec<Met>,
     at_ends: HashSet<usize>,
     quiet: Vec<usize>,
     /// Pairs of runs of which the one here has a changed word.
@@ -116,8 +116,9 @@ struct Found {
 }
 
 impl View<'_, '_> {
-    /// The piece under the partner of a word that stands where a piece here stands, with its run.
-    fn meets(&self, piece: usize, word: usize) -> Option<(usize, usize, Link)> {
+    /// The piece under the partner of a word that stands where a piece here stands, with its run and how
+    /// far the word went.
+    fn meets(&self, piece: usize, word: usize) -> Option<(usize, usize, [f32; 2])> {
         let link = self.links[word]?;
         let (here, there) = (self.here.0, self.there.0);
         let (ink, area) = (here.items[piece].area, here.items[word].area);
@@ -148,11 +149,7 @@ impl View<'_, '_> {
                     && there.elements(*new).first().is_some_and(|new| look::same_style(old, new))
             })
             .min_by(|a, b| gap(a.0).total_cmp(&gap(b.0)).then(a.0.cmp(&b.0)))?;
-        (!is_at || gap(found) <= ink.width().clamp(PHASE, DASH)).then_some((
-            found,
-            run,
-            Link { item: found, by: link.by, same: true },
-        ))
+        (!is_at || gap(found) <= ink.width().clamp(PHASE, DASH)).then_some((found, run, link.by))
     }
 
     /// The pieces there that a piece here meets at its words.
@@ -196,9 +193,9 @@ impl View<'_, '_> {
                     }
                 }
                 match met {
-                    Some((_, _, link)) if !is_new => {
-                        found.links.push((*piece, link));
-                        if words.iter().any(|word| self.is_at_end(*piece, *word, link.item)) {
+                    Some((other, _, by)) if !is_new => {
+                        found.met.push((*piece, other, by));
+                        if words.iter().any(|word| self.is_at_end(*piece, *word, other)) {
                             found.at_ends.insert(*piece);
                         }
                     }
@@ -221,19 +218,6 @@ fn covers(ink: &Rect, word: &Rect) -> bool {
     ink.right.min(word.right) - ink.left.max(word.left) >= 0.5 * word.width()
 }
 
-/// Writes down the partners seen from one side. A piece there that had one of these pieces as its partner
-/// and is not met by its own words has none any more.
-fn take((here, there): (&mut [Option<Link>], &mut [Option<Link>]), ahead: &Found, back: &Found) {
-    let known: HashSet<usize> = back.links.iter().map(|(piece, _)| *piece).collect();
-    for (piece, link) in &ahead.links {
-        if let Some(old) = here[*piece].replace(*link).filter(|old| old.item != link.item)
-            && !known.contains(&old.item)
-        {
-            there[old.item].take_if(|back| back.item == *piece);
-        }
-    }
-}
-
 /// Gives the pieces of lines at words the partners that stand at the partners of these words. `pages` are
 /// the pairs of pages that are compared.
 pub fn settle(links: &mut Links<'_, '_>, pages: &[(usize, usize)]) -> Underlines {
@@ -242,14 +226,13 @@ pub fn settle(links: &mut Links<'_, '_>, pages: &[(usize, usize)]) -> Underlines
     if old.runs.is_empty() || new.runs.is_empty() {
         return Underlines::default();
     }
-    let ahead = View { here: (before, &old), there: (after, &new), links: &links.before };
-    let back = View { here: (after, &new), there: (before, &old), links: &links.after };
+    let ahead = View { here: (before, &old), there: (after, &new), links: links.before() };
+    let back = View { here: (after, &new), there: (before, &old), links: links.after() };
     let (ahead, back) = (
         ahead.find(&back, |i, j| pages.contains(&(i, j))),
         back.find(&ahead, |j, i| pages.contains(&(i, j))),
     );
-    take((&mut links.before, &mut links.after), &ahead, &back);
-    take((&mut links.after, &mut links.before), &back, &ahead);
+    links.join_met(&ahead.met, &back.met);
     let mut pairs = ahead.grown;
     pairs.extend(back.grown.iter().map(|(new, old)| (*old, *new)));
     let mut grown = Vec::new();

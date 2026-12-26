@@ -109,8 +109,8 @@ fn same(links: &mut Links<'_, '_>, old: &[&Words], new: &[&Words]) {
 }
 
 fn are_free(links: &Links<'_, '_>, old: &[usize], new: &[usize]) -> bool {
-    old.iter().all(|word| links.before[*word].is_none())
-        && new.iter().all(|word| links.after[*word].is_none())
+    old.iter().all(|word| links.before()[*word].is_none())
+        && new.iter().all(|word| links.after()[*word].is_none())
         && old.iter().zip(new).all(|(before, after)| links.is_free(*before, *after))
 }
 
@@ -147,8 +147,9 @@ fn similar<'s>(
             lines.range(first.saturating_sub(1)..=last + 1).flat_map(|(_, lines)| lines).collect()
         };
         let weights = Weights::new(links, &all(of(before), &pages[0]), &all(of(after), &pages[1]));
-        let mut old = with_beside(of(before), &pages[0], &named.before, |word| links.before[word].is_none());
-        let mut new = with_beside(of(after), &pages[1], &named.after, |word| links.after[word].is_none());
+        let mut old =
+            with_beside(of(before), &pages[0], &named.before, |word| links.before()[word].is_none());
+        let mut new = with_beside(of(after), &pages[1], &named.after, |word| links.after()[word].is_none());
         // The other text breaks before or behind such a word, so it says nothing about whole lines.
         let (inner_old, inner_new) =
             (inner(before, of(before), &pages[0]), inner(after, of(after), &pages[1]));
@@ -387,8 +388,8 @@ fn over_the_end(
         return;
     }
     let way = |by: Option<f32>| by.is_some_and(|by| if is_down { by > PUSHED } else { by < -PUSHED });
-    let down = |word: usize| links.before[word].map(|link| link.by[1]);
-    let down_after = |word: usize| links.after[word].map(|link| link.by[1]);
+    let down = |word: usize| links.before()[word].map(|link| link.by[1]);
+    let down_after = |word: usize| links.after()[word].map(|link| link.by[1]);
     let (mut gone, above) = edge(old, is_down, down);
     let (mut come, below) = edge(new, !is_down, down_after);
     let (mut needed, mut is_way) = (needed, way(above) || way(below));

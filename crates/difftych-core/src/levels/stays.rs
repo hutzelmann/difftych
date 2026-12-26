@@ -146,9 +146,9 @@ impl Stays<'_, '_, '_> {
     /// The page of the partner, if that page belongs to the item's own.
     fn partner_page(&self, is_before: bool, item: usize) -> Option<usize> {
         let pages = if is_before {
-            self.pages(item, self.links.before[item]?.item)
+            self.pages(item, self.links.before()[item]?.item)
         } else {
-            self.pages(self.links.after[item]?.item, item)
+            self.pages(self.links.after()[item]?.item, item)
         };
         self.pairs.contains(&pages).then_some(if is_before { pages.1 } else { pages.0 })
     }

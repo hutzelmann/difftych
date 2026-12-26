@@ -56,15 +56,15 @@ pub struct Bars {
 impl Bars {
     pub fn new(links: &Links<'_, '_>, (i, j): (usize, usize)) -> Self {
         Self {
-            before: stands(links.sides.before, i, |item| links.before[item].is_none()),
-            after: stands(links.sides.after, j, |item| links.after[item].is_none()),
+            before: stands(links.sides.before, i, |item| links.before()[item].is_none()),
+            after: stands(links.sides.after, j, |item| links.after()[item].is_none()),
         }
     }
 
     /// Whether two lines are one that got longer or shorter because words at it changed.
     pub fn grew(&self, links: &Links<'_, '_>, (a, b): (usize, usize), changed: [&[bool]; 2]) -> bool {
         let (Some(old), Some(new)) = (self.before.get(&a), self.after.get(&b)) else { return false };
-        let mut partners = old.words().filter_map(|word| links.before[word]).peekable();
+        let mut partners = old.words().filter_map(|word| links.before()[word]).peekable();
         // Of several lines the right one stands at the same words, if any of them stayed.
         let same_words =
             partners.peek().is_none() || partners.any(|link| new.words().any(|i| i == link.item));

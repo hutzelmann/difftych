@@ -50,8 +50,8 @@ impl Wording {
         let (old, new) = (links.sides.before, links.sides.after);
         let of = [numbers(old, &old.rows), numbers(new, &new.rows)];
         Self {
-            before: Rows::new(old, &of[0], &links.before, &of[1]),
-            after: Rows::new(new, &of[1], &links.after, &of[0]),
+            before: Rows::new(old, &of[0], links.before(), &of[1]),
+            after: Rows::new(new, &of[1], links.after(), &of[0]),
         }
     }
 

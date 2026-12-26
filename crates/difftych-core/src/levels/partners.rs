@@ -100,8 +100,8 @@ fn rounds(links: &mut Links<'_, '_>, search: &Search, needed: &[f32], is_end: bo
 pub fn follow(links: &mut Links<'_, '_>, search: &Search) {
     for _ in 0..4 {
         let mut found = false;
-        for before in 0..links.before.len() {
-            if links.before[before].is_some() {
+        for before in 0..links.before().len() {
+            if links.before()[before].is_some() {
                 continue;
             }
             let after = search.around[before].iter().find_map(|(near, _)| {
@@ -175,9 +175,9 @@ impl Search {
         for counts in [1.0, 0.5, 0.25] {
             let (Some(a), Some(b)) = (step(old), step(new)) else { break };
             (old, new) = (&links.sides.before.items[a], &links.sides.after.items[b]);
-            support += match links.before[a] {
+            support += match links.before()[a] {
                 Some(link) if link.item == b => KNOWN * counts,
-                None if old.key == new.key && links.after[b].is_none() => {
+                None if old.key == new.key && links.after()[b].is_none() => {
                     counts * self.rarity(links, a, new.page)
                 }
                 _ => break,
@@ -277,7 +277,7 @@ fn crowds(links: &mut Links<'_, '_>, search: &Search) {
                 continue;
             }
             for i in &old {
-                if links.before[*i].is_none()
+                if links.before()[*i].is_none()
                     && let Some(j) = search.counterpart(links, *i, *page, best)
                 {
                     links.join(*i, j);

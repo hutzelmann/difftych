@@ -80,8 +80,11 @@ impl Marks {
         let changed =
             |links: &[Option<Link>]| links.iter().map(|link| link.is_none_or(|link| !link.same)).collect();
         let mut marks = Self {
-            changed: Sides { before: changed(&links.before), after: changed(&links.after) },
-            quiet: Sides { before: vec![false; links.before.len()], after: vec![false; links.after.len()] },
+            changed: Sides { before: changed(links.before()), after: changed(links.after()) },
+            quiet: Sides {
+                before: vec![false; links.before().len()],
+                after: vec![false; links.after().len()],
+            },
             grown: Vec::new(),
             lines: lines.grown,
             tables: Vec::new(),
@@ -140,7 +143,7 @@ impl Marks {
             }
         }
         for item in before.on(i) {
-            if let Some(link) = links.before[item].filter(|link| after.items[link.item].page == j) {
+            if let Some(link) = links.before()[item].filter(|link| after.items[link.item].page == j) {
                 let [x, y] = link.by;
                 moved.push((before.items[item].area, Stretch { across: [x, x], down: [y, y] }));
             }
@@ -179,9 +182,9 @@ impl Marks {
         let (before, after) = ((grown.pages.0, old), (grown.pages.1, new));
         // Rows that left make the upright lines shorter, others that came make them longer.
         let has_reason = if new.height() < old.height() {
-            is_elsewhere((sides.before, &links.before, before), (sides.after, after))
+            is_elsewhere((sides.before, links.before(), before), (sides.after, after))
         } else {
-            is_elsewhere((sides.after, &links.after, after), (sides.before, before))
+            is_elsewhere((sides.after, links.after(), after), (sides.before, before))
         };
         let is_open = |side: &Side<'_>, item: &usize| {
             let area = &side.items[*item].area;
@@ -269,8 +272,8 @@ fn has_moved_row(links: &Links<'_, '_>, grown: &Grown) -> bool {
     let sides = links.sides;
     let before = (grown.pages.0, &grown.tables.before);
     let after = (grown.pages.1, &grown.tables.after);
-    is_elsewhere((sides.before, &links.before, before), (sides.after, after))
-        || is_elsewhere((sides.after, &links.after, after), (sides.before, before))
+    is_elsewhere((sides.before, links.before(), before), (sides.after, after))
+        || is_elsewhere((sides.after, links.after(), after), (sides.before, before))
 }
 
 /// Whether a word of a table here stands outside the same table there.
@@ -302,8 +305,8 @@ fn fits(links: &Links<'_, '_>, borders: &Borders, (i, j): (usize, usize)) -> Vec
         let is_free = |i: &usize| found[*i].is_none() && !side.items[*i].is_word() && !own.contains(i);
         side.on(page).filter(is_free).collect()
     };
-    let old = free(before, i, &links.before, &borders.own.before);
-    let new = free(after, j, &links.after, &borders.own.after);
+    let old = free(before, i, links.before(), &borders.own.before);
+    let new = free(after, j, links.after(), &borders.own.after);
     // So many drawings that all changed are no frames around text.
     if old.len() * new.len() > MOST {
         return Vec::new();

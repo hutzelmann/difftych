@@ -20,7 +20,7 @@ pub fn turned(links: &Links<'_, '_>, (i, j): (usize, usize), loose: &HashSet<usi
     let (before, after) = (links.sides.before, links.sides.after);
     let stayed: Vec<(usize, usize)> = before
         .on(i)
-        .filter_map(|item| links.before[item].map(|link| (item, link.item)))
+        .filter_map(|item| links.before()[item].map(|link| (item, link.item)))
         .filter(|(_, item)| after.items[*item].page == j)
         .collect();
     let drawn: Vec<(usize, usize)> =

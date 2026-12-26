@@ -47,7 +47,7 @@ pub fn ignore(links: &mut Links<'_, '_>, facts: &Facts<'_>, slots: &Slots, found
     for (index, citation) in sides.before.all.iter().enumerate() {
         let ends = (citation.words[0], citation.words[citation.words.len() - 1]);
         let near = slots.of(links, ends).into_iter().flat_map(|slot| slot.ends());
-        let partner = |word: usize| links.before[word].map(|link| link.item);
+        let partner = |word: usize| links.before()[word].map(|link| link.item);
         let other = near
             .chain(partner(ends.0))
             .filter_map(|word| sides.after.of_word.get(&word).copied())
@@ -124,7 +124,7 @@ impl Numbering {
         // since the next one then stands in its place.
         let has_its_words = |(old, new): &&(usize, usize)| {
             let next = links.sides.before.items[before.all[*old].words[0]].place.next;
-            let partner = next.and_then(|word| links.before[word]).map(|link| link.item);
+            let partner = next.and_then(|word| links.before()[word]).map(|link| link.item);
             partner.is_some_and(|word| {
                 links.sides.after.items[word].place.previous == Some(after.all[*new].words[0])
             })

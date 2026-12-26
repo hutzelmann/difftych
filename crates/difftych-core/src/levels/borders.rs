@@ -122,7 +122,7 @@ impl Tables<'_, '_, '_> {
         for (before, rule) in self.before.all.iter().enumerate() {
             let mut found: BTreeMap<usize, (f32, f32)> = BTreeMap::new();
             for (place, words) in places(rule).into_iter().enumerate() {
-                for link in words.iter().filter_map(|word| self.links.before[*word]) {
+                for link in words.iter().filter_map(|word| self.links.before()[*word]) {
                     for after in at.get(&(place, link.item)).into_iter().flatten() {
                         let other = &self.after.all[*after];
                         let share = COUNTS[place] / words.len().max(places(other)[place].len()) as f32;
@@ -165,7 +165,7 @@ impl Tables<'_, '_, '_> {
         // The lines of one table stand below the same words.
         let rules = self.before.table(before).rules.iter().map(|rule| &self.before.all[*rule]);
         let words = rules.filter(|rule| rule.is_level).flat_map(|rule| &rule.beside[0]);
-        let partners = words.filter_map(|word| self.links.before[*word]);
+        let partners = words.filter_map(|word| self.links.before()[*word]);
         let tables: BTreeSet<usize> = partners
             .filter_map(|link| at.get(&(0, link.item)))
             .flatten()
@@ -251,7 +251,7 @@ impl Tables<'_, '_, '_> {
                 continue;
             }
             for piece in &rule.pieces {
-                let partner = self.links.before[*piece].and_then(|link| self.rule_of.get(&link.item));
+                let partner = self.links.before()[*piece].and_then(|link| self.rule_of.get(&link.item));
                 old.extend(partner.map(|partner| (i, *partner)));
                 self.links.part_before(*piece);
             }
@@ -309,7 +309,7 @@ impl Tables<'_, '_, '_> {
 
     /// The page of the partner of a settled line.
     fn page_after(&self, before: usize) -> Option<usize> {
-        let link = self.links.before[self.before.all[before].pieces[0]]?;
+        let link = self.links.before()[self.before.all[before].pieces[0]]?;
         Some(self.links.sides.after.items[link.item].page)
     }
 
@@ -376,8 +376,6 @@ pub fn link_pieces(links: &mut Links<'_, '_>, a: &Rule, b: &Rule) -> [f32; 2] {
             Some((as_deep((new, &b.pieces, *two), (old, &a.pieces, one)), *two))
         })
         .collect();
-    ahead.iter().for_each(|(one, _)| links.part_before(*one));
-    back.iter().for_each(|(_, two)| links.part_after(*two));
     links.join_parts(&ahead, &back, by);
     by
 }

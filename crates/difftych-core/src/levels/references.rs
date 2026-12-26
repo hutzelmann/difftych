@@ -17,9 +17,9 @@ const LONGEST: usize = 12;
 pub fn ignore(links: &mut Links<'_, '_>, facts: &Facts<'_>, slots: &Slots, found: &mut Vec<Ruled>) {
     let sides: Sides<&Side<'_>> = links.sides;
     let is_open = |side: &Side<'_>, item: usize| side.items[item].is_word() && text(side, item).contains('?');
-    for item in 0..links.before.len() {
+    for item in 0..links.before().len() {
         let is_done = |link: Link| sides.before.items[item].key != sides.after.items[link.item].key;
-        if links.before[item].is_some_and(is_done) {
+        if links.before()[item].is_some_and(is_done) {
             continue;
         }
         for slot in slots.of(links, (item, item)) {
@@ -51,7 +51,7 @@ fn filled(
     let (before, after) = (links.sides.before, links.sides.after);
     if let Some(first) = first {
         let named = named(after, first, text(before, item), |new| {
-            links.after[new].is_none_or(|link| link.item == item)
+            links.after()[new].is_none_or(|link| link.item == item)
         });
         if let Some(new) = named {
             return Some((vec![item], new));
@@ -70,7 +70,7 @@ fn filled(
 
 fn named_before(links: &Links<'_, '_>, item: usize, open: usize) -> Option<Vec<usize>> {
     let (before, after) = (links.sides.before, links.sides.after);
-    named(before, item, text(after, open), |old| links.before[old].is_none_or(|link| link.item == open))
+    named(before, item, text(after, open), |old| links.before()[old].is_none_or(|link| link.item == open))
 }
 
 /// Some words from `first` on, such as "Section 2.4", if they say what a "??" stands for.
@@ -136,7 +136,7 @@ fn page_names(links: &mut Links<'_, '_>, facts: &Facts<'_>, slots: &Slots, found
         (left, names)
     };
     let sides: Sides<&Side<'_>> = links.sides;
-    for item in 0..links.before.len() {
+    for item in 0..links.before().len() {
         let next = |item: &usize| sides.before.items[*item].place.next;
         let run: Vec<usize> = std::iter::successors(Some(item), next).take(MOST).collect();
         let found_for = |old: &[usize]| {
@@ -145,8 +145,8 @@ fn page_names(links: &mut Links<'_, '_>, facts: &Facts<'_>, slots: &Slots, found
                 let new = between(sides.after, slot)?;
                 let after = without(sides.after, documents.after, &new);
                 let is_theirs =
-                    |item: &usize| links.before[*item].is_none_or(|link| new.contains(&link.item));
-                let is_ours = |item: &usize| links.after[*item].is_none_or(|link| old.contains(&link.item));
+                    |item: &usize| links.before()[*item].is_none_or(|link| new.contains(&link.item));
+                let is_ours = |item: &usize| links.after()[*item].is_none_or(|link| old.contains(&link.item));
                 let fits = before.1 != after.1 && before.0 == after.0;
                 (fits && old.iter().all(is_theirs) && new.iter().all(is_ours)).then_some(new)
             })

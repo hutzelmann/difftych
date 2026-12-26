@@ -57,17 +57,17 @@ pub fn mark(links: &Links<'_, '_>, changed: &mut Sides<Vec<bool>>, quiet: &Sides
     let old = of_changed(before, &changed.before);
     let new = of_changed(after, &changed.after);
     let sheets = Sides { before: sheets(before, &quiet.before), after: sheets(after, &quiet.after) };
-    let lost = gone((before, &sheets.before), (after, &sheets.after), &links.before);
-    let got = gone((after, &sheets.after), (before, &sheets.before), &links.after);
+    let lost = gone((before, &sheets.before), (after, &sheets.after), links.before());
+    let got = gone((after, &sheets.after), (before, &sheets.before), links.after());
     for word in old.into_iter().chain(lost.words) {
         changed.before[word] = true;
-        if let Some(link) = links.before[word] {
+        if let Some(link) = links.before()[word] {
             changed.after[link.item] = true;
         }
     }
     for word in new.into_iter().chain(got.words) {
         changed.after[word] = true;
-        if let Some(link) = links.after[word] {
+        if let Some(link) = links.after()[word] {
             changed.before[link.item] = true;
         }
     }
