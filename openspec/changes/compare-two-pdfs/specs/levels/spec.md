@@ -474,6 +474,17 @@ between columns that goes through the rows above and below it tells it from an u
   head
 - **THEN** the new words are changed, and neither that line nor a word of the head is
 
+#### Scenario: The cells of a table with a single line stand near each other
+- **WHEN** words are added in such a table whose columns are no further apart than two words, but the
+  cells of a column start at one place and the line goes beyond the cells at both ends
+- **THEN** the new words are changed, and neither the line nor a word of the head is
+- **TEST** `crates/difftych-core/tests/tables.rs::the_line_below_a_head_is_known_by_columns_that_start_at_one_place`
+
+#### Scenario: A table gets a line below its head
+- **WHEN** a table without lines gets one below its head that goes beyond the cells at both ends
+- **THEN** the line is changed and the words of the head are not, in any size of type
+- **TEST** `crates/difftych-core/tests/tables.rs::a_new_line_below_a_head_is_no_underline_of_its_words`
+
 ### Requirement: Tables that go over the end of a page
 A table that goes over the end of a page or column SHALL be one table. Changed words in one part explain
 the width of all parts. Lines that are there only because rows came from or went to another part SHALL

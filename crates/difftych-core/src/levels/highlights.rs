@@ -2,14 +2,15 @@
 //!
 //! The line or bar may be a new one, or one that stood at other words before. So the words tell
 //! whether something changed, not the way of the bar: a bar that goes with its words changes nothing.
-//! Two things look like a bar that went to other words and are none: the rules of a table, and the
-//! ground of every second row, which `stripes` settles.
+//! Two things look like a bar that went to other words and are none: the rules of a table, also a single
+//! one below its head, and the ground of every second row, which `stripes` settles.
 
 use std::collections::BTreeMap;
 
 use difftych_model::{Content, Element, Mode, Paint, Rect};
 
 use super::bars::is_level;
+use super::heads;
 use super::items::Side;
 use super::links::{Link, Links};
 use super::marks::THIN;
@@ -209,7 +210,8 @@ fn is_filled(side: &Side<'_>, item: usize) -> bool {
         .all(|element| matches!(&element.content, Content::Path { mode, .. } if filled(mode)))
 }
 
-/// The words a line or a bar belongs to.
+/// The words a line or a bar belongs to. In large type the line below the head of a table is as near to
+/// the words as an underline, and hardly longer.
 pub fn at(side: &Side<'_>, words: &[usize], one: &Highlight) -> Vec<usize> {
     let size = |i: &usize| side.word(*i).map_or(0.0, |word| word.size);
     let mut found: Vec<usize> = words.iter().copied().filter(|i| is_at(side, *i, one, COVERED)).collect();
@@ -221,7 +223,9 @@ pub fn at(side: &Side<'_>, words: &[usize], one: &Highlight) -> Vec<usize> {
     let slack = BEYOND * found.iter().map(size).fold(0.0, f32::max);
     let short = around
         .is_some_and(|words| one.area.left >= words.left - slack && one.area.right <= words.right + slack);
-    if short { found } else { Vec::new() }
+    let page = found.first().map(|word| side.items[*word].page);
+    let is_theirs = short && page.is_some_and(|page| !heads::is_in_table(side, page, &one.area));
+    if is_theirs { found } else { Vec::new() }
 }
 
 /// Whether at least a share of a word has the line under or through it, or the bar behind it.

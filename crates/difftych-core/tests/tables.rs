@@ -147,6 +147,61 @@ fn the_line_below_a_head_gets_longer_with_a_cell_and_is_no_underline() {
     }
 }
 
+/// The same with cells so near that the space between two columns is as wide as one between words: the
+/// longest cell of each column has 3 pt to the next one. The line goes 1.5 pt beyond the cells.
+fn tight(rows: &[&str], columns: [f32; 3], wide: f32, line: bool) -> Sheet {
+    let cells = Sheet::default().cells(rows, &columns, [LEFT, TOP], 1.5);
+    if line { cells.line(LEFT, TOP + 17.0, LEFT + wide, TOP + 17.5) } else { cells }
+}
+
+const TIGHT: [f32; 3] = [0.0, 28.0, 61.0];
+
+#[test]
+fn the_line_below_a_head_is_known_by_columns_that_start_at_one_place() {
+    let before = tight(&PLAIN, TIGHT, 84.0, true);
+    let found = compare(vec![before], vec![tight(&LONGER, [0.0, 28.0, 86.0], 109.0, true)]);
+    let regions = &found.pages[0].regions;
+    for regions in [&regions.before, &regions.after] {
+        assert_eq!(at(regions, 50.0, TOP + 17.25), Level::Unchanged, "the line");
+        assert_eq!(at(regions, 25.0, TOP + 10.0), Level::Unchanged, "Name");
+        assert_eq!(at(regions, 55.0, TOP + 10.0), Level::Unchanged, "Place");
+    }
+    assert_eq!(at(&regions.after, 90.0, TOP + 50.0), Level::Changed, "the new word");
+    assert_eq!(grown(&found, 0), ["a line changed its length with its words: 84.0 → 109.0 pt"]);
+}
+
+#[test]
+fn a_new_line_below_a_head_is_no_underline_of_its_words() {
+    let sheets = |line| vec![tight(&PLAIN, TIGHT, 84.0, line)];
+    let found = compare(sheets(false), sheets(true));
+    let regions = &found.pages[0].regions;
+    assert!(regions.before.is_empty());
+    assert_eq!(at(&regions.after, 50.0, TOP + 17.25), Level::Changed, "the line");
+    assert_eq!(at(&regions.after, 25.0, TOP + 10.0), Level::Unchanged, "Name");
+}
+
+#[test]
+fn words_that_get_an_underline_are_changed_beside_columns_too() {
+    // The line ends with the words, or it goes beyond them and the words below start elsewhere or go on
+    // beside the line.
+    for (below, beyond) in
+        [("Lamp Window 12", 0.0), ("Lamps Window 1", 1.5), ("Lamp Window 12 and more", 1.5)]
+    {
+        let sheet = |line: bool| {
+            let text = Sheet::default().text("Name Garden 40", LEFT, TOP + 14.0, BLACK);
+            let text = text.text(below, LEFT, TOP + 34.0, BLACK);
+            let line_at = TOP + 17.0;
+            let ends = [LEFT - beyond, LEFT + 70.0 + beyond];
+            if line { text.line(ends[0], line_at, ends[1], line_at + 0.5) } else { text }
+        };
+        let found = compare(vec![sheet(false)], vec![sheet(true)]);
+        for regions in [&found.pages[0].regions.before, &found.pages[0].regions.after] {
+            assert_eq!(at(regions, 25.0, TOP + 10.0), Level::Changed, "Name above {below}");
+            assert_eq!(at(regions, 60.0, TOP + 10.0), Level::Changed, "Garden above {below}");
+        }
+    }
+}
+
 #[test]
 fn a_changed_word_in_the_head_of_such_a_table_is_changed() {
     let other = ["Name|Town|Size", LONGER[1], LONGER[2]];

@@ -124,7 +124,9 @@ start difftych, read its answer and show it in their own way.
   another colour or thickness, or without changed words, it is changed.
 - **A table that grew with its words** is a frame too: its borders get no mark, and it gets one note.
   A single line below a head belongs to a table when a space of 0.36 em, more than between two words,
-  goes through the rows above and below it. Parts of one table on other pages are found by equal
+  goes through the rows above and below it. In large type 0.18 em is enough if the cells of a column
+  start at one place, the line goes beyond the cells at both ends and no word follows there. Such a line
+  is never an underline of the head. Parts of one table on other pages are found by equal
   columns, before and after. Four lines around a small table are its borders and not one frame, if
   another line goes through them from edge to edge.
   A single cell looks like a frame. If the other side has a table with its first word, its lines are

@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use difftych_model::Rect;
 
 use super::heads;
+use super::items::Side;
 use super::links::{Links, alike};
 use super::parts;
 use super::rules::{Rule, Rules, paint};
@@ -215,8 +216,8 @@ impl Tables<'_, '_, '_> {
             let tables = Sides { before: self.before.table(i).area, after: self.after.table(j).area };
             (tables, parts::parts((self.before, a.table), (self.after, b.table)))
         } else {
-            let old = heads::rows_at(self.links.sides.before, a)?;
-            let new = heads::rows_at(self.links.sides.after, b)?;
+            let old = level_rows(self.links.sides.before, a)?;
+            let new = level_rows(self.links.sides.after, b)?;
             let parts = Sides { before: vec![(a.page, old)], after: vec![(b.page, new)] };
             (Sides { before: a.area, after: b.area }, (parts, 1))
         };
@@ -377,6 +378,11 @@ pub fn link_pieces(links: &mut Links<'_, '_>, a: &Rule, b: &Rule) -> [f32; 2] {
     back.iter().for_each(|(_, two)| links.part_after(*two));
     links.join_parts(&ahead, &back, by);
     by
+}
+
+/// The rows of the table that a single line belongs to.
+fn level_rows(side: &Side<'_>, line: &Rule) -> Option<Rect> {
+    if line.is_level && !line.is_band { heads::rows_at(side, line.page, &line.area) } else { None }
 }
 
 fn way(a: &Rule, b: &Rule) -> [f32; 2] {
