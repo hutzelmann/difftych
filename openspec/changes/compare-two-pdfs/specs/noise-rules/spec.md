@@ -105,10 +105,16 @@ there, if another page of the same PDF has its label at one of these places.
 - **WHEN** each page has the title "Task" with a number, and a new task raises the later ones
 - **THEN** the numbers of the later tasks are changed
 
+#### Scenario: Numbers of tasks on some of the pages
+- **WHEN** three of ten pages have the number of a task at one place in the text, equal to the label
+  of the page, and a new task raises these numbers
+- **THEN** the numbers of the later tasks are changed
+
 #### Scenario: A number in the text equals the page label
 - **WHEN** a page goes from 3 to 4 and so do a table cell, the number of a formula and that of a task,
   also if it is the first line of its page
-- **THEN** these are changed, and the printed page number is unchanged
+- **THEN** these are changed, and the printed page number is unchanged; a cell is also changed on a page
+  without a printed number
 
 #### Scenario: A page number in the margin
 - **WHEN** each page has its label halfway down the right margin, and a page is inserted
@@ -176,6 +182,10 @@ SHALL cover "??" that became a number, or the other way round, with the words th
 - **WHEN** "Press key [1]" becomes "Press key [5]" in a PDF without a list of references
 - **THEN** the number is changed
 
+#### Scenario: Numbers in brackets that do not count on
+- **WHEN** lines start with "[5]" and "[2]", which name keys, and "[5]" becomes "[7]" everywhere
+- **THEN** the numbers are changed
+
 #### Scenario: A number in brackets that the list does not have
 - **WHEN** a new entry raises the citation numbers, and beside them "step [7]", which has no entry,
   becomes "step [8]"
@@ -216,6 +226,10 @@ the number or letter of a lecture, SHALL count as changed when it changes.
 - **WHEN** a page is added to four, and in the footer "2026-12-04" becomes "2026-12-05" and "Page 1 of 4"
   becomes "Page 1 of 5"
 - **THEN** the date is changed on every page, and a note names the number of pages
+
+#### Scenario: A date behind the page number
+- **WHEN** a page is added to four, and in the footer "1 | 2026-12-04" becomes "1 | 2026-12-05"
+- **THEN** the date is changed on every page
 
 #### Scenario: Other numbers that equal the number of pages
 - **WHEN** a page is added to four, and in the footer "Sheet 4", "Page 1 of 4" and "1 | 4%" become

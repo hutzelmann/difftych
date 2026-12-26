@@ -1,0 +1,20 @@
+id = "plain-brackets-that-do-not-count"
+spec = "noise-rules"
+scenario = "Numbers in brackets that do not count on"
+source = ["before.tex", "after.tex"]
+
+# Two keys start their lines, one below the other, but a list of references counts up.
+[document]
+notes = []
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = [{ text = "[5]", nth = 1 }, { text = "[5]", nth = 2 }]
+
+[page.expect.after]
+changed = [{ text = "[7]", nth = 1 }, { text = "[7]", nth = 2 }]

@@ -40,3 +40,16 @@ changed = ["4."]
 
 [page.expect.after]
 changed = ["5."]
+
+# No page number is printed here. The cell stands in the middle of the page, so it is none either.
+[[page]]
+before = 7
+after = 8
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["6"]
+
+[page.expect.after]
+changed = ["7"]
