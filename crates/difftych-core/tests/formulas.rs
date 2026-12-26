@@ -167,3 +167,12 @@ fn a_formula_may_be_broken_behind_its_sign_only() {
     let before = [line("see that all is A", 3.0, 0.0), line("+ and even for all of them", 3.0, 0.0), last];
     assert_eq!(changed(&whole, &before), ["A+", "A+"]);
 }
+
+#[test]
+fn letters_that_microtype_made_wider_with_the_line_are_not_changed() {
+    let text = "an estimate of n~+~1 is enough";
+    let as_wide = |wide: f32| Line { text, word: 3.0, sign: 1.5, wide };
+    assert_eq!(changed(&[as_wide(0.98)], &[as_wide(1.02)]), nothing());
+    let [old, new] = changed(&[as_wide(1.0)], &[as_wide(1.1)]);
+    assert!(old.contains("estimate") && new.contains("estimate"), "{old} {new}");
+}

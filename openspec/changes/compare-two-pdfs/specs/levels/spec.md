@@ -45,6 +45,11 @@ opacity, or gets or loses a line under or through it or a bar behind it, looks d
   or somebody typed a space as wide as those between words
 - **TEST** `crates/difftych-core/tests/formulas.rs::a_formula_whose_spaces_stretched_with_the_line_is_not_changed`
 
+#### Scenario: The letters of a line get wider to fill it
+- **WHEN** the letters of a justified line get up to 4 % wider or narrower, as TeX does it with microtype
+- **THEN** the words have the level that their own shift gives
+- **TEST** `crates/difftych-core/tests/formulas.rs::letters_that_microtype_made_wider_with_the_line_are_not_changed`
+
 #### Scenario: Only the opacity of a text changes
 - **WHEN** a text becomes half see-through
 - **THEN** it is changed on both sides

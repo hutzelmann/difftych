@@ -20,8 +20,9 @@ const NEAR_EM: f32 = 1.0;
 const NEAR_MOVED: f32 = 0.06;
 /// The same for the drawings of Type 3 glyphs that another program wrote anew.
 const NEAR_SCALED: f32 = 2.0;
-/// TeX may stretch the letters of a line by so much to fill it, which nobody sees.
-const STRETCH: f32 = 0.025;
+/// TeX with microtype makes the letters of a line up to 2 % wider or narrower to fill it, which nobody
+/// sees. From the narrowest line to the widest one that is 4.1 %.
+const STRETCH: f32 = 0.043;
 
 /// An element with the part of its box that can be seen.
 #[derive(Clone, Copy)]
