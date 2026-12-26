@@ -1,0 +1,19 @@
+id = "plain-impress-word-in-a-box-with-shadow"
+spec = "levels"
+scenario = "The words of a box are drawn again in its shadow"
+source = ["before.fodp", "after.fodp"]
+build = "soffice --headless --convert-to pdf before.fodp after.fodp"
+
+# The words of the shadow stand first in the page and are hidden by the box. A mark there does no harm.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [{ text = "beans", nth = 2 }]
+any = [{ text = "beans", nth = 1 }]
+
+[page.expect.after]
+changed = [{ text = "carrots", nth = 2 }]
+any = [{ text = "carrots", nth = 1 }]

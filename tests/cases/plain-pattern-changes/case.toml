@@ -1,0 +1,17 @@
+id = "plain-pattern-changes"
+spec = "levels"
+scenario = "A pattern changes"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# Typst fills the box with a pattern, one small tile that the PDF repeats. The tile differs.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [[19.8, 40.2, 170.2, 100.8]]
+
+[page.expect.after]
+changed = [[19.8, 40.2, 170.2, 100.8]]

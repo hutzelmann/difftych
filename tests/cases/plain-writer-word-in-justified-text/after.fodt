@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document
+  xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+  xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+  xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+  xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+  office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
+<!-- Writer spreads a justified line by small steps after most letters. -->
+<office:automatic-styles>
+<style:style style:name="P" style:family="paragraph">
+  <style:paragraph-properties fo:text-align="justify"/>
+  <style:text-properties fo:font-family="Liberation Serif" fo:font-size="11pt"/>
+</style:style>
+<style:page-layout style:name="Page"><style:page-layout-properties fo:page-width="11cm" fo:page-height="7cm" fo:margin="1cm"/></style:page-layout>
+</office:automatic-styles>
+<office:master-styles>
+<style:master-page style:name="Standard" style:page-layout-name="Page"/>
+</office:master-styles>
+<office:body><office:text>
+<text:p text:style-name="P">A cyclist rides at an even speed along a quiet road. After five minutes the cyclist stops at a traffic light, waits for a moment, and then carries on in a slower gear because the road climbs.</text:p>
+</office:text></office:body>
+</office:document>

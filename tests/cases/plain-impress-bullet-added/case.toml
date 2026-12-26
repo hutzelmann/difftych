@@ -1,0 +1,20 @@
+id = "plain-impress-bullet-added"
+spec = "levels"
+scenario = "An item is added to a list with small bullets"
+source = ["before.fodp", "after.fodp"]
+build = "soffice --headless --convert-to pdf before.fodp after.fodp"
+
+# The bullets are drawn at less than half the size of the words and stand higher than their line.
+# The bullet of the last item goes down with it; the one in the middle belongs to the new item.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+shifted = [{ text = "Clay stays wet", by = [0, 20.15] }, { text = "●", nth = 2, by = [0, 20.15] }]
+spots = [[40, 54, 72, 73]]
+
+[page.expect.after]
+changed = ["Sand drains fast", { text = "●", nth = 2 }]
+shifted = [{ text = "Clay stays wet", by = [0, 20.15] }, { text = "●", nth = 3, by = [0, 20.15] }]

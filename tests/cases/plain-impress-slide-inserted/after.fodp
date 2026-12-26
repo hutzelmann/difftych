@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document
+  xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+  xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+  xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+  xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+  xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+  xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+  office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.presentation">
+<!-- Ground, footer and slide number come from the master slide and are drawn on each page. -->
+<office:styles>
+<style:default-style style:family="graphic"><style:text-properties fo:font-family="Liberation Sans" fo:font-size="20pt"/></style:default-style>
+</office:styles>
+<office:automatic-styles>
+<style:page-layout style:name="Page"><style:page-layout-properties fo:page-width="16cm" fo:page-height="9cm" fo:margin="0cm"/></style:page-layout>
+<style:style style:name="Text" style:family="graphic"><style:graphic-properties draw:fill="none" draw:stroke="none"/></style:style>
+<style:style style:name="Ground" style:family="drawing-page"><style:drawing-page-properties draw:fill="solid" draw:fill-color="#fbf7ee"/></style:style>
+<style:style style:name="Show" style:family="drawing-page"/>
+</office:automatic-styles>
+<office:master-styles>
+<style:master-page style:name="Slide" style:page-layout-name="Page" draw:style-name="Ground">
+<draw:frame draw:style-name="Text" svg:x="1cm" svg:y="7.5cm" svg:width="8cm" svg:height="1cm"><draw:text-box>
+<text:p>Garden basics</text:p>
+</draw:text-box></draw:frame>
+<draw:frame draw:style-name="Text" svg:x="13cm" svg:y="7.5cm" svg:width="2cm" svg:height="1cm"><draw:text-box>
+<text:p><text:page-number>1</text:page-number></text:p>
+</draw:text-box></draw:frame>
+</style:master-page>
+</office:master-styles>
+<office:body><office:presentation>
+<draw:page draw:name="Soil" draw:style-name="Show" draw:master-page-name="Slide">
+<draw:frame draw:style-name="Text" svg:x="1cm" svg:y="1cm" svg:width="14cm" svg:height="2cm"><draw:text-box>
+<text:p>Soil</text:p>
+</draw:text-box></draw:frame>
+<draw:frame draw:style-name="Text" svg:x="1cm" svg:y="3cm" svg:width="14cm" svg:height="4cm"><draw:text-box>
+<text:p>Loam holds water and air.</text:p>
+</draw:text-box></draw:frame>
+</draw:page>
+<draw:page draw:name="Tools" draw:style-name="Show" draw:master-page-name="Slide">
+<draw:frame draw:style-name="Text" svg:x="1cm" svg:y="1cm" svg:width="14cm" svg:height="2cm"><draw:text-box>
+<text:p>Tools</text:p>
+</draw:text-box></draw:frame>
+<draw:frame draw:style-name="Text" svg:x="1cm" svg:y="3cm" svg:width="14cm" svg:height="4cm"><draw:text-box>
+<text:p>Keep the spade dry.</text:p>
+</draw:text-box></draw:frame>
+</draw:page>
+<draw:page draw:name="Seeds" draw:style-name="Show" draw:master-page-name="Slide">
+<draw:frame draw:style-name="Text" svg:x="1cm" svg:y="1cm" svg:width="14cm" svg:height="2cm"><draw:text-box>
+<text:p>Seeds</text:p>
+</draw:text-box></draw:frame>
+<draw:frame draw:style-name="Text" svg:x="1cm" svg:y="3cm" svg:width="14cm" svg:height="4cm"><draw:text-box>
+<text:p>Sow peas in March.</text:p>
+</draw:text-box></draw:frame>
+</draw:page>
+<draw:page draw:name="Harvest" draw:style-name="Show" draw:master-page-name="Slide">
+<draw:frame draw:style-name="Text" svg:x="1cm" svg:y="1cm" svg:width="14cm" svg:height="2cm"><draw:text-box>
+<text:p>Harvest</text:p>
+</draw:text-box></draw:frame>
+<draw:frame draw:style-name="Text" svg:x="1cm" svg:y="3cm" svg:width="14cm" svg:height="4cm"><draw:text-box>
+<text:p>Pick the beans early.</text:p>
+</draw:text-box></draw:frame>
+</draw:page>
+</office:presentation></office:body>
+</office:document>

@@ -1,0 +1,29 @@
+id = "plain-calc-row-added"
+spec = "levels"
+scenario = "A row is added to a table with borders"
+source = ["before.fods", "after.fods"]
+build = "soffice --headless --convert-to pdf before.fods after.fods"
+
+# Calc draws the lines in one piece through the whole table, like Typst.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+shifted = [
+  { text = "Lettuce 5 1.20", by = [0, 12.78] },
+  { text = "Peas 3 2.20", by = [0, 12.78] },
+  { box = [27.9, 66.3, 220.6, 67.0], by = [0, 12.78] },
+  { box = [27.9, 79.1, 220.6, 79.8], by = [0, 12.78] },
+]
+spots = [[26, 55, 32, 67], [90, 55, 96, 67], [154, 55, 160, 67]]
+
+[page.expect.after]
+changed = ["Carrots 2 1.80", [27.9, 66.3, 220.6, 67.0]]
+shifted = [
+  { text = "Lettuce 5 1.20", by = [0, 12.78] },
+  { text = "Peas 3 2.20", by = [0, 12.78] },
+  { box = [27.9, 79.1, 220.6, 79.8], by = [0, 12.78] },
+  { box = [27.9, 91.9, 220.6, 92.6], by = [0, 12.78] },
+]

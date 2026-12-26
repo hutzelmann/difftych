@@ -1,0 +1,12 @@
+id = "plain-built-without-tags"
+spec = "levels"
+scenario = "The same pages without tags"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 --no-pdf-tags after.typ"
+
+# Tags name the headings and paragraphs for screen readers. Nothing on the page differs.
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+notes = []

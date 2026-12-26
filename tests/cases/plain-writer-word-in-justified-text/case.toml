@@ -1,0 +1,17 @@
+id = "plain-writer-word-in-justified-text"
+spec = "levels"
+scenario = "A word changes in text that is spread letter by letter"
+source = ["before.fodt", "after.fodt"]
+build = "soffice --headless --convert-to pdf before.fodt after.fodt"
+
+# The words behind the new one move by at most 5.3 pt.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["flat"]
+
+[page.expect.after]
+changed = ["quiet"]

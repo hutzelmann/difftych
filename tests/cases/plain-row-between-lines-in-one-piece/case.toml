@@ -1,0 +1,36 @@
+id = "plain-row-between-lines-in-one-piece"
+spec = "levels"
+scenario = "A row is added to a table with borders"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# Typst draws the upright lines in one piece from top to bottom, so they get longer. That is no mark
+# but a note. The line below the new row is new.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+shifted = [
+  { text = "Lettuce", by = [0, 17.24] },
+  { text = "Peas", by = [0, 17.24] },
+  { text = "5 1.20", by = [0.4, 17.24] },
+  { text = "3 2.20", by = [0.4, 17.24] },
+  { text = "We meet on Saturday at ten.", by = [0, 17.24] },
+  { box = [19.5, 91.5, 162.2, 92.5], by = [0, 17.24] },
+  { box = [19.5, 108.8, 162.2, 109.8], by = [0, 17.24] },
+]
+spots = [[27, 78, 33, 90], [80, 78, 87, 90], [123, 78, 130, 90]]
+
+[page.expect.after]
+changed = ["Carrots 2 1.80", [19.5, 91.5, 162.6, 92.5]]
+shifted = [
+  { text = "Lettuce", by = [0, 17.24] },
+  { text = "Peas", by = [0, 17.24] },
+  { text = "5 1.20", by = [0.4, 17.24] },
+  { text = "3 2.20", by = [0.4, 17.24] },
+  { text = "We meet on Saturday at ten.", by = [0, 17.24] },
+  { box = [19.5, 108.8, 162.6, 109.8], by = [0, 17.24] },
+  { box = [19.5, 126.0, 162.6, 127.0], by = [0, 17.24] },
+]

@@ -1,0 +1,25 @@
+id = "plain-underline-in-pieces"
+spec = "levels"
+scenario = "A word changes above a line in pieces"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# Typst cuts the underline around the descenders of "g", "p" and "y".
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["goggles"]
+shifted = [
+  { text = "properly on your nose.", by = [10.95, 0] },
+  { box = [143.8, 27.9, 179.8, 28.3], by = [10.95, 0] },
+]
+
+[page.expect.after]
+changed = ["spectacles"]
+shifted = [
+  { text = "properly on your nose.", by = [10.95, 0] },
+  { box = [154.8, 27.9, 190.8, 28.3], by = [10.95, 0] },
+]

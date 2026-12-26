@@ -1,0 +1,31 @@
+id = "plain-round-bullets-move"
+spec = "levels"
+scenario = "A shaded ball moves with its line"
+source = ["before.tex", "after.tex"]
+
+# The bullets are balls with a shading. Those of the two items below look as before and go with them.
+# One box may hold both, so the blank strip between them is left open.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+shifted = [
+  { text = "Water the beans", by = [0, 13.55] },
+  { text = "Cut the hedge", by = [0, 13.55] },
+  { box = [22.2, 63.8, 27.3, 68.8], by = [0, 13.55] },
+  { box = [22.2, 80.3, 27.3, 85.3], by = [0, 13.55] },
+]
+any = [[22, 68.8, 27.5, 80.3]]
+spots = [[29, 56, 36, 70]]
+
+[page.expect.after]
+changed = ["before it rains"]
+shifted = [
+  { text = "Water the beans", by = [0, 13.55] },
+  { text = "Cut the hedge", by = [0, 13.55] },
+  { box = [22.2, 77.3, 27.3, 82.3], by = [0, 13.55] },
+  { box = [22.2, 93.9, 27.3, 98.9], by = [0, 13.55] },
+]
+any = [[22, 82.3, 27.5, 93.9]]

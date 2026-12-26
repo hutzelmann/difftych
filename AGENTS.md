@@ -31,7 +31,8 @@ test or an expectation to get there.
 - **Cases.** Every scenario of the specs has a case, names its test, or waits with a reason in
   `tests/waiting.toml`. Expectations are written by hand from looking at the pages, never copied
   from what difftych answers. The format is in `tests/README.md`.
-- **Example sources** are short plain LaTeX, Typst or Marp that anyone can build with one call.
+- **Example sources** are short plain LaTeX, Typst, Marp or flat LibreOffice XML that anyone can build
+  with one call. Running the tests needs none of these programs (`tests/README.md`).
 - **Panics.** A broken PDF gives a message. `unwrap` and `panic!` are for tests only.
 
 ## Commits

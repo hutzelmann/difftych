@@ -1,0 +1,24 @@
+id = "plain-table-part-gets-wider"
+spec = "levels"
+scenario = "A table gets wider for a row on the next page"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# The new row on page 2 makes the first column 4.3 pt wider, also on page 1. Nothing else happens there.
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+
+# Which of the two lines around the new row is the new one cannot be seen.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+spots = [[27, 40, 33, 53], [76, 40, 83, 53], [106, 40, 113, 53]]
+
+[page.expect.after]
+changed = ["Wheels 9 Yard"]
+any = [[19.5, 36.7, 162.9, 37.7], [19.5, 54.0, 162.9, 55.0]]

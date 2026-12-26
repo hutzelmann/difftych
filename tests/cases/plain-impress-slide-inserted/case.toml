@@ -1,0 +1,10 @@
+id = "plain-impress-slide-inserted"
+spec = "page-matching"
+scenario = "One page inserted"
+source = ["before.fodp", "after.fodp"]
+build = "soffice --headless --convert-to pdf before.fodp after.fodp"
+
+# Impress gives its pages no labels. Ground and footer are the same on each slide.
+[[page]]
+after = 3
+status = "added"

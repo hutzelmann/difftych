@@ -33,8 +33,8 @@ A case that cannot be loaded fails in any event.
 ## A new case
 
 1. Write `before.tex` and `after.tex`: a standard class, only the packages needed, one `pdflatex`
-   call each. If the trap needs something unusual, say why in one comment. For Typst, Marp or a
-   script give the command in `build`.
+   call each. If the trap needs something unusual, say why in one comment. For anything else give the
+   command in `build`, see [Typst and LibreOffice](#typst-and-libreoffice).
 2. Write a `case.toml` with `id`, `spec`, `scenario` and `source`.
    - `tests/decks/lecture` holds a lecture of 90 pages in two versions, in LaTeX. Its `build.sh` also
      makes the second build and, with `qpdf`, the cut file.
@@ -46,6 +46,24 @@ A case that cannot be loaded fails in any event.
 4. Look at the pages and write down what must come out. Do not copy it from an answer of difftych.
 5. Add the scenario to the spec if it is new. If the case does not pass yet, list it in
    `waiting.toml` with the reason.
+
+## Typst and LibreOffice
+
+Running the tests needs none of these programs, since the PDFs are in the repository. To build a pair
+again, one call for each side or for both is enough:
+
+```sh
+typst compile --creation-timestamp 0 before.typ          # the same bytes each time
+soffice --headless --convert-to pdf before.fodt after.fodt
+```
+
+- Typst sources use the fonts that come with Typst.
+- LibreOffice sources are flat XML, one text file that can be read and compared: `.fodt` (Writer),
+  `.fods` (Calc), `.fodp` (Impress). Write by hand only the styles the case needs. The fonts are
+  Liberation Sans, Liberation Serif and OpenSymbol. `soffice` does nothing while a window of
+  LibreOffice is open. It writes the time and an ID into each PDF, so building again gives the same
+  pages but other bytes. The word files hold the checksum of the PDF, so `cargo xtask case build <id>`
+  writes them anew with it.
 
 ## Images
 

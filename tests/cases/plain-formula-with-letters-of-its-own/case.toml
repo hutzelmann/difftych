@@ -1,0 +1,17 @@
+id = "plain-formula-with-letters-of-its-own"
+spec = "levels"
+scenario = "A letter changes in a formula with letters of its own"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# Typst writes the letters of a formula with signs that Unicode has for mathematics only.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["𝐿."]
+
+[page.expect.after]
+changed = ["𝐻."]

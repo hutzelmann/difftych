@@ -1,0 +1,34 @@
+id = "plain-paragraph-breaks-earlier"
+spec = "levels"
+scenario = "A word changes and lines above it break anew"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# The word "and" goes to the next line although it stands before the words that changed. The third line
+# is stretched, so its first words move by less than the limit.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+unchanged = ["A cyclist rides at an even speed along a", "flat road. After five minutes the cyclist", "stops at a traffic"]
+changed = ["a slower"]
+shifted = [
+  { text = "light,", by = [12.05, 0] },
+  { text = "and", by = [-163.44, 14.39] },
+  { text = "because", by = [-144.69, 14.39] },
+  { text = "the road climbs.", by = [38.06, 0] },
+]
+rest = "shifted"
+
+[page.expect.after]
+unchanged = ["A cyclist rides at an even speed along a", "flat road. After five minutes the cyclist", "stops at a traffic"]
+changed = ["the lowest"]
+shifted = [
+  { text = "light,", by = [12.05, 0] },
+  { text = "and", by = [-163.44, 14.39] },
+  { text = "because", by = [-144.69, 14.39] },
+  { text = "the road climbs.", by = [38.06, 0] },
+]
+rest = "shifted"

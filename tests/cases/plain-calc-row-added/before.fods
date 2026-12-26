@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document
+  xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+  xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+  xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+  xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+  xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+  office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.spreadsheet">
+<!-- Calc prints the name of the sheet above it and the page below. -->
+<office:automatic-styles>
+<style:style style:name="Cell" style:family="table-cell"><style:table-cell-properties fo:border="0.75pt solid #000000"/></style:style>
+<style:style style:name="Head" style:family="table-cell"><style:table-cell-properties fo:border="0.75pt solid #000000" fo:background-color="#dce6f0"/></style:style>
+<style:style style:name="Sheet" style:family="table" style:master-page-name="Default"/>
+<style:page-layout style:name="Page"><style:page-layout-properties fo:page-width="12cm" fo:page-height="8cm" fo:margin="1cm"/></style:page-layout>
+</office:automatic-styles>
+<office:master-styles>
+<style:master-page style:name="Default" style:page-layout-name="Page">
+  <style:header><text:p><text:sheet-name>?</text:sheet-name></text:p></style:header>
+  <style:footer><text:p>Page <text:page-number>1</text:page-number></text:p></style:footer>
+</style:master-page>
+</office:master-styles>
+<office:body><office:spreadsheet>
+<table:table table:name="Seeds" table:style-name="Sheet">
+<table:table-column table:number-columns-repeated="3"/>
+<table:table-row><table:table-cell table:style-name="Head" office:value-type="string"><text:p>Seed</text:p></table:table-cell><table:table-cell table:style-name="Head" office:value-type="string"><text:p>Bags</text:p></table:table-cell><table:table-cell table:style-name="Head" office:value-type="string"><text:p>Price</text:p></table:table-cell></table:table-row>
+<table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Beans</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p>4</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p>2.50</text:p></table:table-cell></table:table-row>
+<table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Lettuce</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p>5</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p>1.20</text:p></table:table-cell></table:table-row>
+<table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Peas</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p>3</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p>2.20</text:p></table:table-cell></table:table-row>
+</table:table>
+</office:spreadsheet></office:body>
+</office:document>

@@ -1,0 +1,68 @@
+id = "plain-table-goes-over-the-page"
+spec = "levels"
+scenario = "A table with borders goes over the end of a page"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# The last row on page 1 goes to page 2. The upright lines are drawn in one piece, so they get shorter
+# on page 1 and longer on page 2. They may count as moved with their rows or have no mark.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+unchanged = ["The plan shows each room of the house."]
+shifted = [
+  { text = "Lamp 12 Window", by = [0, 20.44] },
+  { text = "Cable 55 Wall", by = [0, 20.44] },
+  { text = "Paper 20 Box", other_page = 2 },
+  { box = [19.5, 39.9, 128.6, 40.9], by = [0, 20.44] },
+  { box = [19.5, 57.2, 128.6, 58.2], by = [0, 20.44] },
+  { box = [19.5, 74.4, 128.6, 75.4], by = [0, 20.44] },
+  { box = [19.5, 91.7, 128.6, 92.7], by = [0, 20.44] },
+  { box = [19.5, 108.9, 128.6, 109.9], by = [0, 20.44] },
+  { box = [19.5, 126.1, 128.6, 127.1], by = [0, 20.44] },
+]
+not_changed = [
+  [19.5, 39.9, 20.5, 144.4],
+  [58.7, 39.9, 59.7, 144.4],
+  [78.9, 39.9, 79.9, 144.4],
+  [127.6, 39.9, 128.6, 144.4],
+]
+rest = "shifted"
+spots = [[17, 38, 23, 51]]
+
+[page.expect.after]
+unchanged = ["The plan shows each room of the house."]
+changed = ["One sentence is new."]
+shifted = [
+  { text = "Lamp 12 Window", by = [0, 20.44] },
+  { text = "Cable 55 Wall", by = [0, 20.44] },
+  { box = [19.5, 60.4, 128.6, 61.4], by = [0, 20.44] },
+  { box = [19.5, 77.6, 128.6, 78.6], by = [0, 20.44] },
+  { box = [19.5, 94.8, 128.6, 95.8], by = [0, 20.44] },
+  { box = [19.5, 112.1, 128.6, 113.1], by = [0, 20.44] },
+  { box = [19.5, 129.3, 128.6, 130.3], by = [0, 20.44] },
+  { box = [19.5, 146.6, 128.6, 147.6], by = [0, 20.44] },
+]
+not_changed = [
+  [19.5, 60.4, 20.5, 147.6],
+  [58.7, 60.4, 59.7, 147.6],
+  [78.9, 60.4, 79.9, 147.6],
+  [127.6, 60.4, 128.6, 147.6],
+]
+rest = "shifted"
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+
+[page.expect.before]
+shifted = [{ text = "Glass 8 Kitchen", by = [0, 17.24] }]
+not_changed = [[19.5, 19.5, 128.6, 37.7]]
+
+[page.expect.after]
+shifted = [{ text = "Paper 20 Box", other_page = 1 }, { text = "Glass 8 Kitchen", by = [0, 17.24] }]
+not_changed = [[19.5, 19.5, 128.6, 55.0]]

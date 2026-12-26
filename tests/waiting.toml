@@ -3,6 +3,10 @@
 # is gone, and so does a listed scenario that got a case or a test.
 
 [cases]
+plain-impress-bullet-added = "a bullet much smaller than its words is not joined to them, so equal bullets meet by place"
+plain-table-goes-over-the-page = "upright lines that get shorter with the rows on their page count as changed"
+plain-table-line-in-large-type = "the line below the head counts as changed and passes for an underline of the head"
+plain-table-part-gets-wider = "the lines of a table count as changed on a page where none of its words did"
 
 [scenarios]
 "jumps: A figure jumps between two steps" = "planned after the first stage, see openspec/changes/check-one-pdf"

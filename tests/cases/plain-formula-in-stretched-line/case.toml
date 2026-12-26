@@ -1,0 +1,30 @@
+id = "plain-formula-in-stretched-line"
+spec = "levels"
+scenario = "The spaces in a formula stretch with the line"
+source = ["before.tex", "after.tex"]
+
+# The formula is the same. Its two halves stand 2.4 pt further apart, so no exact shift is stated.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["first"]
+shifted = [
+  { text = "number", by = [21.08, 0] },
+  "and see that n(n+1) is even,",
+  { text = "so", by = [-253.36, 11.96] },
+  { text = "the", nth = 2, by = [-252.9, 11.96] },
+  { text = "sum is right for all of them and we can go on.", by = [29.39, 0] },
+]
+
+[page.expect.after]
+changed = ["smallest"]
+shifted = [
+  { text = "number", by = [21.08, 0] },
+  "and see that n(n + 1) is even,",
+  { text = "so", by = [-253.36, 11.96] },
+  { text = "the", nth = 2, by = [-252.9, 11.96] },
+  { text = "sum is right for all of them and we can go on.", by = [29.39, 0] },
+]

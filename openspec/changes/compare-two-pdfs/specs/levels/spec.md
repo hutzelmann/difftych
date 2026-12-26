@@ -152,6 +152,11 @@ be changed, and so SHALL two single words that change places there: the line say
 - **WHEN** the last line of a page goes to the start of the next page
 - **THEN** the line is only shifted on both pages and names the other page
 
+#### Scenario: An item is added to a list with small bullets
+- **WHEN** an item is added in the middle of a list whose bullets are much smaller than its words
+- **THEN** the new item and the bullet beside it are changed, and the item below is only shifted with
+  its bullet
+
 #### Scenario: A line is added among lines of one wording
 - **WHEN** a line is added among lines that share all words but one
 - **THEN** only the new line is changed, and each line below it is only shifted by the same distance
@@ -413,6 +418,21 @@ note, as a frame does.
 - **WHEN** words are added in a cell and all lines between the rows get longer with it
 - **THEN** the new words are changed, the lines get no mark, and one note names both sizes of the table
 
+#### Scenario: A column in the middle of a table in large type gets wider
+- **WHEN** words are added in the middle column of a table in large type whose only line is below its
+  head
+- **THEN** the new words are changed, and neither that line nor a word of the head is
+
+#### Scenario: A table with borders goes over the end of a page
+- **WHEN** a line is added above a table with borders, and its last row on the page goes to the next one
+- **THEN** only the new line is changed; the upright lines that got shorter or longer with the rows on
+  their page are not
+
+#### Scenario: A table gets wider for a row on the next page
+- **WHEN** a row is added on the second page of a table, and a column gets wider by less than the shift
+  limit on both pages
+- **THEN** the row is changed, and the first page is unchanged
+
 ### Requirement: Grounds of table rows
 The ground of a table row SHALL go with the words of its row. The grounds of a table that got larger or
 smaller with changed words in it SHALL get no mark but the note of the table.
@@ -440,6 +460,39 @@ SHALL the words that get or lose it.
   get wider although no word changed
 - **THEN** these grounds and the words that got or lost them are changed, and there is no note about
   stripes
+
+### Requirement: Any program
+The levels SHALL follow from how a page looks, not from how the program that wrote the PDF draws it.
+
+#### Scenario: The same pages without tags
+- **WHEN** a document is built with and without the tags that name its headings and paragraphs
+- **THEN** its pages are unchanged and have no note
+
+#### Scenario: A word changes above a line in pieces
+- **WHEN** a word changes in underlined text and the underline is cut around the letters that go below
+  the line
+- **THEN** that word is changed, and the other underlined words have the level that their own shift gives
+
+#### Scenario: A word changes and lines above it break anew
+- **WHEN** a program looks at the whole paragraph when it breaks the lines, so that a word near the end
+  sends an earlier word to the next line
+- **THEN** only the word that differs is changed, and the earlier word is only shifted
+
+#### Scenario: A letter changes in a formula with letters of its own
+- **WHEN** a letter changes in a formula whose letters are signs that Unicode has for mathematics only
+- **THEN** the letter is changed on both sides, and the words around the formula have no mark
+
+#### Scenario: A pattern changes
+- **WHEN** the tile of a pattern that fills a box is drawn in another way
+- **THEN** the box is changed on both sides
+
+#### Scenario: A word changes in text that is spread letter by letter
+- **WHEN** a word changes in a justified line that is spread by small steps between its letters
+- **THEN** only that word is changed
+
+#### Scenario: The words of a box are drawn again in its shadow
+- **WHEN** a word changes in a box whose shadow holds the same words, hidden by the box
+- **THEN** the word is changed and the box has no mark
 
 ### Requirement: Insertion spots
 Where words were inserted, the side that lacks them SHALL carry a mark at most 3 pt wide at the

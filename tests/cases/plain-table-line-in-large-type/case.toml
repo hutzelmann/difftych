@@ -1,0 +1,28 @@
+id = "plain-table-line-in-large-type"
+spec = "levels"
+scenario = "A column in the middle of a table in large type gets wider"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# The line below the head gets longer with the table and has no mark. The words of the head stand
+# close above it, but it is no underline of theirs.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+shifted = [
+  { text = "Size", by = [66.68, 0] },
+  { text = "12", by = [66.68, 0] },
+  { text = "40", by = [66.68, 0] },
+]
+spots = [[155, 76, 162, 99]]
+
+[page.expect.after]
+changed = ["and yard"]
+shifted = [
+  { text = "Size", by = [66.68, 0] },
+  { text = "12", by = [66.68, 0] },
+  { text = "40", by = [66.68, 0] },
+]

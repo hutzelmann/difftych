@@ -137,7 +137,30 @@ in the [README](README.md).
 
 ### Plain changes
 
-These never went wrong and must stay right: all folders whose name starts with `plain-`.
+All folders whose name starts with `plain-`: changes that must stay right, and faults found while
+difftych was built and tested. The following come from a search with a few thousand made-up pairs.
+Those of the first table were wrong when they were found; `waiting.toml` lists the ones that still are.
+
+| What goes wrong | Proven by |
+| --- | --- |
+| Shaded bullets of a Beamer theme light up when their item moves | `plain-round-bullets-move` |
+| A formula lights up when its justified line is stretched | `plain-formula-in-stretched-line` |
+| The head of a table in large type lights up when a middle column gets wider | `plain-table-line-in-large-type` |
+| The upright lines of a table light up when a row goes to the next page | `plain-table-goes-over-the-page` |
+| A whole table lights up since a row on the next page makes it wider | `plain-table-part-gets-wider` |
+| A small bullet lights up at an item that stayed and not at the new one | `plain-impress-bullet-added` |
+
+| What a program does in its own way | Proven by |
+| --- | --- |
+| Typst cuts an underline around letters | `plain-underline-in-pieces` |
+| Typst breaks a paragraph as a whole, so earlier lines change | `plain-paragraph-breaks-earlier` |
+| Typst sets formulas with the mathematical letters of Unicode | `plain-formula-with-letters-of-its-own` |
+| Typst and Calc draw the lines of a table in one piece | `plain-row-between-lines-in-one-piece`, `plain-calc-row-added` |
+| Typst writes tags, which can be left out | `plain-built-without-tags` |
+| Typst fills with a pattern that the PDF repeats | `plain-pattern-changes` |
+| Writer spreads a justified line letter by letter | `plain-writer-word-in-justified-text` |
+| Impress writes the words of a box into its shadow as well | `plain-impress-word-in-a-box-with-shadow` |
+| Impress draws ground and footer on each slide and names no page | `plain-impress-slide-inserted` |
 
 ## The caller's job
 
@@ -200,3 +223,5 @@ show are made as the [README](README.md#images) says.
 | `plain-striped-table-gets-wider-in-marp`, `plain-cell-grounds-in-marp` | Marp, one call for each side | Marp draws the ground of each cell by itself |
 | `plain-row-flows-in-marp` | Marp, one call for each side | Marp centres each slide from top to bottom |
 | `plain-soft-shadow-moves` | Marp, one call for each side | a browser draws a soft shadow as an image, with other pixels at each place |
+| `plain-table-line-in-large-type`, `plain-table-goes-over-the-page`, `plain-table-part-gets-wider`, `plain-underline-in-pieces`, `plain-paragraph-breaks-earlier`, `plain-formula-with-letters-of-its-own`, `plain-row-between-lines-in-one-piece`, `plain-built-without-tags`, `plain-pattern-changes` | Typst, one call for each side | they are about what Typst does in its own way, or came from there |
+| `plain-writer-word-in-justified-text`, `plain-impress-bullet-added`, `plain-impress-word-in-a-box-with-shadow`, `plain-impress-slide-inserted`, `plain-calc-row-added` | LibreOffice, one call for both sides | they are about what LibreOffice does in its own way |
