@@ -3,8 +3,12 @@ spec = "noise-rules"
 scenario = "Citations renumbered"
 source = ["before.tex", "after.tex"]
 
+# "[8–10]" is wider than "[7–9]" and pushes the word behind it.
 [[page]]
 before = 1
 after = 1
 status = "unchanged"
-notes = [{ code = "renumbered" }]
+notes = [
+  { code = "renumbered", rule = "citations", before = ["[3, 4]", "[7–9]", "[41]", "[40]", "[42]"], after = ["[5, 6]", "[8–10]", "[42]", "[39]", "[43]"] },
+  { code = "small-shift", by = [4.98, 0] },
+]
