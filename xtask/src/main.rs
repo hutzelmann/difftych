@@ -7,6 +7,7 @@ mod files;
 mod imports;
 mod limits;
 mod lints;
+mod pdf;
 mod private;
 
 use std::process::ExitCode;

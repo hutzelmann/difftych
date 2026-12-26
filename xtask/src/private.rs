@@ -2,21 +2,18 @@
 //! author and committer, and in the names of branches and tags. The words stand only in
 //! openspec/local.md, which git ignores.
 
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use flate2::read::ZlibDecoder;
 use regex::bytes::Regex;
 
-use crate::{files, report};
+use crate::{files, pdf, report};
 
 const LIST: &str = "openspec/local.md";
 const HEADING: &str = "## Private words";
 /// Below it stands the one `Name <address>` that may be author and committer.
 const AUTHOR: &str = "## Public author";
-/// A stream that unpacks to more than this is searched up to here.
-const UNPACKED: u64 = 64 << 20;
 
 pub fn run() -> Result<(), String> {
     let Ok(list) = std::fs::read_to_string(LIST) else {
@@ -192,15 +189,29 @@ fn object(
     Ok((kind, bytes))
 }
 
-/// Finds the words in a file; in a PDF also in packed streams and in two-byte text.
+/// Finds the words in a file; in a PDF also in packed streams and in two-byte text, but not in
+/// the binary data of fonts and images.
 fn search(words: &[Regex], place: &str, bytes: &[u8]) -> Vec<String> {
+    if !bytes.starts_with(b"%PDF") {
+        return search_plain(words, place, bytes);
+    }
+    let pdf = pdf::searched(bytes);
+    let mut violations = search_wide(words, place, &pdf.plain);
+    for stream in &pdf.unpacked {
+        violations.extend(search_wide(words, &format!("{place} (packed)"), stream));
+    }
+    violations
+}
+
+/// Also finds text with two bytes a letter.
+fn search_wide(words: &[Regex], place: &str, bytes: &[u8]) -> Vec<String> {
     let mut violations = search_plain(words, place, bytes);
-    if bytes.starts_with(b"%PDF") {
+    if bytes.contains(&0) {
         let narrow: Vec<u8> = bytes.iter().copied().filter(|byte| *byte != 0).collect();
         violations.extend(search_plain(words, place, &narrow));
-        for stream in streams(bytes) {
-            violations.extend(search_plain(words, &format!("{place} (packed)"), &stream));
-        }
+        // Most hits stand in both.
+        violations.sort();
+        violations.dedup();
     }
     violations
 }
@@ -213,24 +224,6 @@ fn search_plain(words: &[Regex], place: &str, bytes: &[u8]) -> Vec<String> {
             format!("{place}:{}: {:?}", line(hit.start()), String::from_utf8_lossy(hit.as_bytes()).trim())
         })
         .collect()
-}
-
-/// The unpacked content of all Flate streams of a PDF.
-fn streams(pdf: &[u8]) -> Vec<Vec<u8>> {
-    const START: &[u8] = b"stream";
-    let starts = pdf
-        .windows(START.len())
-        .enumerate()
-        .filter(|(_, part)| *part == START)
-        .map(|(at, _)| at + START.len());
-    let unpack = |at: usize| {
-        let data = pdf[at..].strip_prefix(b"\r\n").or_else(|| pdf[at..].strip_prefix(b"\n"))?;
-        let mut unpacked = Vec::new();
-        // What was unpacked before an error counts too.
-        let _ = ZlibDecoder::new(data).take(UNPACKED).read_to_end(&mut unpacked);
-        (!unpacked.is_empty()).then_some(unpacked)
-    };
-    starts.filter_map(unpack).collect()
 }
 
 #[cfg(test)]
@@ -287,11 +280,44 @@ mod tests {
         assert!(public_author("## Public author\n- A <a@b.c>\n- B <b@b.c>\n").is_err());
     }
 
-    #[test]
-    fn a_word_in_a_packed_stream_of_a_pdf_is_found() {
+    fn packed(bytes: &[u8]) -> Vec<u8> {
         let mut packed = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
-        packed.write_all(b"(Secret Course) Tj").unwrap();
-        let pdf = [b"%PDF-1.7\nstream\n".as_slice(), &packed.finish().unwrap(), b"\nendstream"].concat();
-        assert_eq!(found(&pdf), 1);
+        packed.write_all(bytes).unwrap();
+        packed.finish().unwrap()
+    }
+
+    fn pdf(dictionary: &str, data: &[u8]) -> Vec<u8> {
+        let head = format!("%PDF-1.7\n1 0 obj\n<< {dictionary} >>\nstream\n");
+        [head.as_bytes(), data, b"\nendstream\nendobj\n"].concat()
+    }
+
+    #[test]
+    fn a_word_in_text_metadata_or_a_file_name_of_a_pdf_is_found() {
+        for (dictionary, data) in [
+            ("/Filter /FlateDecode", packed(b"(Secret Course) Tj")),
+            ("/Type /Metadata /Subtype /XML", b"<dc:title>Secret Course</dc:title>".to_vec()),
+            ("/Type /ObjStm /Filter /FlateDecode", packed(b"<< /Author (Secret Course) >>")),
+            ("/Type /ObjStm /Filter /FlateDecode", packed(b"<< /F (z1234-5.tex) >>")),
+            ("/Length1 90 /Length2 9 /Filter /FlateDecode", packed(b"%! /FullName (Secret Course) eexec")),
+            ("/Subtype /Image /Filter /DCTDecode", b"\xff\xd8\xff\xfe\x00\x0fSecret Course".to_vec()),
+        ] {
+            assert_eq!(found(&pdf(dictionary, &data)), 1, "{dictionary}");
+        }
+        assert_eq!(found(b"%PDF-1.7\n1 0 obj\n<< /F (z1234-5.tex) >>\nendobj\n"), 1);
+    }
+
+    #[test]
+    fn chance_bytes_in_a_font_or_an_image_are_left_out() {
+        let chance = b"\x93\x07 z1234-5 \x02";
+        let type1 = [b"%!PS\ncurrentfile eexec\n".as_slice(), chance].concat();
+        for (dictionary, data) in [
+            ("/Length1 24 /Length2 13 /Filter /FlateDecode", packed(&type1)),
+            ("/Length1 13 /Filter /FlateDecode", packed(chance)),
+            ("/Subtype /Type1C /Filter /FlateDecode", packed(chance)),
+            ("/Subtype /Image /Filter /FlateDecode", packed(chance)),
+            ("/Subtype/Image /Filter /DCTDecode", [b"\xff\xd8\xff\xda\x00\x02".as_slice(), chance].concat()),
+        ] {
+            assert_eq!(found(&pdf(dictionary, &data)), 0, "{dictionary}");
+        }
     }
 }
