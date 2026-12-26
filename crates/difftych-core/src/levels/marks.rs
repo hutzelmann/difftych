@@ -55,6 +55,8 @@ pub struct Marks {
     pub tables: Vec<((usize, usize), Sides<Rect>)>,
     /// Pages with a striped table whose rows got the other ground.
     pub alternate: BTreeSet<(usize, usize)>,
+    /// The grounds of single cells: the note of their table speaks for them.
+    pub cells: Sides<HashSet<usize>>,
 }
 
 impl Marks {
@@ -67,6 +69,7 @@ impl Marks {
             grown: Vec::new(),
             tables: Vec::new(),
             alternate: stripes.alternate,
+            cells: stripes.cells,
         };
         borders.grown.iter().for_each(|grown| marks.table(links, grown));
         marks.tables.extend(stripes.grown);

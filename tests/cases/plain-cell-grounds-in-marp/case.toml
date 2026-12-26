@@ -1,0 +1,48 @@
+id = "plain-cell-grounds-in-marp"
+spec = "levels"
+scenario = "A row is added to a table with striped rows"
+also = [
+  { spec = "levels", scenario = "A striped table gets wider with its words" },
+  { spec = "result-format", scenario = "A table grows with its words" },
+]
+source = ["before.md", "after.md"]
+build = "marp --pdf before.md && marp --pdf after.md"
+
+# Marp draws each grey cell by itself, and the cells of the first column are narrow: none of them is
+# another cell that got larger. The table grows by a row and one column, which is one note. A number
+# may belong to its row, which has another one now, or to its place; both are right. In the second reading
+# the last number is new with the borders of its cell. "Maximilian 99" stands so close that one spot is
+# enough for both words.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [
+  { code = "frame-grown", text = "× 297.0 pt → 325.5" },
+  "stripes-alternate",
+]
+
+[page.expect.before]
+rest = "shifted"
+any = ["1", "2", "3", "4", "5", "6", [66, 440, 74, 468]]
+spots = [[116, 268, 125, 298], [262, 268, 271, 298]]
+
+[page.expect.after]
+changed = ["Maximilian 99 pink", [59.2, 261.0, 384.8, 303.0]]
+rest = "shifted"
+any = ["1", "2", "3", "4", "5", "6", "7", [59.2, 430.5, 110.2, 472.5]]
+
+# Only the third column gets wider, so the last one moves; its grounds and those of the third have no mark.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = [{ code = "frame-grown", text = "× 297.0 pt → 336.0" }]
+
+[page.expect.before]
+shifted = ["Plot Flag", "red", "blue", "green", "grey", "black", "white", [255.8, 154.5, 336.8, 451.5]]
+spots = [[225, 370, 237, 404]]
+
+[page.expect.after]
+changed = ["and 32"]
+shifted = ["Plot Flag", "red", "blue", "green", "grey", "black", "white", [314.2, 154.5, 395.2, 451.5]]

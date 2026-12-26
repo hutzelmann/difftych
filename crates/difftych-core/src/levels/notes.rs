@@ -118,6 +118,14 @@ impl Noted<'_, '_, '_> {
             if (old.page, new.page) != (i, j) {
                 continue;
             }
+            // Cells without a partner may meet those of another row, so their sizes tell nothing.
+            let is_cell = self.marks.cells.before.contains(a) && self.marks.cells.after.contains(b);
+            let holds = |table: &&Sides<Rect>| {
+                table.before.contains(&old.area, 1.0) && table.after.contains(&new.area, 1.0)
+            };
+            if is_cell && tables.iter().any(holds) {
+                continue;
+            }
             let [before, after] =
                 [old, new].map(|item| Some(Value::Size([item.area.width(), item.area.height()])));
             if is_level(&old.area) && is_level(&new.area) {

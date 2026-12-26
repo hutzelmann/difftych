@@ -39,6 +39,8 @@ pub struct Stripes {
     pub grown: Vec<((usize, usize), Sides<Rect>)>,
     /// Pages with a table whose rows got the other ground.
     pub alternate: BTreeSet<(usize, usize)>,
+    /// The pieces of all grounds that are drawn cell by cell.
+    pub cells: Sides<HashSet<usize>>,
 }
 
 /// The grounds of a table, from top to bottom.
@@ -85,6 +87,7 @@ pub fn settle(links: &mut Links<'_, '_>, rules: &Sides<Rules>, borders: &mut Bor
     if old.tables.is_empty() && new.tables.is_empty() {
         return stripes;
     }
+    stripes.cells = Sides { before: old.cells(), after: new.cells() };
     let mut taken = HashSet::new();
     for band in old.bands() {
         let pieces = &rules.before.all[band].pieces;
@@ -291,6 +294,11 @@ impl<'l, 's, 'a> Half<'l, 's, 'a> {
         self.tables.iter().flat_map(|table| table.bands.iter().copied())
     }
 
+    fn cells(&self) -> HashSet<usize> {
+        let pieces = self.bands().map(|band| &self.rules.all[band].pieces);
+        pieces.filter(|pieces| pieces.len() > 1).flatten().copied().collect()
+    }
+
     fn table(&self, band: usize) -> &Table<'a> {
         &self.tables[self.table_of[&band]]
     }
@@ -307,23 +315,30 @@ impl<'l, 's, 'a> Half<'l, 's, 'a> {
         let table = self.table(band);
         let color = paint(self.side, self.rules.all[band].pieces[0]);
         let is_stripe = color.is_some_and(|color| table.stripes.contains(&color));
-        let partners: Vec<usize> =
+        let mut partners: Vec<usize> =
             row.iter().filter_map(|word| self.links[*word]).map(|link| link.item).collect();
+        let long = |word: &usize| other.side.items[*word].area.width();
+        // The longest word leads: in a numbered table the numbers may stay while the rows go on.
+        partners.sort_by(|a, b| long(b).total_cmp(&long(a)).then(a.cmp(b)));
         let Some(first) = partners.first() else {
             return if row.is_empty() || !is_stripe { Fate::Open } else { Fate::Own };
         };
-        let mut there: BTreeMap<usize, usize> = BTreeMap::new();
-        for band in partners.iter().filter_map(|word| other.behind.get(word)).flatten() {
-            if paint(other.side, other.rules.all[*band].pieces[0]) == color {
-                *there.entry(*band).or_default() += 1;
+        let mut there: BTreeMap<usize, f32> = BTreeMap::new();
+        for word in &partners {
+            for band in other.behind.get(word).into_iter().flatten() {
+                if paint(other.side, other.rules.all[*band].pieces[0]) == color {
+                    *there.entry(*band).or_default() += long(word);
+                }
             }
         }
-        if let Some((band, _)) =
-            there.into_iter().max_by_key(|(band, count)| (*count, std::cmp::Reverse(*band)))
-        {
-            return Fate::Same(band);
+        let all: f32 = partners.iter().map(long).sum();
+        let most = there.into_iter().max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)));
+        // A ground behind the smaller part only counts when the stripes do not alternate.
+        let rest = most.map_or(Fate::Open, |(band, _)| Fate::Same(band));
+        if most.is_some_and(|(_, part)| 2.0 * part >= all) {
+            return rest;
         }
-        let Some(color) = color else { return Fate::Open };
+        let Some(color) = color else { return rest };
         let page = other.side.items[*first].page;
         let is_like = |there: &&Table<'_>| {
             there.page == page
@@ -332,14 +347,14 @@ impl<'l, 's, 'a> Half<'l, 's, 'a> {
                 && self.is_stripe(table, color, other, there)
                 && other.is_stripe(there, color, self, table)
         };
-        let Some(there) = other.tables.iter().find(is_like) else { return Fate::Open };
+        let Some(there) = other.tables.iter().find(is_like) else { return rest };
         // Whether a row above came, went or changed its place.
         let (top, other_top) = (self.rules.all[band].area.top, other.side.items[*first].area.top);
         let above = Rect { bottom: top, ..self.head(table) };
         let other_above = Rect { bottom: other_top, ..other.head(there) };
         let differs = self.is_other(table.page, &above, other, (page, other_top))
             || other.is_other(page, &other_above, self, (table.page, top));
-        if differs { Fate::Alternates(page) } else { Fate::Open }
+        if differs { Fate::Alternates(page) } else { rest }
     }
 
     /// Whether a colour is that of every second row, also in a table that only has room for one such row

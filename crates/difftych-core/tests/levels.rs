@@ -648,6 +648,25 @@ fn a_table_that_grows_without_changed_words_has_marks_where_its_lines_got_longer
 }
 
 #[test]
+fn a_cell_with_a_ground_is_not_told_to_have_the_size_of_one_in_another_row() {
+    // The second row has a ground, one box for each cell.
+    let striped = |rows: &[&str], columns: [f32; 4]| {
+        let ground = |ends: &[f32]| bar([ends[0], 120.0, ends[1], 140.0], BLUE);
+        let mut things: Vec<Thing> = columns.windows(2).map(ground).collect();
+        things.extend(table(rows, columns));
+        things
+    };
+    let found = compare(
+        &[striped(&["plum 1 2", "pear 3 4"], COLUMNS)],
+        &[striped(&["pomegranate 1 2", "kiwi 9 0", "pear 3 4"], [20.0, 110.0, 170.0, 230.0])],
+    );
+    let notes = found.pages[0].notes.iter().filter(|note| note.code == "frame-grown");
+    let texts: Vec<&str> = notes.map(|note| note.text.as_str()).collect();
+    assert_eq!(texts.len(), 1, "one note for the whole table: {texts:?}");
+    assert!(texts[0].contains("180.5 × 40.5 pt → 210.5 × 60.5 pt"), "{texts:?}");
+}
+
+#[test]
 fn a_border_between_two_changed_words_goes_with_the_rest_of_its_row() {
     let [before, after] = boxes(
         table(&["plum 1 2", "pear 3 4", "fig 5 6"], COLUMNS),

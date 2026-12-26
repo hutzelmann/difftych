@@ -200,6 +200,11 @@ A note of a page pair about a difference that has no mark of its own SHALL have 
 - **WHEN** words are inserted in a frame and it gets wider with them
 - **THEN** the page has one note with the code `frame-grown`, and no region for the frame
 
+#### Scenario: A table grows with its words
+- **WHEN** a table whose cells have grounds gets wider or longer with the words in it
+- **THEN** the page has one note with the code `frame-grown` that gives both sizes of the whole table, and
+  none for a single cell
+
 #### Scenario: A line grows with its words
 - **WHEN** a numerator gets longer and the bar of the fraction with it
 - **THEN** the page has one note with the code `frame-grown` that speaks of a line and gives both
