@@ -6,15 +6,24 @@ build = "soffice --headless --convert-to pdf before.fodp after.fodp"
 
 # The bullets are drawn at less than half the size of the words and stand higher than their line.
 # The bullet of the last item goes down with it; the one in the middle belongs to the new item.
+# A bullet and its words are one line, so one box may also cover the paper between them.
 [[page]]
 before = 1
 after = 1
 status = "changed"
 
 [page.expect.before]
-shifted = [{ text = "Clay stays wet", by = [0, 20.15] }, { text = "●", nth = 2, by = [0, 20.15] }]
+shifted = [
+  { text = "Clay stays wet", by = [0, 20.15] },
+  { text = "●", nth = 2, by = [0, 20.15] },
+  { box = [43.9, 55.8, 185.4, 68.4], by = [0, 20.15] },
+]
 spots = [[40, 54, 72, 73]]
 
 [page.expect.after]
 changed = ["Sand drains fast", { text = "●", nth = 2 }]
-shifted = [{ text = "Clay stays wet", by = [0, 20.15] }, { text = "●", nth = 3, by = [0, 20.15] }]
+shifted = [
+  { text = "Clay stays wet", by = [0, 20.15] },
+  { text = "●", nth = 3, by = [0, 20.15] },
+  { box = [43.9, 75.9, 185.4, 88.5], by = [0, 20.15] },
+]

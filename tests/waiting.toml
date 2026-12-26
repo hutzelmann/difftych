@@ -3,7 +3,6 @@
 # is gone, and so does a listed scenario that got a case or a test.
 
 [cases]
-plain-impress-bullet-added = "a bullet much smaller than its words is not joined to them, so equal bullets meet by place"
 
 [scenarios]
 "jumps: A figure jumps between two steps" = "planned after the first stage, see openspec/changes/check-one-pdf"

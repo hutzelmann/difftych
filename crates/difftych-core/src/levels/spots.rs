@@ -14,6 +14,8 @@ const BELOW: f32 = 0.2;
 const ASIDE: f32 = 0.12;
 /// How far a line may stand from where its neighbours lead one to expect it, in em.
 const SLACK: f32 = 1.5;
+/// Words of one line whose baselines differ by more are a bullet and its words, in em.
+const LEVEL: f32 = 0.2;
 
 /// The side with the new words and the one without them.
 pub struct View<'s, 'a> {
@@ -109,7 +111,8 @@ impl View<'_, '_> {
         }
         let word = |i: usize| self.there.word(i);
         if let Some(before) = previous.filter(|_| !place(first).starts_line).and_then(word) {
-            return self.mark(target, before.end.x + ASIDE * before.size, before.end.y, before.size);
+            let (y, size) = self.height_behind(run, before);
+            return self.mark(target, before.end.x + ASIDE * before.size, y, size);
         }
         let in_line = place(last).next.is_some_and(|next| !place(next).starts_line);
         if let Some(behind) = next.filter(|_| in_line).and_then(word) {
@@ -124,17 +127,40 @@ impl View<'_, '_> {
         self.line_spot(run, target)
     }
 
+    /// The baseline and size of a mark behind a word. Words behind a small bullet have their own.
+    fn height_behind(&self, run: &Run, before: &Word) -> (f32, f32) {
+        let own = |i: usize| self.here.word(i);
+        if let (Some(last), Some(new)) = (run.previous.and_then(own), own(run.words[0])) {
+            let down = new.origin.y - last.end.y;
+            if is_upright(last) && is_upright(new) && down.abs() > LEVEL * new.size.min(last.size) {
+                return (before.end.y + down, new.size);
+            }
+        }
+        (before.end.y, before.size)
+    }
+
+    /// The largest word of a line, from its first one on. A bullet may be smaller and stand higher.
+    fn largest(&self, first: usize) -> usize {
+        let next = |i: &usize| {
+            self.here.items[*i].place.next.filter(|next| !self.here.items[*next].place.starts_line)
+        };
+        let size = |i: usize| self.here.word(i).map_or(0.0, |word| word.size);
+        let larger = |a: usize, b: usize| if size(b) > size(a) { b } else { a };
+        std::iter::successors(Some(first), next).reduce(larger).unwrap_or(first)
+    }
+
     /// The mark for whole new lines: at their own place, as far as that lies between the lines
     /// around it.
     fn line_spot(&self, run: &Run, target: usize) -> Option<Rect> {
-        let new = self.here.word(run.words[0])?;
+        let start = self.here.word(run.words[0])?.origin.x;
+        let new = self.here.word(self.largest(run.words[0]))?;
         let known = |i: Option<usize>| -> Option<(&Word, &Word)> {
             let i = i?;
             Some((self.here.word(i)?, self.there.word(self.links[i]?.item)?))
         };
         let slack = SLACK * new.size;
         let above = known(run.previous);
-        let below = known(run.next);
+        let below = known(run.next.map(|next| self.largest(next))).or_else(|| known(run.next));
         let from = above.map(|(_, there)| there.origin.y + 0.3 * new.size);
         let to = below.map(|(_, there)| there.origin.y);
         let from = from
@@ -148,7 +174,7 @@ impl View<'_, '_> {
         // How far the start of the line below or above went across.
         let line = run.next.or_else(|| run.previous.map(|last| self.line_start(last)));
         let across = known(line).map_or(0.0, |(here, there)| there.origin.x - here.origin.x);
-        let band = Rect::new(new.origin.x, y - ABOVE * new.size, self.here.items[run.words[0]].area.right, y);
+        let band = Rect::new(start, y - ABOVE * new.size, self.here.items[run.words[0]].area.right, y);
         let taken = |i: usize| {
             let item = &self.there.items[i];
             // What stood here made room when it went straight down. If it went elsewhere, and no
@@ -163,7 +189,7 @@ impl View<'_, '_> {
         if self.there.on(target).any(taken) {
             return None;
         }
-        self.mark(target, new.origin.x + across, y, new.size)
+        self.mark(target, start + across, y, new.size)
     }
 
     fn line_start(&self, item: usize) -> usize {
@@ -176,4 +202,8 @@ impl View<'_, '_> {
         let area = Rect::new(x - WIDTH / 2.0, y - ABOVE * size, x + WIDTH / 2.0, y + BELOW * size);
         self.there.pages.get(&page)?.drawing.frame.contains(&area, 1.0).then_some(area)
     }
+}
+
+fn is_upright(word: &Word) -> bool {
+    !pieces::is_turned(word)
 }

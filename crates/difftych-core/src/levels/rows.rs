@@ -11,6 +11,12 @@ const GAP: f32 = 1.2;
 const LEVEL: f32 = 0.2;
 /// The next line of a text is at least and at most so far below, in em.
 const BELOW: [f32; 2] = [0.4, 2.2];
+/// A bullet stands beside words when its middle is no higher above their baseline than this, and it is
+/// no further before them, in em of these words.
+const HEIGHT: f32 = 0.7;
+const BEFORE: f32 = 3.0;
+/// A bullet has no more signs than this.
+const SIGNS: usize = 2;
 
 /// A word in its text: the words before and behind it, and whether it starts a line.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -34,7 +40,11 @@ struct Along {
     from: f32,
     to: f32,
     down: f32,
+    /// How far down the middle of what it draws is.
+    middle: f32,
     size: f32,
+    /// Whether it has neither letters nor digits, as a bullet.
+    is_sign: bool,
 }
 
 struct Line {
@@ -77,9 +87,17 @@ pub fn order(words: &[&Word]) -> Order {
     for (index, word) in words.iter().enumerate() {
         let way = direction(word);
         let along = |point: Point| point.x * way.x + point.y * way.y;
-        let down = word.origin.y * way.x - word.origin.x * way.y;
+        let across = |point: Point| point.y * way.x - point.x * way.y;
         let key = ((way.x * 50.0).round() as i32, (way.y * 50.0).round() as i32);
-        let placed = Along { index, from: along(word.origin), to: along(word.end), down, size: word.size };
+        let placed = Along {
+            index,
+            from: along(word.origin),
+            to: along(word.end),
+            down: across(word.origin),
+            middle: across(word.ink.middle()),
+            size: word.size,
+            is_sign: word.text.chars().count() <= SIGNS && !word.text.contains(char::is_alphanumeric),
+        };
         directions.entry(key).or_default().push(placed);
     }
     let mut places = vec![Place::default(); words.len()];
@@ -124,8 +142,40 @@ fn rows(mut words: Vec<Along>) -> Vec<Vec<Along>> {
             None => rows.push(vec![word]),
         }
     }
+    join_bullets(&mut rows);
     rows.iter_mut().for_each(|row| row.sort_by(|a, b| a.from.total_cmp(&b.from)));
     rows
+}
+
+/// Puts bullets into the row of the words behind them. One that is much smaller or larger than these
+/// words has another baseline.
+fn join_bullets(rows: &mut Vec<Vec<Along>>) {
+    let is_bullets = |row: &[Along]| row.iter().all(|word| word.is_sign);
+    let largest = rows.iter().flatten().map(|word| word.size).fold(0.0, f32::max);
+    let beside = |bullet: &Along| {
+        let slack = LEVEL * largest;
+        let first = rows.partition_point(|row| row[0].down < bullet.middle - slack);
+        let last = rows.partition_point(|row| row[0].down <= bullet.middle + HEIGHT * largest + slack);
+        let near = (first..last).filter(|row| !is_bullets(&rows[*row]));
+        let words = near.flat_map(|row| rows[row].iter().map(move |word| (row, word)));
+        let gap = |word: &Along| word.from - bullet.to;
+        let fits = |(_, word): &(usize, &Along)| {
+            (0.0..=HEIGHT * word.size).contains(&(word.down - bullet.middle))
+                && (0.0..=BEFORE * word.size).contains(&gap(word))
+        };
+        let nearest = words.filter(fits).min_by(|(_, a), (_, b)| gap(a).total_cmp(&gap(b)));
+        nearest.map(|(row, word)| (row, Along { down: word.down, ..*bullet }))
+    };
+    // Signs in one row of which some stand alone are no bullets.
+    let bullets = rows.iter().enumerate().filter(|(_, row)| is_bullets(row));
+    let found: Vec<(usize, Vec<(usize, Along)>)> = bullets
+        .filter_map(|(n, row)| Some((n, row.iter().map(beside).collect::<Option<Vec<_>>>()?)))
+        .collect();
+    for (n, bullets) in found {
+        rows[n].clear();
+        bullets.into_iter().for_each(|(row, bullet)| rows[row].push(bullet));
+    }
+    rows.retain(|row| !row.is_empty());
 }
 
 /// Lines from top to bottom: rows, those with a wide gap as two.
@@ -206,5 +256,45 @@ mod tests {
     fn a_paragraph_far_below_is_another_text() {
         let words = [word(10.0, 20.0), word(10.0, 60.0)];
         assert_eq!(order(&words.iter().collect::<Vec<_>>()).places[0].next, None);
+    }
+
+    /// A dot whose middle is 3 pt above a line at `y`, in type of any size.
+    fn dot(x: f32, y: f32, size: f32) -> Word {
+        let (origin, end) =
+            (Point::new(x, y - 3.0 + 0.4 * size), Point::new(x + 0.4 * size, y - 3.0 + 0.4 * size));
+        let ink = Rect::new(x, y - 3.0 - 0.2 * size, x + 0.4 * size, y - 3.0 + 0.2 * size);
+        Word { text: "●".into(), elements: vec![], origin, end, size, ink, hidden: false }
+    }
+
+    fn rows(words: &[Word]) -> Vec<Vec<usize>> {
+        order(&words.iter().collect::<Vec<_>>()).rows
+    }
+
+    #[test]
+    fn a_bullet_of_any_size_stands_in_the_row_of_its_words() {
+        for size in [3.0, 4.5, 7.5, 10.0] {
+            // Two columns; the words of the right one stand 3 pt lower.
+            let words = [
+                dot(10.0, 20.0, size),
+                word(30.0, 20.0),
+                dot(110.0, 23.0, size),
+                word(130.0, 23.0),
+                dot(10.0, 32.0, size),
+                word(30.0, 32.0),
+            ];
+            assert_eq!(rows(&words), [vec![0, 1], vec![2, 3], vec![4, 5]], "{size}");
+        }
+        for size in [16.0, 24.0] {
+            let words = [dot(10.0, 20.0, size), word(30.0, 20.0), dot(10.0, 40.0, size), word(30.0, 40.0)];
+            assert_eq!(rows(&words), [vec![0, 1], vec![2, 3]], "{size}");
+        }
+    }
+
+    #[test]
+    fn a_dot_without_words_behind_it_keeps_its_own_row() {
+        // Too far before the word, behind it, and between two lines.
+        for alone in [dot(10.0, 20.0, 4.5), dot(80.0, 20.0, 4.5), dot(40.0, 25.0, 4.5)] {
+            assert_eq!(rows(&[alone, word(50.0, 20.0)]).len(), 2);
+        }
     }
 }

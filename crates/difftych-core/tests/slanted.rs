@@ -150,3 +150,34 @@ fn a_new_line_in_turned_text_leaves_its_spot() {
     );
     assert_eq!((old.len(), new.len()), (1, 1), "{old:?} {new:?}");
 }
+
+/// An item whose bullet is half as large as its words and stands higher.
+fn item(text: &str, y: f32) -> Vec<Vec<Element>> {
+    vec![word("●", [30.0, y - 2.0], 4.5, 0.0), word(text, [40.0, y], 10.0, 0.0)]
+}
+
+fn spots(regions: &[Region]) -> Vec<Rect> {
+    let areas = regions.iter().filter(|region| region.level == Level::Changed).map(|region| region.area);
+    areas.filter(|area| area.width() < 3.0).collect()
+}
+
+#[test]
+fn a_new_item_with_a_small_bullet_leaves_a_spot_as_high_as_its_words() {
+    let before = [item("beans", 40.0), item("frogs", 60.0)].concat();
+    let after = [item("beans", 40.0), item("lettuce", 60.0), item("frogs", 80.0)].concat();
+    let [old, new] = boxes(&before, &after);
+    let [spot] = spots(&old)[..] else { panic!("one spot: {old:?}") };
+    assert!(spot.left < 30.0 && spot.height() > 9.0 && spot.bottom > 60.0, "{spot:?}");
+    // The new item with its bullet, and the one below it with its own.
+    let levels: Vec<Level> = new.iter().map(|region| region.level).collect();
+    assert_eq!(levels, [Level::Changed, Level::Shifted], "{new:?}");
+    assert!(new.iter().all(|region| region.area.left < 31.0), "{new:?}");
+}
+
+#[test]
+fn a_new_word_behind_a_small_bullet_leaves_a_spot_as_high_as_itself() {
+    let after = [item("green", 40.0), vec![word("beans", [75.0, 40.0], 10.0, 0.0)]].concat();
+    let [old, _] = boxes(&item("beans", 40.0), &after);
+    let [spot] = spots(&old)[..] else { panic!("one spot: {old:?}") };
+    assert!(spot.left > 30.0 && spot.height() > 9.0 && spot.bottom > 40.0, "{spot:?}");
+}
