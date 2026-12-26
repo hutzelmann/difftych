@@ -153,6 +153,18 @@ struct EdgeWord<'a> {
     may_be_title: bool,
 }
 
+/// Whether a word is near the upper or lower edge and no other text is between it and that edge.
+pub fn is_outermost(page: &Page, word: usize) -> bool {
+    let word = &page.words[word];
+    let is_beyond: fn(&Rect, &Rect) -> bool = match height(word.origin.y, word.origin.y, &page.drawing.frame)
+    {
+        Some(Height::BelowUpper(_)) => |other, own| other.bottom <= own.top,
+        Some(Height::AboveLower(_)) => |other, own| other.top >= own.bottom,
+        None => return false,
+    };
+    !page.words.iter().any(|other| !other.hidden && is_beyond(&other.ink, &word.ink))
+}
+
 fn edge_words(page: &Page) -> Vec<EdgeWord<'_>> {
     let mut found: Vec<(f32, EdgeWord)> = Vec::new();
     for (index, word) in page.words.iter().enumerate().filter(|(_, word)| !word.hidden) {

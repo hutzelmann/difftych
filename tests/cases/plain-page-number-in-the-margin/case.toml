@@ -1,0 +1,15 @@
+id = "plain-page-number-in-the-margin"
+spec = "noise-rules"
+scenario = "A page number in the margin"
+source = ["before.tex", "after.tex"]
+
+[[document.notes]]
+code = "renumbered"
+rule = "page-numbers"
+pages = [4, 5, 6]
+before = ["2", "3", "4"]
+after = ["3", "4", "5"]
+
+[[page]]
+after = 3
+status = "added"

@@ -74,12 +74,11 @@ caller switches them off.
 - **WHEN** "??" becomes a number and the caller switched the rule off
 - **THEN** the number is changed
 
-### Requirement: What each rule covers
-`page-numbers` SHALL take a number for a page number only if it is the label of its own page, or
-stands at the same place on the pages and counts with them. `citations` SHALL cover numbers in
-square brackets that have an entry in the list of references or a link to it, and the numbers in
-that list, but no citation that gains or loses an entry. `references` SHALL cover "??" that became
-a number, or the other way round, with the words that go with it, and "[?]" in the same way.
+### Requirement: What counts as a page number
+`page-numbers` SHALL take a number for a page number only if it stands at the same place on the pages
+and counts with them, or is the label of its own page. A label that is a mere number SHALL count only
+where page numbers stand: at that same place, or at the upper or lower edge of a page that has none
+there.
 
 #### Scenario: Page labels printed in the text
 - **WHEN** an inserted slide raises the printed labels of the later slides, such as 1:05 to 1:06
@@ -89,9 +88,29 @@ a number, or the other way round, with the words that go with it, and "[?]" in t
 - **WHEN** each page has the title "Task" with a number, and a new task raises the later ones
 - **THEN** the numbers of the later tasks are changed
 
+#### Scenario: A number in the text equals the page label
+- **WHEN** a page goes from 3 to 4 and so do a table cell, the number of a formula and that of a task,
+  also if it is the first line of its page
+- **THEN** these are changed, and the printed page number is unchanged
+
+#### Scenario: A page number in the margin
+- **WHEN** each page has its label halfway down the right margin, and a page is inserted
+- **THEN** the later pages are unchanged and a note names the numbers
+
+#### Scenario: The first page of a chapter has its number elsewhere
+- **WHEN** pages have their number at the upper edge and one has it at the lower edge, and a page is
+  inserted before them
+- **THEN** all of them are unchanged and a note names the numbers
+
 #### Scenario: A page number without a label
 - **WHEN** the PDF has no page labels and a number at the same place counts with the pages
 - **THEN** the number counts as a page number
+
+### Requirement: What each rule covers
+`citations` SHALL cover numbers in square brackets that have an entry in the list of references or a
+link to it, and the numbers in that list, but no citation that gains or loses an entry. `references`
+SHALL cover "??" that became a number, or the other way round, with the words that go with it, and
+"[?]" in the same way.
 
 #### Scenario: A citation names another work
 - **WHEN** "[3]" becomes "[2]" and the list of references stays

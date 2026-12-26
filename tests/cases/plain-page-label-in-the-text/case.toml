@@ -1,0 +1,42 @@
+id = "plain-page-label-in-the-text"
+spec = "noise-rules"
+scenario = "A number in the text equals the page label"
+source = ["before.tex", "after.tex"]
+
+[[document.notes]]
+code = "renumbered"
+rule = "page-numbers"
+pages = [4, 7]
+before = ["2", "5"]
+after = ["3", "6"]
+
+[[page]]
+after = 3
+status = "added"
+
+# A cell, the number of the formula and that of a task go from 3 to 4, just as the page does. Only the
+# one at the lower edge is the page number.
+[[page]]
+before = 4
+after = 5
+status = "changed"
+notes = [{ code = "renumbered", rule = "page-numbers", before = ["3"], after = ["4"] }]
+
+[page.expect.before]
+changed = [{ text = "3", nth = 1 }, "(3)", "3."]
+
+[page.expect.after]
+changed = [{ text = "4", nth = 1 }, "(4)", "4."]
+
+# The number of the next task is the first line of its page, at the height of a header.
+[[page]]
+before = 5
+after = 6
+status = "changed"
+notes = [{ code = "renumbered", rule = "page-numbers", before = ["4"], after = ["5"] }]
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

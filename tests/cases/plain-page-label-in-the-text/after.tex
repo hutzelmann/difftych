@@ -1,0 +1,36 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=40pt, top=20pt]{geometry}
+% With hyperref the PDF names each page by its \thepage, but only if they do not just count from 1.
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\begin{document}
+\pagenumbering{roman}
+The garden book
+\newpage
+\pagenumbering{arabic}
+The garden lies behind the house.
+\newpage
+A new page about the fence.
+\newpage
+The path leads from the gate to the pond.
+\newpage
+Rows of beans:
+
+\begin{tabular}{rr}
+4 & 70 \\
+90 & 80
+\end{tabular}
+\setcounter{equation}{3}
+\begin{equation}
+a + b = c
+\end{equation}
+4.
+
+Water the beans.
+\newpage
+5.
+
+The shed is full of tools.
+\newpage
+The hedge is cut in spring.
+\end{document}

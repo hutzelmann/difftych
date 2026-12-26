@@ -1,8 +1,8 @@
-//! The rule for page numbers. A number is one if it is the name the PDF gives its page, if it is the
-//! name of another page and leads there, or if it stands in the header or footer and counts with the
-//! pages. "Task 3" and "3 apples" are none, even on page 3.
+//! The rule for page numbers. A number is one if it is the name the PDF gives its page and stands where
+//! page numbers do, if it is the name of a page and leads there, or if it stands in the header or footer
+//! and counts with the pages. "Task 3", "3 apples" and "(3)" behind a formula are none, even on page 3.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use difftych_model::{Document, Page, Target};
 
@@ -11,7 +11,7 @@ use super::links::{Link, Links, far};
 use super::noise::{Facts, Ruled, join_copy, parts, target, text};
 use super::slots::Slots;
 use crate::compare::Rule;
-use crate::pages::Number;
+use crate::pages::{Number, Running, is_outermost};
 use crate::result::Sides;
 
 /// What may stand beside a mere number that is a page number, in the languages of most decks.
@@ -49,12 +49,21 @@ const BESIDE: [&str; 28] = [
 /// A number that got wider may have moved by so much and still stand at its place, in pt.
 const STAYS: f32 = 5.0;
 
+/// On so many pages the name of the page must stand at one place outside of header and footer, and on
+/// half of all, to be a page number there. Fewer may be the numbers of tasks.
+const FEWEST: usize = 3;
+
 /// The pages with each name.
 struct Names {
     pages: HashMap<String, Vec<usize>>,
     /// Whether the PDF names its pages. Else they count from 1, as every viewer shows them.
     given: bool,
+    /// Where the names are printed on many pages, wherever that is.
+    spots: HashSet<Spot>,
 }
+
+/// The baseline of a word and its left or right end, in whole pt. A number that gets wider keeps one.
+type Spot = (i32, i32, bool);
 
 pub fn ignore(
     links: &mut Links<'_, '_>,
@@ -63,7 +72,10 @@ pub fn ignore(
     pairs: &[(usize, usize)],
     found: &mut Vec<Ruled>,
 ) {
-    let names = Sides { before: names(facts.documents.before), after: names(facts.documents.after) };
+    let names = Sides {
+        before: names(facts.documents.before, links.sides.before),
+        after: names(facts.documents.after, links.sides.after),
+    };
     let has_digit =
         |item: &usize| text(links.sides.before, *item).contains(|sign: char| sign.is_ascii_digit());
     let numbers: Vec<usize> = (0..links.before.len()).filter(has_digit).collect();
@@ -103,7 +115,7 @@ fn join_kept(
     }
 }
 
-fn names(document: &Document) -> Names {
+fn names(document: &Document, side: &Side<'_>) -> Names {
     let given = document.pages.iter().any(|page| page.label.is_some());
     let mut pages: HashMap<String, Vec<usize>> = HashMap::new();
     for (number, page) in document.pages.iter().enumerate() {
@@ -112,7 +124,43 @@ fn names(document: &Document) -> Names {
             pages.entry(name).or_default().push(number);
         }
     }
-    Names { pages, given }
+    let spots = if given { printed(document, side) } else { HashSet::new() };
+    Names { pages, given, spots }
+}
+
+/// Where many pages have their name.
+fn printed(document: &Document, side: &Side<'_>) -> HashSet<Spot> {
+    let mut seen: HashMap<Spot, HashSet<usize>> = HashMap::new();
+    for page in side.pages() {
+        let Some(name) = document.pages.get(page).and_then(|page| page.label.as_deref()) else { continue };
+        let is_name = |item: &usize| parts(text(side, *item)).1 == name && stands_free(side, *item);
+        for spot in side.on(page).filter(is_name).flat_map(|item| spots(side, item)) {
+            seen.entry(spot).or_default().insert(page);
+        }
+    }
+    let all = side.pages().count();
+    let often = |pages: &HashSet<usize>| pages.len() >= FEWEST && 2 * pages.len() >= all;
+    seen.into_iter().filter(|(_, pages)| often(pages)).map(|(spot, _)| spot).collect()
+}
+
+fn spots(side: &Side<'_>, item: usize) -> [Spot; 2] {
+    let item = &side.items[item];
+    let whole = |length: f32| length.round() as i32;
+    let line = whole(item.at.y);
+    [(line, whole(item.area.left), false), (line, whole(item.area.right), true)]
+}
+
+/// Whether a word stands where its page has its number. If one counts with the pages in the header or
+/// footer, it is that one. Else it may stand at a place that has the names of many pages, or at the very
+/// edge, as on the first page of a chapter.
+fn is_in_place(side: &Side<'_>, running: &Running, names: &Names, item: usize) -> bool {
+    let page = side.page(item);
+    let Kind::Word(word) = side.items[item].kind else { return false };
+    let mut counting = running.numbers(page).into_iter().filter(|number| number.counts).peekable();
+    if counting.peek().is_some() {
+        return counting.any(|number| number.word == word);
+    }
+    spots(side, item).iter().any(|spot| names.spots.contains(spot)) || is_outermost(page, word)
 }
 
 /// Whether two words are the names of two versions of one page.
@@ -138,7 +186,14 @@ fn is_named(
         return is_own || from.iter().any(|i| to.iter().any(|j| facts.partners.contains(&(*i, *j))));
     }
     if is_own && names.before.given && names.after.given {
-        return stands_free(old, before) && stands_free(new, after);
+        if !stands_free(old, before) || !stands_free(new, after) {
+            return false;
+        }
+        if is_in_place(old, facts.running, &names.before, before)
+            && is_in_place(new, facts.running, &names.after, after)
+        {
+            return true;
+        }
     }
     // In a table of contents the link may be on the title alone.
     let leads = |document: &Document, side: &Side<'_>, item: usize, pages: &[usize]| {

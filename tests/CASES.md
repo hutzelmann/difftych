@@ -45,7 +45,7 @@ in the [README](README.md).
 | Id | What goes wrong, or must work | Proven by |
 | --- | --- | --- |
 | N1 | Pages without a visible change are listed | `N1-nothing-visible` |
-| N2 | Other page or citation numbers count as changes | `N2-citations`, `N2-page-number`, `N2-page-number-rule-off` |
+| N2 | Other page or citation numbers count as changes | `N2-citations`, `N2-page-number`, `N2-page-number-rule-off`, `plain-page-number-in-the-margin`, `plain-page-number-of-a-first-page` |
 | N3 | A wider number moves the glyphs behind it a little | `N3-wider-number` |
 | N4 | One typo counts as many changed lines | `N4-typo` |
 | N5 | A line is read as two | `N5-line-in-two-pieces` |
@@ -101,7 +101,7 @@ in the [README](README.md).
 | D10 | Two documents have nothing in common | `D10-unrelated` |
 | D11 | Slides hold no text | `D11-blank-pages`, `D11-only-a-footer`, `D11-pictures-only` |
 | D12 | Page labels printed in the text move on | `D12-printed-labels` |
-| D13 | Plain numbers are no page numbers | `D13-plain-numbers`, `plain-date-in-the-footer` |
+| D13 | Plain numbers are no page numbers | `D13-plain-numbers`, `plain-date-in-the-footer`, `plain-page-label-in-the-text` |
 | D14 | Citations have other numbers | `D14-forms-of-citations`, `D14-rule-off`, `plain-list-goes-on-over-the-page`, `plain-lone-entry-behind-a-link` |
 | D15 | A citation is added | `D15-citation-added` |
 | D16 | Numbers in brackets are no citations | `D16-other-brackets`, `plain-brackets-without-a-list`, `plain-bracket-beyond-the-list` |

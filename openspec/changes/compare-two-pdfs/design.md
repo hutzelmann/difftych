@@ -68,6 +68,10 @@ start difftych, read its answer and show it in their own way.
   belongs to a list that ends on the page before it, or to the work that a link names.
 - **A number beside a word is no page number**, as in "Task 3" on page 3, unless the word is one such
   as "page" or "of". Another word before the number of a footer makes it count as changed.
+- **A number that equals the page label must stand where page numbers do.** Else a cell or the number of
+  a formula that goes from 3 to 4 on the page that does the same would be hidden. That place is the one
+  in header or footer that counts with the pages. If the page has none, it is a place that holds the
+  label on at least 3 pages and half of all, or the outermost line near the upper or lower edge.
 - **Drawings are compared as drawings.** The same shape may be written down in another way, a pen may
   be turned over, a Type 3 letter may be drawn larger and shrunk again, and a profile may say no more
   than sRGB. None of this can be seen, so it is no change. An image with other pixels has changed as a

@@ -25,7 +25,7 @@ use chain::{Fit, gap, heaviest};
 use content::{Contents, Library, Likeness, Vocabulary};
 use flow::Way;
 pub use known::Known;
-pub use running::{Number, Running};
+pub use running::{Number, Running, is_outermost};
 
 use crate::compare::Pages;
 use crate::result::Sides;
