@@ -675,3 +675,102 @@ fn a_removed_line_and_a_new_one_on_the_next_page_share_nothing() {
     let [[gone, _], [_, come]] = on_two_pages([&WATER, &later], [&first, &second], [100.0, 100.0]);
     assert_eq!([&gone[1], &come[2]], [&[Level::Changed]; 2], "{gone:?} {come:?}");
 }
+
+/// Five lines, with a yellow bar behind the lines of these numbers.
+fn with_bars(numbers: &[usize]) -> Vec<Thing> {
+    let mut things: Vec<Thing> = numbers
+        .iter()
+        .map(|n| {
+            let y = 100.0 + *n as f32 * LINE;
+            bar([20.0, y - 10.0, 200.0, y + 4.0], [255, 255, 0, 255])
+        })
+        .collect();
+    things.extend(lines(&FIVE, 25.0, 100.0));
+    things
+}
+
+const FIVE: [&str; 5] = ["mill", "harbour", "bridge", "tower", "quarry"];
+
+/// The numbers of the changed lines on both sides.
+fn changed_lines(before: Vec<Thing>, after: Vec<Thing>) -> [Vec<usize>; 2] {
+    boxes(before, after).map(|regions| {
+        let levels = levels_of(&regions, &FIVE, 25.0, 100.0);
+        (0..FIVE.len()).filter(|n| levels[*n] == [Level::Changed]).collect()
+    })
+}
+
+#[test]
+fn bars_over_two_rows_that_go_one_row_down_change_only_the_ends() {
+    assert_eq!(changed_lines(with_bars(&[1, 2]), with_bars(&[2, 3])), [vec![1, 3], vec![1, 3]]);
+}
+
+#[test]
+fn a_bar_that_goes_far_changes_the_line_it_leaves_and_the_one_it_reaches() {
+    assert_eq!(changed_lines(with_bars(&[0]), with_bars(&[3])), [vec![0, 3], vec![0, 3]]);
+}
+
+#[test]
+fn stripes_that_change_places_change_no_words() {
+    assert_eq!(changed_lines(with_bars(&[0, 2]), with_bars(&[1, 3])), [const { Vec::new() }; 2]);
+}
+
+#[test]
+fn words_keep_their_bar_when_it_becomes_one_high_ground() {
+    // The program below gets a second line, and the ground behind it is drawn as one box. An equal
+    // bar stands elsewhere, so the old one has a partner.
+    let yellow = [255, 255, 0, 255];
+    let elsewhere = || bar([20.0, 290.0, 200.0, 304.0], yellow);
+    let before: Vec<Thing> = with_bars(&[1]);
+    let mut after = vec![bar([20.0, 104.0, 200.0, 132.0], yellow), elsewhere()];
+    after.extend(lines(&FIVE, 25.0, 100.0));
+    let [old, _] = changed_lines(before, after);
+    assert!(!old.contains(&1), "the word had a ground and still has one: {old:?}");
+}
+
+#[test]
+fn the_last_line_of_a_table_does_not_highlight_the_row_above_it() {
+    // The lines are as long as the words, as in a table without space at its sides.
+    let rule = |y: f32| bar([25.0, y, 45.0, y + 0.4], BLACK);
+    let table = |rows: &[&str]| {
+        let mut things = vec![rule(88.0), rule(103.0 + (rows.len() - 1) as f32 * LINE)];
+        things.extend(lines(rows, 25.0, 100.0));
+        things
+    };
+    let rows = ["mill", "pump", "lamp"];
+    let [old, new] = boxes(table(&rows[..2]), table(&rows));
+    assert_eq!(levels_of(&old, &rows[..2], 25.0, 100.0), [[Level::Unchanged]; 2]);
+    assert_eq!(levels_of(&new, &rows, 25.0, 100.0)[..2], [[Level::Unchanged]; 2]);
+}
+
+#[test]
+fn highlights_that_look_different_and_change_places_change_their_words() {
+    let yellow = [255, 255, 0, 255];
+    let bar_at = |n: f32, color| bar([20.0, 90.0 + n * LINE, 200.0, 104.0 + n * LINE], color);
+    let line_at = |n: f32| bar([25.0, 102.0 + n * LINE, 45.0, 103.0 + n * LINE], yellow);
+    let with = |mut drawn: Vec<Thing>| {
+        drawn.extend(lines(&["mill", "well", "pump", "lamp", "tree"], 25.0, 100.0));
+        drawn
+    };
+    let two_colours = [
+        with(vec![bar_at(0.0, yellow), bar_at(3.0, BLUE)]),
+        with(vec![bar_at(0.0, BLUE), bar_at(3.0, yellow)]),
+    ];
+    let line_and_bar =
+        [with(vec![bar_at(0.0, yellow), line_at(3.0)]), with(vec![line_at(0.0), bar_at(3.0, yellow)])];
+    for [before, after] in [two_colours, line_and_bar] {
+        assert_eq!(changed_lines(before, after), [vec![0, 3], vec![0, 3]]);
+    }
+}
+
+#[test]
+fn a_bar_that_keeps_one_of_its_words_is_only_shifted() {
+    let with = |left: f32| {
+        let mut things = vec![bar([left, 90.0, left + 50.0, 104.0], [255, 255, 0, 255])];
+        things.extend(line("mill pump lamp", 25.0, 100.0));
+        things
+    };
+    let [old, new] = boxes(with(23.0), with(48.0));
+    let levels = |regions: &[Region]| levels_of(regions, &["mill pump lamp"], 25.0, 100.0);
+    let expected = [[Level::Changed, Level::Shifted, Level::Changed]];
+    assert_eq!([levels(&old), levels(&new)], [expected, expected]);
+}

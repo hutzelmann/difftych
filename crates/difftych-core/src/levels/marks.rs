@@ -1,12 +1,13 @@
 //! Which items count as changed beyond those without a partner, and which differences of a drawing
 //! only follow from others and get no mark.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 
 use difftych_model::{Content, Mode, Point, Rect, Segment};
 
-use super::bars::{Bars, is_level};
+use super::bars::Bars;
 use super::borders::{Borders, Grown};
+use super::highlights;
 use super::items::Side;
 use super::links::{Link, Links, alike, far};
 use super::order;
@@ -23,16 +24,6 @@ const UNSEEN: f32 = 1.0;
 pub const THIN: f32 = 3.0;
 /// So near to a thing a connector ends that leads to it. Its head stands in between.
 const REACH: f32 = 14.0;
-/// The parts of a line under words have gaps up to this, in pt.
-const DASH: f32 = 4.0;
-/// Where a line under or through a word may stand, in em below its baseline.
-const LINED: [f32; 2] = [-0.55, 0.4];
-/// How far such a line may reach beyond the words, in em. The lines of a table go further.
-const BEYOND: f32 = 0.45;
-/// The highest bar that belongs to one line of text, in em.
-const BAR: f32 = 1.9;
-/// So much of a word must have the line or bar.
-const COVERED: f32 = 0.6;
 
 /// How far the edges of a drawing moved: the first and the last one, across and down.
 #[derive(Debug, Clone, Copy)]
@@ -79,7 +70,7 @@ impl Marks {
                 (marks.changed.before[before], marks.changed.after[after]) = (true, true);
             }
         }
-        marks.lined(links);
+        highlights::mark(links, &mut marks.changed);
         marks
     }
 
@@ -157,24 +148,6 @@ impl Marks {
     fn holds_change(&self, side: &Side<'_>, page: usize, changed: &[bool], area: &Rect) -> bool {
         side.on(page)
             .any(|i| side.items[i].is_word() && changed[i] && area.contains(&side.items[i].area, 1.0))
-    }
-
-    /// Words that got or lost a line under or through them, or a bar behind them, look different.
-    fn lined(&mut self, links: &Links<'_, '_>) {
-        let old = lined(links.sides.before, &self.changed.before);
-        let new = lined(links.sides.after, &self.changed.after);
-        for word in old {
-            self.changed.before[word] = true;
-            if let Some(link) = links.before[word] {
-                self.changed.after[link.item] = true;
-            }
-        }
-        for word in new {
-            self.changed.after[word] = true;
-            if let Some(link) = links.after[word] {
-                self.changed.before[link.item] = true;
-            }
-        }
     }
 }
 
@@ -306,80 +279,4 @@ fn share(way: [f32; 2], whole: [f32; 2]) -> f32 {
     } else {
         2.0
     }
-}
-
-/// The words with a changed line or bar.
-fn lined(side: &Side<'_>, changed: &[bool]) -> BTreeSet<usize> {
-    let mut found = BTreeSet::new();
-    for page in side.pages() {
-        let drawn: Vec<usize> = side.on(page).filter(|i| changed[*i] && !side.items[*i].is_word()).collect();
-        if drawn.is_empty() {
-            continue;
-        }
-        let words: Vec<usize> = side.on(page).filter(|i| side.items[*i].is_word()).collect();
-        for line in lines(side, &drawn) {
-            found.extend(on_line(side, &words, &line));
-        }
-        for bar in drawn.iter().filter(|i| is_filled(side, **i)) {
-            let area = side.items[*bar].area;
-            found.extend(words.iter().copied().filter(|i| {
-                side.word(*i).is_some_and(|word| {
-                    let middle = word.origin.y - 0.3 * word.size;
-                    area.height() > THIN
-                        && area.height() <= BAR * word.size
-                        && (area.top..=area.bottom).contains(&middle)
-                        && covered(&area, &side.items[*i].area) >= COVERED
-                })
-            }));
-        }
-    }
-    found
-}
-
-fn is_filled(side: &Side<'_>, item: usize) -> bool {
-    let filled = |mode: &Mode| matches!(mode, Mode::Fill(_));
-    side.elements(item)
-        .iter()
-        .all(|element| matches!(&element.content, Content::Path { mode, .. } if filled(mode)))
-}
-
-/// The share of a word that lies below or above an area.
-fn covered(area: &Rect, word: &Rect) -> f32 {
-    let common = area.right.min(word.right) - area.left.max(word.left);
-    if word.width() > 0.0 { common / word.width() } else { 0.0 }
-}
-
-/// Level lines, with short strokes in a row as one.
-fn lines(side: &Side<'_>, drawn: &[usize]) -> Vec<Rect> {
-    let mut thin: Vec<Rect> = drawn.iter().map(|i| side.items[*i].area).filter(is_level).collect();
-    thin.sort_by(|a, b| {
-        let level = |area: &Rect| (area.top * 2.0).round();
-        level(a).total_cmp(&level(b)).then(a.left.total_cmp(&b.left))
-    });
-    let mut lines: Vec<Rect> = Vec::new();
-    for area in thin {
-        match lines.last_mut() {
-            Some(last) if (last.top - area.top).abs() < 1.0 && area.left - last.right <= DASH => {
-                *last = last.union(&area);
-            }
-            _ => lines.push(area),
-        }
-    }
-    lines
-}
-
-fn on_line(side: &Side<'_>, words: &[usize], line: &Rect) -> Vec<usize> {
-    let has = |i: &usize| {
-        side.word(*i).is_some_and(|word| {
-            let below = ((line.top + line.bottom) / 2.0 - word.origin.y) / word.size;
-            (LINED[0]..=LINED[1]).contains(&below) && covered(line, &side.items[*i].area) >= COVERED
-        })
-    };
-    let found: Vec<usize> = words.iter().copied().filter(has).collect();
-    let around = found.iter().map(|i| side.items[*i].area).reduce(|all, area| all.union(&area));
-    let size = found.iter().filter_map(|i| side.word(*i)).map(|word| word.size).fold(0.0, f32::max);
-    let short = around.is_some_and(|words| {
-        line.left >= words.left - BEYOND * size && line.right <= words.right + BEYOND * size
-    });
-    if short { found } else { Vec::new() }
 }

@@ -11,7 +11,8 @@
 //! 7. `noise`: numbers that only counted on, by the rules `page_numbers`, `citations`, `references`
 //!    and the `slots` they stand in,
 //! 8. `rules`, `borders`: the lines of tables, by the rows and columns they belong to,
-//! 9. `marks`, `bars`, `order`: frames and lines that grew, lines under words, what came to lie on top,
+//! 9. `marks`, `bars`, `highlights`, `order`: frames and lines that grew, words that got or lost a line
+//!    or a bar, what came to lie on top,
 //! 10. `spots`, `regions`, `notes`, `causes`: what the reader gets.
 
 mod align;
@@ -20,6 +21,7 @@ mod borders;
 mod causes;
 mod citations;
 mod gaps;
+mod highlights;
 mod items;
 mod lines;
 mod links;

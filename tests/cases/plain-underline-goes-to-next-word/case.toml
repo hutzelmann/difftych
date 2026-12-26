@@ -1,0 +1,15 @@
+id = "plain-underline-goes-to-next-word"
+spec = "levels"
+scenario = "A bar or line goes to other words"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["pump", "lamp"]
+
+[page.expect.after]
+changed = ["pump", "lamp"]

@@ -7,7 +7,7 @@ Every word and every drawing SHALL have one of three levels. *Changed*: it is ne
 different. *Only shifted*: it looks the same and stands at least the shift limit away from its old
 place, across or down. *Unchanged*: everything else. A word is what stands between two spaces; if a
 part of it changed, the whole word is changed. A word that gets another font, size, colour or
-opacity, a line under or through it, or a bar behind it looks different.
+opacity, or gets or loses a line under or through it or a bar behind it, looks different.
 
 #### Scenario: The brighter level wins
 - **WHEN** levels overlap at one place
@@ -69,6 +69,20 @@ opacity, a line under or through it, or a bar behind it looks different.
 #### Scenario: A bar is put behind words
 - **WHEN** a coloured bar is drawn behind words that stay
 - **THEN** the words are changed on both sides and the bar is changed after
+
+#### Scenario: A bar or line goes to other words
+- **WHEN** a bar behind words or a line under them goes to other words, however near they stand
+- **THEN** the words that lose it and those that get it are changed on both sides, and so is the bar
+  or line where none of its words went with it
+
+#### Scenario: A bar or line goes with its words
+- **WHEN** words move together with the bar behind them or the line under them
+- **THEN** the words and their bar or line are only shifted
+
+#### Scenario: A row is added to a table with striped rows
+- **WHEN** a row is added to a table in which every second row has a ground
+- **THEN** the new row is changed, and the rows below it are only shifted although they get the other
+  ground
 
 #### Scenario: All text gets a little larger
 - **WHEN** the font size of all text changes and no word does

@@ -1,0 +1,17 @@
+id = "plain-highlight-goes-with-its-words"
+spec = "levels"
+scenario = "A bar or line goes with its words"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+rest = "shifted"
+spots = [[22, 18, 30, 34]]
+
+[page.expect.after]
+changed = ["Well"]
+rest = "shifted"

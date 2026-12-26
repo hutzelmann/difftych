@@ -1,0 +1,16 @@
+id = "plain-highlight-goes-to-next-small-row"
+spec = "levels"
+scenario = "A bar or line goes to other words"
+source = ["before.tex", "after.tex"]
+
+# The rows are 8 pt apart, less than the shift limit.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["Harbour", "Bridge", [19.9, 27.9, 63.6, 35.9]]
+
+[page.expect.after]
+changed = ["Harbour", "Bridge", [19.9, 35.9, 60.9, 43.8]]

@@ -1,0 +1,15 @@
+id = "plain-highlight-goes-to-other-row"
+spec = "levels"
+scenario = "A bar or line goes to other words"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["Harbour 17 52", "Bridge 41 47", [19.9, 32.3, 117.3, 44.2]]
+
+[page.expect.after]
+changed = ["Harbour 17 52", "Bridge 41 47", [19.9, 44.2, 117.3, 56.2]]

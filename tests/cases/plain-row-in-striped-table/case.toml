@@ -1,0 +1,20 @@
+id = "plain-row-in-striped-table"
+spec = "levels"
+scenario = "A row is added to a table with striped rows"
+source = ["before.tex", "after.tex"]
+
+# Every second row is grey, so the rows below the new one get the other ground.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+rest = "shifted"
+unchanged = ["Mill 214"]
+spots = [[22, 30, 30, 46], [75, 30, 83, 46]]
+
+[page.expect.after]
+changed = ["Well 73"]
+rest = "shifted"
+unchanged = ["Mill 214"]
