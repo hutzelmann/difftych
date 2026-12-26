@@ -20,6 +20,7 @@ bookmarks and metadata are still empty. What it will do is written in
 ```sh
 difftych compare before.pdf after.pdf   # writes the result as JSON
 difftych pictures before.pdf after.pdf --to folder   # draws the pages that differ
+difftych compare before.pdf after.pdf --only-after 3   # compares all, lists one page
 ```
 
 ## Working on it

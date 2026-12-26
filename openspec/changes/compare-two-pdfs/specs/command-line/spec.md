@@ -13,6 +13,38 @@ need no network and SHALL write no file the caller did not name.
 - **WHEN** two different PDFs are compared
 - **THEN** the exit code is 0
 
+### Requirement: Named pairs stand alone
+A page that `--pair` names SHALL be compared with its named partners only. Its text and drawings SHALL
+NOT be looked for on other pages, nor those of other pages on it: what went to another page counts as
+removed, what came from one as new. The help of `--pair` SHALL say so.
+
+#### Scenario: The help of --pair
+- **WHEN** the help of `compare` or of `pictures` is read
+- **THEN** it says that text on other pages is not looked for
+- **TEST** `crates/difftych-cli/tests/only.rs::the_help_of_pair_says_that_other_pages_are_not_looked_at`
+
+### Requirement: Choosing pages
+`--only-before <page>` and `--only-after <page>` SHALL choose pages of the earlier or later document,
+counted from 1, and MAY be given several times. The documents SHALL be compared as a whole. `pages` and
+`unchanged` SHALL hold only the pairs with a chosen page, each as without the options. Notes of the
+whole result, `links`, `outline` and `metadata` SHALL stay. Together with `--pair`, or with a page the
+PDF does not have, the call is wrong.
+
+#### Scenario: A sentence went to a page that is not chosen
+- **WHEN** a sentence went from page 1 to page 2 and only page 1 is chosen
+- **THEN** the result lists the pair of page 1 alone, as the full result has it
+- **TEST** `crates/difftych-cli/tests/only.rs::a_chosen_page_is_listed_as_in_the_full_result`
+
+#### Scenario: A chosen page in a run of unchanged pages
+- **WHEN** one page inside a run of unchanged pages is chosen
+- **THEN** `unchanged` holds a run of that page alone and `pages` is empty
+- **TEST** `crates/difftych-cli/tests/only.rs::a_run_of_unchanged_pages_is_cut_to_the_chosen_ones`
+
+#### Scenario: A choice that cannot be
+- **WHEN** a chosen page does not exist, or `--pair` is given too
+- **THEN** the exit code is 2 and standard output is empty
+- **TEST** `crates/difftych-cli/tests/only.rs::a_choice_that_cannot_be_is_wrong_usage`
+
 ### Requirement: Exit codes
 The exit code SHALL be 0 when the work is done, 1 when it failed and 2 when the program was called
 in a wrong way. After a failure standard output SHALL be empty, and standard error SHALL name the

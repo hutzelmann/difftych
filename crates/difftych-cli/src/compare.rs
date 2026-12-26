@@ -11,6 +11,7 @@ use difftych_model::Problem;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
+use crate::only::Only;
 use crate::{Compare, Failure, Rule};
 
 /// The document the spec `result-format` describes.
@@ -33,12 +34,18 @@ struct Options {
     shift_limit: f32,
     without_rules: Vec<difftych_core::Rule>,
     pairs: Vec<Sides<usize>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    only_before: Vec<usize>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    only_after: Vec<usize>,
 }
 
-impl From<&Settings> for Options {
-    fn from(settings: &Settings) -> Self {
+impl Options {
+    fn new(settings: &Settings, only: &Only) -> Self {
         let pairs = settings.pairs.iter().map(|[i, j]| Sides { before: i + 1, after: j + 1 }).collect();
-        Self { shift_limit: settings.shift_limit, without_rules: settings.without.clone(), pairs }
+        let [only_before, only_after] = only.pages();
+        let (shift_limit, without_rules) = (settings.shift_limit, settings.without.clone());
+        Self { shift_limit, without_rules, pairs, only_before, only_after }
     }
 }
 
@@ -67,12 +74,14 @@ pub fn run(arguments: &Compare) -> Result<(), Failure> {
     let more = plan.also_to_read(&old, &new);
     old.extend(before.read(&more.before)?);
     new.extend(after.read(&more.after)?);
-    let comparison = plan.compare(&old, &new);
+    let mut comparison = plan.compare(&old, &new);
+    let only = Only::new(arguments);
+    only.cut(&mut comparison);
     let answer = Answer {
         format: "difftych-result",
         version: 1,
         difftych: env!("CARGO_PKG_VERSION"),
-        options: Options::from(&settings),
+        options: Options::new(&settings, &only),
         before: before.into_file(),
         after: after.into_file(),
         comparison,
@@ -100,6 +109,15 @@ pub fn settings(arguments: &Compare, before: &Side<'_>, after: &Side<'_>) -> Res
                 let text = format!("--pair {i}:{j}: {} has {count} pages", side.path.display());
                 return Err(Failure::Usage(text));
             }
+        }
+    }
+    let chosen =
+        [("--only-before", &arguments.only_before, before), ("--only-after", &arguments.only_after, after)];
+    for (option, pages, side) in chosen {
+        let count = side.pdf.page_count();
+        if let Some(page) = pages.iter().find(|page| **page > count) {
+            let text = format!("{option} {page}: {} has {count} pages", side.path.display());
+            return Err(Failure::Usage(text));
         }
     }
     let rule = |rule: &Rule| match rule {

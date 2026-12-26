@@ -14,8 +14,9 @@ the program SHALL give the same bytes.
 
 ### Requirement: How the result came about
 `difftych` SHALL give the version of the program and `options` what the caller chose, or the
-defaults: `shift_limit` in pt, `without_rules` with the names of the rules that are switched off, and
-`pairs`, each with the page numbers `before` and `after`. The order in which options are given, and
+defaults: `shift_limit` in pt, `without_rules` with the names of the rules that are switched off,
+`pairs`, each with the page numbers `before` and `after`, and the chosen pages `only_before` and
+`only_after`, each left out when no page of that side is chosen. The order in which options are given, and
 giving one twice, SHALL make no difference.
 
 #### Scenario: Options are named

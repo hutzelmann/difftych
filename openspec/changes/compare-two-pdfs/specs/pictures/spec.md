@@ -92,6 +92,16 @@ side (`sides`), one with both beside each other (`both`), or `all`. `--format` S
 - **THEN** both files hold the same pixels
 - **TEST** `crates/difftych-cli/tests/pictures.rs::webp_holds_the_same_pixels_as_png`
 
+### Requirement: Drawing chosen pages
+With `--only-before` or `--only-after` it SHALL draw, of the pairs it would draw without them, those
+with a chosen page, with the same pixels and names. So a chosen page without a mark or note gives no
+picture.
+
+#### Scenario: A chosen page of a sentence that went on
+- **WHEN** a sentence went from page 1 to page 2 and page 1 of the later document is chosen
+- **THEN** only the pair of page 1 is drawn, with the same files as in a full run
+- **TEST** `crates/difftych-cli/tests/only.rs::a_chosen_page_is_drawn_as_in_a_full_run`
+
 ### Requirement: Resolution and size
 `--dpi` SHALL be the resolution, a number from 1 to 10000, 144 unless given. The picture of one side
 SHALL have at most 100 million pixels and at most 65535 each way.

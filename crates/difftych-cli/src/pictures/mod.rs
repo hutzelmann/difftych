@@ -15,6 +15,7 @@ use difftych_light::{Mask, Pixels, Regions, shine};
 use serde::Serialize;
 
 use crate::compare::{self, Side};
+use crate::only::Only;
 use crate::{Failure, Format, Layout, Pictures};
 use image::Image;
 use look::{Drawn, Light};
@@ -112,6 +113,8 @@ fn drawn(arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<Vec<Drawn>, Fa
     if arguments.plain {
         drawn.iter_mut().for_each(|pair| pair.levels = None);
     }
+    let only = Only::new(&arguments.compare);
+    drawn.retain(|pair| only.holds(pair.before, pair.after));
     Ok(drawn)
 }
 
