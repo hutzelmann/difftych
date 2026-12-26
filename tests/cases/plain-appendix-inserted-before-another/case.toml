@@ -1,0 +1,17 @@
+id = "plain-appendix-inserted-before-another"
+spec = "noise-rules"
+scenario = "An appendix is put in before another"
+source = ["before.tex", "after.tex"]
+
+# The new appendix on page 3 takes the letter A, so A-1 and A-2 become B-1 and B-2. Nobody wrote these letters.
+[[page]]
+after = 3
+status = "added"
+
+# Pages 3 and 4 become 4 and 5. The note for the whole result names their numbers.
+[[document.notes]]
+code = "renumbered"
+rule = "page-numbers"
+pages = [4, 5]
+before = ["A-1", "A-2"]
+after = ["B-1", "B-2"]

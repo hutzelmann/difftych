@@ -198,7 +198,7 @@ SHALL cover "??" that became a number, or the other way round, with the words th
 than a mere number, as "3:07", or when a link at the number, or at the title beside it, leads to that
 page before and after. It SHALL cover the number of all pages behind a page number if a sign or a word
 such as "of" links the two. A part of a page number that is the same on all pages, such as a year or
-the number of a lecture, SHALL count as changed when it changes.
+the number or letter of a lecture, SHALL count as changed when it changes.
 
 #### Scenario: Page numbers in a table of contents
 - **WHEN** a new chapter raises the page numbers of the later ones, and their titles are links
@@ -231,3 +231,13 @@ the number of a lecture, SHALL count as changed when it changes.
 - **WHEN** the PDF names its pages "4-1", "4-2" and so on, prints these names in the footer, and they
   become "5-1", "5-2" and so on
 - **THEN** these words are changed on every page
+
+#### Scenario: The letter of a lecture in the page labels
+- **WHEN** the PDF names its pages "A-1", "A-2" and so on, prints these names in the footer, and they
+  become "B-1", "B-2" and so on
+- **THEN** these words are changed on every page
+
+#### Scenario: An appendix is put in before another
+- **WHEN** a new appendix takes the letter A, and the pages "A-1" and "A-2" of the one behind it become
+  "B-1" and "B-2"
+- **THEN** the pages of the old appendix are unchanged and a note names the numbers

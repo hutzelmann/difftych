@@ -86,6 +86,10 @@ start difftych, read its answer and show it in their own way.
   "1 (4)". It may lie between the greatest number printed and the pages of the PDF, since the steps of a
   slide share one number. In "1/2024" the year is the same on all pages, so a new year is a change; so
   is the number of a lecture in "4-1", but not that of a chapter that goes up within the document.
+  Letters in the page labels count like digits, each kind by itself: "A-1" to "B-1" is a change if A is
+  the only letter in one PDF and B in the other, but not if a new appendix pushed A to B. A word such as
+  "Intro" does not count; it may only differ if one of the PDFs has both. If a label gets another form,
+  as "1" to "B-1" on all pages, the part that is the same on all of them is a change too.
 - **Drawings are compared as drawings.** The same shape may be written down in another way, a pen may
   be turned over, a Type 3 letter may be drawn larger and shrunk again, and a profile may say no more
   than sRGB. None of this can be seen, so it is no change. An image with other pixels has changed as a

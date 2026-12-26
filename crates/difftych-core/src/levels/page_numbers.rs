@@ -7,13 +7,14 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use difftych_model::{Document, Page, Target};
 
 use super::items::{Kind, Side};
+use super::labels::{self, Labels};
 use super::links::{Link, Links, far};
 use super::noise::{Facts, Ruled, join_copy, parts, target, text};
 use super::own_numbers::printing;
 use super::slots::Slots;
 use super::totals::{Counted, is_linked, only_counts};
 use crate::compare::Rule;
-use crate::pages::{Number, Running, is_outermost, numbers_in};
+use crate::pages::{Number, Running, is_outermost};
 use crate::result::Sides;
 
 /// What may stand beside a mere number that is a page number, in the languages of most decks.
@@ -66,7 +67,7 @@ struct Names {
     /// The pages that have their own name where page numbers stand.
     printing: BTreeSet<usize>,
     /// What they have in common.
-    counted: Counted,
+    labels: Labels,
 }
 
 /// The baseline of a word and its left or right end, in whole pt. A number that gets wider keeps one.
@@ -132,9 +133,9 @@ fn names(document: &Document, side: &Side<'_>, running: &Running) -> Names {
         }
     }
     let spots = if given { printed(document, side) } else { HashSet::new() };
-    let labels = document.pages.iter().filter_map(|page| page.label.as_deref()).map(numbers_in);
-    let counted = Counted::new(&labels.collect::<Vec<_>>(), document.pages.len());
-    Names { pages, given, spots, printing: printing(document, side.pages, running), counted }
+    let labels = document.pages.iter().filter_map(|page| page.label.as_deref());
+    let labels = Labels::new(labels, document.pages.len());
+    Names { pages, given, spots, printing: printing(document, side.pages, running), labels }
 }
 
 /// Where many pages have their name.
@@ -189,16 +190,14 @@ fn is_named(
     let (Some(from), Some(to)) = (names.before.pages.get(a.1), names.after.pages.get(b.1)) else {
         return false;
     };
+    if !labels::only_counts((&names.before.labels, &names.after.labels), (a.1, b.1)) {
+        return false;
+    }
     let own = (old.items[before].page, new.items[after].page);
     let is_own = from.contains(&own.0) && to.contains(&own.1) && facts.partners.contains(&own);
     // "3:07" can hardly be anything else.
     let is_plain = |name: &str| name.chars().all(char::is_alphanumeric);
     if !is_plain(a.1) || !is_plain(b.1) {
-        let ((pattern, from_values), (other, to_values)) = (numbers_in(a.1), numbers_in(b.1));
-        let counted = (&names.before.counted, &names.after.counted);
-        if pattern == other && !only_counts(counted, &pattern, (&from_values, &to_values)) {
-            return false;
-        }
         return is_own || from.iter().any(|i| to.iter().any(|j| facts.partners.contains(&(*i, *j))));
     }
     if is_own && names.before.given && names.after.given {
