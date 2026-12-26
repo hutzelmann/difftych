@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::totals::Counted;
+use super::totals::{Counted, Part, only_counting};
 use crate::pages::numbers_in;
 
 /// The names of the pages of one document.
@@ -93,19 +93,18 @@ pub fn only_counts((old, new): (&Labels, &Labels), (before, after): (&str, &str)
             || !(old.has_fixed(&from) || new.has_fixed(&to));
     }
     let is_repeated = |labels: &Labels| labels.forms.get(&from.form).is_some_and(|pages| *pages > 1);
-    if from.parts.len() < 2 || !(is_repeated(old) || is_repeated(new)) {
-        return true;
-    }
-    let is_fixed = |index: usize| old.is_fixed(&from, index) && new.is_fixed(&to, index);
-    from.parts.iter().zip(&to.parts).enumerate().all(|(index, (a, b))| {
-        let is_behind = || (0..index).any(|index| !is_fixed(index));
-        // Words do not count: "Intro" may become "Basics" only on a page that went there.
-        let may_count =
-            || !(is_word(a) && is_word(b)) || new.holds(&from, index, a) || old.holds(&to, index, b);
-        a == b
-            || !is_fixed(index) && may_count()
-            || is_fixed(index) && is_behind() && old.is_total(a) && new.is_total(b)
-    })
+    let part = |(index, (a, b)): (usize, (&String, &String))| {
+        let is_fixed = old.is_fixed(&from, index) && new.is_fixed(&to, index);
+        let may_count = if is_fixed {
+            old.is_total(a) && new.is_total(b)
+        } else {
+            // Words do not count: "Intro" may become "Basics" only on a page that went there.
+            !(is_word(a) && is_word(b)) || new.holds(&from, index, a) || old.holds(&to, index, b)
+        };
+        Part { is_same: a == b, is_fixed, may_count }
+    };
+    let parts: Vec<Part> = from.parts.iter().zip(&to.parts).enumerate().map(part).collect();
+    only_counting(is_repeated(old) || is_repeated(new), &parts)
 }
 
 /// Letters that are neither one alone, as of an appendix, nor a roman number.

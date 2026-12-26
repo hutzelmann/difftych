@@ -61,6 +61,30 @@ impl Counted {
     }
 }
 
+/// A part of a page number or of the name of a page, before and after.
+pub struct Part {
+    pub is_same: bool,
+    /// Whether it is the same on all pages of both documents, such as a year or a lecture.
+    pub is_fixed: bool,
+    /// Whether it may count: a part that is fixed as the number of all pages, any other with the pages.
+    pub may_count: bool,
+}
+
+/// Whether two page numbers or names differ only in what counts. A fixed part may only be the number of
+/// all pages, which stands behind one that is not fixed. If the numbers of this form stand on one page
+/// alone, or have one part, nothing tells what is fixed.
+pub fn only_counting(is_repeated: bool, parts: &[Part]) -> bool {
+    if parts.len() < 2 || !is_repeated {
+        return true;
+    }
+    let first = parts.iter().position(|part| !part.is_fixed).unwrap_or(parts.len());
+    let is_behind = |index: usize| first < index;
+    parts
+        .iter()
+        .enumerate()
+        .all(|(index, part)| part.is_same || part.may_count && (!part.is_fixed || is_behind(index)))
+}
+
 /// Whether only the page number and the number of all pages differ in two words of one pattern. What is
 /// the same on all pages, such as a year or the number of a lecture, must be the same in both documents.
 pub fn only_counts(
@@ -68,14 +92,13 @@ pub fn only_counts(
     pattern: &str,
     (before, after): (&[u64], &[u64]),
 ) -> bool {
-    if before.len() < 2 || !(old.repeated.contains(pattern) || new.repeated.contains(pattern)) {
-        return true;
-    }
-    let is_fixed = |index: usize| old.has_fixed(pattern, index) && new.has_fixed(pattern, index);
-    before.iter().zip(after).enumerate().all(|(index, (from, to))| {
-        let is_behind = || (0..index).any(|index| !is_fixed(index));
-        from == to || !is_fixed(index) || is_behind() && old.is_total(*from) && new.is_total(*to)
-    })
+    let part = |(index, (from, to)): (usize, (&u64, &u64))| {
+        let is_fixed = old.has_fixed(pattern, index) && new.has_fixed(pattern, index);
+        let may_count = !is_fixed || old.is_total(*from) && new.is_total(*to);
+        Part { is_same: from == to, is_fixed, may_count }
+    };
+    let parts: Vec<Part> = before.iter().zip(after).enumerate().map(part).collect();
+    only_counting(old.repeated.contains(pattern) || new.repeated.contains(pattern), &parts)
 }
 
 /// Whether a number follows the page number in its line, linked to it as in "1 of 4", "1 / 4" or "1 (4)".
