@@ -9,5 +9,8 @@ publish.workspace = true
 
 [dependencies]
 
+[dev-dependencies]
+cpu-time.workspace = true
+
 [lints]
 workspace = true

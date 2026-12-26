@@ -1,8 +1,9 @@
 //! Words from hand-placed glyphs. Each glyph is half an em wide unless its test says otherwise.
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
+use cpu_time::ThreadTime;
 use difftych_model::{
     Blend, Color, Content, Digest, Drawing, Element, FillRule, Glyph, Mode, Outline, Paint, Point, Rect,
     Segment, Shape, Text, Word, words,
@@ -151,9 +152,9 @@ fn letters_painted_many_times_at_one_place_are_read_quickly() {
     for _ in 0..50_000 {
         page.text(10.0, 50.0, "a");
     }
-    let start = Instant::now();
+    let start = ThreadTime::now();
     let words = page.words();
-    assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());
+    assert!(start.elapsed() < Duration::from_millis(100), "{:?}", start.elapsed());
     assert_eq!((words.len(), words[0].text.as_str()), (1, "ab"));
     assert_eq!(words[0].elements[..3], [0, 50_001, 50_000]);
     assert_eq!(words[0].elements[50_000..], [2, 1]);

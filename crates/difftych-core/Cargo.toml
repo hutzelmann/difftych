@@ -11,5 +11,8 @@ publish.workspace = true
 difftych-model.workspace = true
 serde.workspace = true
 
+[dev-dependencies]
+cpu-time.workspace = true
+
 [lints]
 workspace = true

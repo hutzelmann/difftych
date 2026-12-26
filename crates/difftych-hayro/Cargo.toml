@@ -14,5 +14,8 @@ hayro.workspace = true
 hayro-interpret.workspace = true
 hayro-syntax.workspace = true
 
+[dev-dependencies]
+cpu-time.workspace = true
+
 [lints]
 workspace = true

@@ -22,6 +22,7 @@ hayro-interpret = "=0.10.0"
 hayro-syntax = "=0.10.0"
 
 clap = { version = "4.6", features = ["derive"] }
+cpu-time = "1.0"
 flate2 = "1.1"
 image-webp = "0.2"
 libtest-mimic = "0.8"
@@ -48,6 +49,12 @@ unwrap_used = "warn"
 panic = "warn"
 todo = "warn"
 dbg_macro = "warn"
+
+# The tests compare made-up documents of 1000 pages. Without this they take twenty times as long, and
+# those that measure time say little about the program. All checks of a debug build stay on.
+[profile.dev.package]
+difftych-core = { opt-level = 1 }
+difftych-model = { opt-level = 1 }
 
 [profile.release]
 lto = "thin"

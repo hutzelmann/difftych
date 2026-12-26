@@ -2,8 +2,8 @@
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
-use std::time::Instant;
 
+use cpu_time::ThreadTime;
 use difftych_core::{Comparison, Overview, Pages, Plan, Settings, Status};
 use difftych_model::{
     Blend, Color, Content, Digest, Document, Drawing, Element, FillRule, Glyph, Hasher, Mode, Outline, Page,
@@ -137,11 +137,11 @@ fn a_thousand_pages_take_less_than_a_second() {
         assert_eq!(alone(&comparison, Status::Removed), removed.iter().map(|i| i + 1).collect::<Vec<_>>());
         assert_eq!(comparison.pages.len(), 20, "no other page is named");
     }
-    // Without digests every page counts. Other programs may keep the machine busy, so the fastest
-    // of a few runs is held against the limit.
+    // Without digests every page counts. The time of the processor counts, and of a few runs the
+    // fastest: other programs may keep the machine busy.
     let ((old, old_pages), (new, new_pages)) = (read(&before, false), read(&after, false));
     let time = || {
-        let start = Instant::now();
+        let start = ThreadTime::now();
         Plan::new(&old, &new, &Settings::default()).compare(&old_pages, &new_pages);
         start.elapsed().as_secs_f64()
     };

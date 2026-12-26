@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use std::time::Instant;
 
+use cpu_time::ThreadTime;
 use difftych_core::{Comparison, Level, Overview, Pages, Plan, Region, Settings, Status};
 use difftych_model::{
     Blend, Color, Content, Document, Drawing, Element, FillRule, Glyph, Hasher, Mode, Outline, Page,
@@ -230,10 +230,10 @@ fn many_equal_dots_take_no_long_time() {
             })
             .collect()
     };
-    let start = Instant::now();
+    let start = ThreadTime::now();
     let [_, new] = boxes(dots(10.0), dots(25.0));
     assert!(new.iter().all(|region| region.level == Level::Shifted), "{} boxes", new.len());
-    assert!(start.elapsed().as_secs() < 20, "{:?}", start.elapsed());
+    assert!(start.elapsed().as_secs() < 5, "{:?}", start.elapsed());
 }
 
 /// Numbers that look random and are the same in every run.
