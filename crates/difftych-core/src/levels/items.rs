@@ -95,6 +95,7 @@ impl<'a> Side<'a> {
                 side.leave_out_running(*number, &running.without(page));
             }
         }
+        side.items.shrink_to_fit();
         side
     }
 

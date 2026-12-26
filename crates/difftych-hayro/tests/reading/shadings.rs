@@ -24,7 +24,7 @@ fn painted(shading: &File, bounds: &str, up: f32) -> (Rect, Rect, Shading) {
     else {
         panic!("{element:?}")
     };
-    (shape.as_rect().unwrap(), element.ink, shading.clone())
+    (shape.as_rect().unwrap(), element.ink, Shading::clone(shading))
 }
 
 fn file(shading: impl FnOnce(&mut File)) -> File {

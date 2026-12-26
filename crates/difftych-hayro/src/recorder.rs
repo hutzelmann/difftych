@@ -84,7 +84,11 @@ impl<'c, 'a> Recorder<'c, 'a> {
         Self { in_glyph: true, ..Self::new(caches, Rect::EVERYWHERE) }
     }
 
-    pub(crate) fn finish(self) -> Drawing {
+    /// All drawings of a document are kept until it was compared, so they hold no spare room.
+    pub(crate) fn finish(mut self) -> Drawing {
+        self.drawing.elements.shrink_to_fit();
+        self.drawing.clips.shrink_to_fit();
+        self.drawing.groups.shrink_to_fit();
         self.drawing
     }
 
@@ -119,7 +123,7 @@ impl<'c, 'a> Recorder<'c, 'a> {
                 let kind = &pattern.shading.shading_type;
                 let new = || (Arc::clone(kind), convert::shading_digest(&pattern.shading));
                 let (_, content) = self.caches.shadings.entry(Arc::as_ptr(kind)).or_insert_with(new);
-                Paint::Shading(convert::shading(pattern, *content))
+                Paint::Shading(Box::new(convert::shading(pattern, *content)))
             }
             Pattern::Tiling(pattern) => {
                 let key = pattern.cache_key();
@@ -214,7 +218,7 @@ impl<'c, 'a> Recorder<'c, 'a> {
 /// The ways of painting; hayro may name two at once.
 fn modes(mode: &DrawMode, transform: Affine) -> Vec<Mode> {
     let fill = |rule: &hayro::FillRule| Mode::Fill(convert::fill_rule(*rule));
-    let stroke = |props: &hayro::StrokeProps| Mode::Stroke(convert::stroke(props, transform));
+    let stroke = |props: &hayro::StrokeProps| Mode::Stroke(Box::new(convert::stroke(props, transform)));
     match mode {
         DrawMode::Fill(rule) => vec![fill(rule)],
         DrawMode::Stroke(props) => vec![stroke(props)],

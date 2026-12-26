@@ -101,7 +101,8 @@ pub struct Outline {
 pub enum Mode {
     /// The rule matters only where the shape overlaps itself.
     Fill(FillRule),
-    Stroke(Stroke),
+    /// In a box, since most things have none and a long document has millions of things.
+    Stroke(Box<Stroke>),
     /// Text that can be searched but not seen, as behind a scan, or that serves as a clip.
     Invisible,
 }
@@ -158,7 +159,7 @@ pub struct Image {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Paint {
     Color(Color),
-    Shading(Shading),
+    Shading(Box<Shading>),
     Tiling(Arc<Tiling>),
 }
 

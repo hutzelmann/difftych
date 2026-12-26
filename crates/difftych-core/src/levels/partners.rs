@@ -123,7 +123,7 @@ pub fn follow(links: &mut Links<'_, '_>, search: &Search) {
 
 pub struct Search {
     /// For each earlier item the things around it, with what each one counts.
-    around: Vec<Vec<(usize, f32)>>,
+    around: Vec<Box<[(usize, f32)]>>,
     /// The later items by their look, from top to bottom.
     pub index: Index,
     /// All that could belong together on pages of one group.
@@ -315,8 +315,8 @@ fn alone(links: &mut Links<'_, '_>, pairs: &[(usize, usize)]) {
 }
 
 /// The nearest things on the same page, those in the same line first.
-fn around(side: &Side<'_>) -> Vec<Vec<(usize, f32)>> {
-    let mut around = vec![Vec::new(); side.items.len()];
+fn around(side: &Side<'_>) -> Vec<Box<[(usize, f32)]>> {
+    let mut around = vec![Box::default(); side.items.len()];
     for page in side.compared() {
         let mut order: Vec<usize> = side.on(page).collect();
         order.sort_by(|a, b| side.items[*a].at.y.total_cmp(&side.items[*b].at.y).then(a.cmp(b)));
@@ -342,6 +342,7 @@ fn around(side: &Side<'_>) -> Vec<Vec<(usize, f32)>> {
                 near.truncate(AROUND);
             }
             near.sort_by(nearer);
+            // A list would keep the room for all that was looked at.
             around[*item] = near.into_iter().map(|(_, index, counts)| (index, counts)).collect();
         }
     }
