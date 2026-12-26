@@ -201,7 +201,7 @@ fn same_pages(links: &Links<'_, '_>, facts: &Facts<'_>) -> Sides<Vec<(usize, u32
     let entries = |side: &Side<'_>, pages: BTreeSet<usize>| {
         let is_other = |page: &usize| side.on(*page).is_empty();
         let groups = pages.into_iter().filter(is_other).map(|page| (page, 0)).collect();
-        let same = Side::new(side.pages, &groups, Sheets::default(), facts.running, &mut Keys::default());
+        let same = Side::new(side.read, &groups, Sheets::default(), facts.running, &mut Keys::default());
         let found = Found::new(&same);
         let entry = |index: &usize| {
             let citation = &found.all[*index];

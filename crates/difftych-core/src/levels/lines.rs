@@ -122,7 +122,7 @@ fn join_words(links: &mut Links<'_, '_>, old: &[usize], new: &[usize]) {
 fn groups(links: &Links<'_, '_>) -> Vec<[Vec<usize>; 2]> {
     let mut groups: BTreeMap<usize, [Vec<usize>; 2]> = BTreeMap::new();
     for (which, side) in [links.sides.before, links.sides.after].into_iter().enumerate() {
-        for page in side.pages() {
+        for page in side.compared() {
             if let Some(first) = side.on(page).next() {
                 groups.entry(side.items[first].group).or_default()[which].push(page);
             }

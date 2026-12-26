@@ -244,7 +244,7 @@ fn possible(links: &Links<'_, '_>, index: &Index) -> Vec<(usize, usize)> {
 
 fn pages_of_groups(side: &Side<'_>) -> BTreeMap<usize, Vec<usize>> {
     let mut pages: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-    for page in side.pages() {
+    for page in side.compared() {
         if let Some(first) = side.on(page).next() {
             pages.entry(side.items[first].group).or_default().push(page);
         }
@@ -315,7 +315,7 @@ fn alone(links: &mut Links<'_, '_>, pairs: &[(usize, usize)]) {
 /// The nearest things on the same page, those in the same line first.
 fn around(side: &Side<'_>) -> Vec<Vec<(usize, f32)>> {
     let mut around = vec![Vec::new(); side.items.len()];
-    for page in side.pages() {
+    for page in side.compared() {
         let mut order: Vec<usize> = side.on(page).collect();
         order.sort_by(|a, b| side.items[*a].at.y.total_cmp(&side.items[*b].at.y).then(a.cmp(b)));
         for (n, item) in order.iter().enumerate() {

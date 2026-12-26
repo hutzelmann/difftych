@@ -75,9 +75,9 @@ start difftych, read its answer and show it in their own way.
 - **A number that equals the page label must stand where page numbers do.** Else a cell or the number of
   a formula that goes from 3 to 4 on the page that does the same would be hidden. That place is the one
   in header or footer that counts with the pages. If the page has none, it is a place that holds the
-  label on at least 3 pages and half of all, or the outermost line near the upper or lower edge. The
-  outermost line counts only if another page of the PDF has its label where page numbers stand, so a
-  PDF that prints its number on one page alone gets a mark too many when that number moves on.
+  label on at least 3 of the pages of its PDF that differ or have no partner, and on half of them, or
+  the outermost line near the upper or lower edge. The outermost line counts only if another page of
+  the PDF has its label where page numbers stand, so a PDF that prints its number on one page alone gets a mark too many when that number moves on.
   Equal pages tell this too, as far as they were read.
   Known limit: if the other pages print their numbers and one does not, a lone number in the first or
   last line of that page that goes from 3 to 4 with the page is hidden. It looks just like the number

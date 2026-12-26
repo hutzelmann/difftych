@@ -49,7 +49,8 @@ impl Item {
 
 /// One document, as far as its pages are compared.
 pub struct Side<'a> {
-    pub pages: &'a Pages,
+    /// All pages of the document that were read, also those equal to their partners.
+    pub read: &'a Pages,
     pub items: Vec<Item>,
     of_page: BTreeMap<usize, std::ops::Range<usize>>,
     /// The words of each page by rows and by lines, from top to bottom, without headers and footers.
@@ -69,14 +70,14 @@ pub struct Keys<'a> {
 impl<'a> Side<'a> {
     /// `groups` gives the pages to look at, each with its group, and `sheets` what is drawn on them.
     pub fn new(
-        pages: &'a Pages,
+        read: &'a Pages,
         groups: &BTreeMap<usize, usize>,
         mut sheets: Sheets,
         running: &Running,
         keys: &mut Keys<'a>,
     ) -> Self {
         let mut side = Self {
-            pages,
+            read,
             items: Vec::new(),
             of_page: BTreeMap::new(),
             rows: BTreeMap::new(),
@@ -84,7 +85,7 @@ impl<'a> Side<'a> {
             grounds: BTreeMap::new(),
         };
         for (number, group) in groups {
-            if let Some(page) = pages.get(number) {
+            if let Some(page) = read.get(number) {
                 let start = side.items.len();
                 side.add_words(*number, *group, page, keys);
                 if let Some(sheet) = sheets.remove(number) {
@@ -167,12 +168,14 @@ impl<'a> Side<'a> {
         self.of_page.get(&page).cloned().unwrap_or(0..0)
     }
 
-    pub fn pages(&self) -> impl Iterator<Item = usize> {
+    /// The pages this side was built for, in order: in a comparison those that differ or have no
+    /// partner.
+    pub fn compared(&self) -> impl Iterator<Item = usize> {
         self.of_page.keys().copied()
     }
 
     pub fn page(&self, item: usize) -> &'a Page {
-        &self.pages[&self.items[item].page]
+        &self.read[&self.items[item].page]
     }
 
     pub fn word(&self, item: usize) -> Option<&'a Word> {

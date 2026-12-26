@@ -53,8 +53,9 @@ pub const BESIDE: [&str; 29] = [
 /// A number that got wider may have moved by so much and still stand at its place, in pt.
 const STAYS: f32 = 5.0;
 
-/// On so many pages the name of the page must stand at one place outside of header and footer, and on
-/// half of all, to be a page number there. Fewer may be the numbers of tasks.
+/// To be a page number at a place outside of header and footer, the name of the page must stand there
+/// on at least 3 of the pages of its PDF that differ or have no partner, and on half of them. Fewer may
+/// be the numbers of tasks.
 const FEWEST: usize = 3;
 
 /// The pages with each name.
@@ -135,21 +136,21 @@ fn names(document: &Document, side: &Side<'_>, running: &Running) -> Names {
     let spots = if given { printed(document, side) } else { HashSet::new() };
     let labels = document.pages.iter().filter_map(|page| page.label.as_deref());
     let labels = Labels::new(labels, document.pages.len());
-    Names { pages, given, spots, printing: printing(document, side.pages, running), labels }
+    Names { pages, given, spots, printing: printing(document, side.read, running), labels }
 }
 
 /// Where many pages have their name.
 fn printed(document: &Document, side: &Side<'_>) -> HashSet<Spot> {
     let mut seen: HashMap<Spot, HashSet<usize>> = HashMap::new();
-    for page in side.pages() {
+    for page in side.compared() {
         let Some(name) = document.pages.get(page).and_then(|page| page.label.as_deref()) else { continue };
         let is_name = |item: &usize| parts(text(side, *item)).1 == name && stands_free(side, *item);
         for spot in side.on(page).filter(is_name).flat_map(|item| spots(side, item)) {
             seen.entry(spot).or_default().insert(page);
         }
     }
-    let all = side.pages().count();
-    let often = |pages: &HashSet<usize>| pages.len() >= FEWEST && 2 * pages.len() >= all;
+    let compared = side.compared().count();
+    let often = |pages: &HashSet<usize>| pages.len() >= FEWEST && 2 * pages.len() >= compared;
     seen.into_iter().filter(|(_, pages)| often(pages)).map(|(spot, _)| spot).collect()
 }
 
@@ -246,7 +247,7 @@ fn by_place(links: &mut Links<'_, '_>, facts: &Facts<'_>, pairs: &[(usize, usize
     let is_total =
         |number: &Number, counted: &Counted| matches!(number.values[..], [value] if counted.is_total(value));
     for (i, j) in pairs {
-        let (Some(before), Some(after)) = (old.pages.get(i), new.pages.get(j)) else { continue };
+        let (Some(before), Some(after)) = (old.read.get(i), new.read.get(j)) else { continue };
         let (olds, numbers) = (facts.running.numbers(before), facts.running.numbers(after));
         let counts_at = |side: &Side<'_>, numbers: &[Number], at: usize| {
             let Kind::Word(word) = side.items[at].kind else { return false };
@@ -288,7 +289,7 @@ fn said<'a>(page: &'a Page, number: &Number) -> &'a str {
 
 /// The printed page numbers.
 fn counted(facts: &Facts<'_>, document: &Document, side: &Side<'_>) -> Counted {
-    let numbers = side.pages.values().flat_map(|page| facts.running.numbers(page));
+    let numbers = side.read.values().flat_map(|page| facts.running.numbers(page));
     let words: Vec<_> =
         numbers.filter(|number| number.counts).map(|number| (number.place.0, number.values)).collect();
     Counted::new(&words, document.pages.len())

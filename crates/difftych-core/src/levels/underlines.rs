@@ -55,7 +55,7 @@ struct Run {
 impl Lines {
     fn new(side: &Side<'_>) -> Self {
         let mut lines = Self::default();
-        for page in side.pages() {
+        for page in side.compared() {
             let drawn: Vec<usize> = side.on(page).filter(|i| !side.items[*i].is_word()).collect();
             let words = highlights::words(side, page);
             for one in highlights::highlights(side, &drawn) {

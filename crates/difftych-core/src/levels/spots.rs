@@ -200,7 +200,7 @@ impl View<'_, '_> {
     /// A mark on the baseline, if the page reaches so far.
     fn mark(&self, page: usize, x: f32, y: f32, size: f32) -> Option<Rect> {
         let area = Rect::new(x - WIDTH / 2.0, y - ABOVE * size, x + WIDTH / 2.0, y + BELOW * size);
-        self.there.pages.get(&page)?.drawing.frame.contains(&area, 1.0).then_some(area)
+        self.there.read.get(&page)?.drawing.frame.contains(&area, 1.0).then_some(area)
     }
 }
 

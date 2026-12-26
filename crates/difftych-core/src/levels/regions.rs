@@ -60,7 +60,7 @@ pub fn regions(side: &Side<'_>, page: usize, mark: impl Fn(usize) -> Mark, spots
     join_changed(side, &marks, &mut regions);
     regions.extend(slanted(side, &marks, &signs));
     regions.extend(spots.into_iter().map(|area| Mark::CHANGED.region(area)));
-    if let Some(page) = side.pages.get(&page) {
+    if let Some(page) = side.read.get(&page) {
         let frame = page.drawing.frame;
         let cut = |mut region: Region| {
             region.area = region.area.intersection(&frame)?;

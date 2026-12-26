@@ -204,7 +204,7 @@ impl Levels<'_, '_, '_> {
         let ground = |side: &Side<'_>, page: usize| side.grounds.get(&page).cloned().unwrap_or_default();
         if !look::same_ground(&ground(before, i), &ground(after, j)) {
             for (side, page, regions) in [(before, i, &mut regions.before), (after, j, &mut regions.after)] {
-                let all = side.pages.get(&page).map(|page| page.drawing.frame);
+                let all = side.read.get(&page).map(|page| page.drawing.frame);
                 *regions = all
                     .into_iter()
                     .map(|area| Region { area, level: Level::Changed, by: None, other_page: None })

@@ -78,7 +78,7 @@ pub fn mark(links: &Links<'_, '_>, changed: &mut Sides<Vec<bool>>, quiet: &Sides
 /// The words with a changed line or bar.
 fn of_changed(side: &Side<'_>, changed: &[bool]) -> Vec<usize> {
     let mut found = Vec::new();
-    for page in side.pages() {
+    for page in side.compared() {
         let drawn: Vec<usize> = side.on(page).filter(|i| changed[*i] && !side.items[*i].is_word()).collect();
         if drawn.is_empty() {
             continue;
@@ -107,7 +107,7 @@ fn sheets(side: &Side<'_>, quiet: &[bool]) -> Sheets {
         }
         (page, Page { words: words(side, page), found })
     };
-    side.pages().map(sheet).collect()
+    side.compared().map(sheet).collect()
 }
 
 /// What the other document no longer has.

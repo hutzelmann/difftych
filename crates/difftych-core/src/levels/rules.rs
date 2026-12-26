@@ -60,7 +60,7 @@ pub struct Table {
 impl Rules {
     pub fn new(side: &Side<'_>) -> Self {
         let mut rules = Self { all: Vec::new(), tables: Vec::new(), of_page: BTreeMap::new() };
-        for page in side.pages() {
+        for page in side.compared() {
             rules.add_page(side, page);
         }
         rules

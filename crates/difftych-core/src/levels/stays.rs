@@ -56,7 +56,7 @@ fn layout(side: &Side<'_>) -> HashSet<Spot> {
     for (i, item) in side.items.iter().enumerate().filter(|(_, item)| !item.is_word()) {
         pages.entry(spot(side, i)).or_default().insert(item.page);
     }
-    let all = side.pages().count();
+    let all = side.compared().count();
     let often = |pages: &BTreeSet<usize>| pages.len() >= FEWEST && 2 * pages.len() >= all;
     pages.into_iter().filter(|(_, pages)| often(pages)).map(|(spot, _)| spot).collect()
 }
