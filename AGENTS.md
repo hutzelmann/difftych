@@ -33,6 +33,8 @@ test or an expectation to get there.
   from what difftych answers. The format is in `tests/README.md`.
 - **Example sources** are short plain LaTeX, Typst, Marp or flat LibreOffice XML that anyone can build
   with one call. Running the tests needs none of these programs (`tests/README.md`).
+- **Time.** A test that measures it takes the time of the processor (`cpu-time`), not the clock, and
+  the limit leaves room for a slower computer. `cargo xtask speed` holds comparing 90 pages to a limit.
 - **Panics.** A broken PDF gives a message. `unwrap` and `panic!` are for tests only.
 
 ## Commits

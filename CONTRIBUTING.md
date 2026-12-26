@@ -23,6 +23,7 @@ After adding a dependency or a crate run `cargo update --workspace --offline` fi
 | private words | files, history, commits, branches, tags | `cargo xtask private` |
 | specs | form of the specs | `openspec validate --all --strict` |
 | tests | all tests, cases included | `cargo test --workspace` |
+| speed | time of the processor for comparing 90 pages, in a release build; Linux only | `cargo xtask speed` |
 
 `imports` also sees that no type of hayro shows in public. It cannot read what a macro makes, so in
 `crates/difftych-hayro` it refuses `include!` and macros with `pub` in them: write public items out.

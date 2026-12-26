@@ -2,7 +2,7 @@
 
 use std::process::Command;
 
-use crate::{files, imports, limits, private};
+use crate::{files, imports, limits, private, speed};
 
 /// Version CI installs; another one may know other rules.
 const DENY: &str = "0.22.3";
@@ -20,6 +20,7 @@ const STEPS: &[Step] = &[
     ("private words", private::run),
     ("specs", specs),
     ("tests", || cargo(&["test", "--quiet", "--workspace", "--locked"])),
+    ("speed", speed::run),
 ];
 
 pub fn run() -> Result<(), String> {
@@ -40,12 +41,7 @@ pub fn run() -> Result<(), String> {
 }
 
 fn cargo(arguments: &[&str]) -> Result<(), String> {
-    succeeds(Command::new("cargo").args(arguments))
-}
-
-fn succeeds(command: &mut Command) -> Result<(), String> {
-    let status = command.status().map_err(|error| format!("{command:?}: {error}"))?;
-    if status.success() { Ok(()) } else { Err(format!("{command:?}: {status}")) }
+    files::succeeds(Command::new("cargo").args(arguments))
 }
 
 /// rustup obeys rust-toolchain.toml; a Rust from a package manager does not, so say so.
@@ -76,5 +72,7 @@ fn specs() -> Result<(), String> {
     }
     // Without this the program reports its use to its makers.
     let quiet = [("OPENSPEC_TELEMETRY", "0"), ("DO_NOT_TRACK", "1")];
-    succeeds(Command::new("openspec").args(["validate", "--all", "--strict", "--no-interactive"]).envs(quiet))
+    files::succeeds(
+        Command::new("openspec").args(["validate", "--all", "--strict", "--no-interactive"]).envs(quiet),
+    )
 }

@@ -37,7 +37,7 @@ A case that cannot be loaded fails in any event.
    command in `build`, see [Typst and LibreOffice](#typst-and-libreoffice).
 2. Write a `case.toml` with `id`, `spec`, `scenario` and `source`.
    - `tests/decks/lecture` holds a lecture of 90 pages in two versions, in LaTeX. Its `build.sh` also
-     makes the second build and, with `qpdf`, the cut file.
+     makes the second build, a version in which every page differs and, with `qpdf`, the cut file.
    - What LaTeX cannot write is listed at the end of [CASES.md](CASES.md).
    - `tests/decks/garden` holds Marp decks. Its `build.sh` says what it needs; Marp writes the time
      into each PDF, so building again gives the same pages but other bytes.

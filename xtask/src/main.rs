@@ -9,6 +9,7 @@ mod limits;
 mod lints;
 mod pdf;
 mod private;
+mod speed;
 
 use std::process::ExitCode;
 
@@ -32,6 +33,8 @@ enum Task {
     Imports,
     /// Look for the private words of openspec/local.md in files, commits, branches and tags
     Private,
+    /// Hold the time for comparing a lecture of 90 pages to its limit
+    Speed,
     /// Work with the cases of tests/cases
     Case {
         #[command(subcommand)]
@@ -49,6 +52,7 @@ fn main() -> ExitCode {
         Task::Limits => limits::run(),
         Task::Imports => imports::run(),
         Task::Private => private::run(),
+        Task::Speed => speed::run(),
         Task::Case { action } => case::run(&action),
     };
     match result {

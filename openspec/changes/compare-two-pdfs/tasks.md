@@ -20,4 +20,4 @@
 
 - [ ] 4.1 The JSON result
 - [x] 4.2 Pictures
-- [ ] 4.3 Speed budget in CI
+- [x] 4.3 Speed budget in CI
