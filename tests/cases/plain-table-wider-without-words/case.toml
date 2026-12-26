@@ -1,0 +1,32 @@
+id = "plain-table-wider-without-words"
+spec = "levels"
+scenario = "A table gets wider although no word changed"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# The author made the last column wider. No word tells why the lines between the rows are longer.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = [
+  [19.5, 39.9, 170.5, 40.9],
+  [19.5, 57.2, 170.5, 58.2],
+  [19.5, 74.4, 170.5, 75.4],
+  [19.5, 91.7, 170.5, 92.7],
+  [19.5, 108.9, 170.5, 109.9],
+]
+shifted = [{ box = [169.5, 39.9, 170.5, 109.9], by = [30, 0] }]
+
+[page.expect.after]
+changed = [
+  [19.5, 39.9, 200.5, 40.9],
+  [19.5, 57.2, 200.5, 58.2],
+  [19.5, 74.4, 200.5, 75.4],
+  [19.5, 91.7, 200.5, 92.7],
+  [19.5, 108.9, 200.5, 109.9],
+]
+shifted = [{ box = [199.5, 39.9, 200.5, 109.9], by = [30, 0] }]

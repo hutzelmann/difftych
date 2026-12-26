@@ -20,6 +20,8 @@ const SAME: f32 = 0.5;
 const GAP: f32 = 2.0;
 /// Words whose baselines differ by no more stand in one row, in em.
 const ROW: f32 = 0.5;
+/// So many rows of text may say that a table goes on, below one part or above the next.
+const TOLD: usize = 1;
 /// So many lines make a table.
 const TABLE: usize = 3;
 
@@ -49,6 +51,10 @@ pub struct Rules {
 pub struct Table {
     pub area: Rect,
     pub rules: Vec<usize>,
+    /// Where its upright lines stand and where it ends, from its left edge.
+    pub columns: Vec<f32>,
+    /// Whether it may go on above and below: hardly any text stands there in its column.
+    pub is_open: [bool; 2],
 }
 
 impl Rules {
@@ -93,12 +99,17 @@ impl Rules {
         let start = self.all.len();
         if lines.len() <= MOST {
             self.all.extend(whole(side, page, lines, false));
-            self.find_tables(start);
+            self.find_tables(side, page, start);
         }
         if bands.len() <= MOST {
             for mut band in whole(side, page, bands, true) {
                 band.table = self.tables.len();
-                self.tables.push(Table { area: band.area, rules: vec![self.all.len()] });
+                self.tables.push(Table {
+                    area: band.area,
+                    rules: vec![self.all.len()],
+                    columns: Vec::new(),
+                    is_open: [false; 2],
+                });
                 self.all.push(band);
             }
         }
@@ -132,7 +143,7 @@ impl Rules {
     }
 
     /// Lines that meet or have the same ends belong to one table.
-    fn find_tables(&mut self, start: usize) {
+    fn find_tables(&mut self, side: &Side<'_>, page: usize, start: usize) {
         let rules = &self.all[start..];
         let mut table: Vec<Option<usize>> = vec![None; rules.len()];
         for first in 0..rules.len() {
@@ -152,12 +163,36 @@ impl Rules {
                     }
                 }
             }
-            self.tables.push(Table { area, rules: found });
+            let columns = columns(found.iter().map(|rule| &self.all[*rule]), &area);
+            let is_open = [false, true].map(|below| is_open(side, page, &area, below));
+            self.tables.push(Table { area, rules: found, columns, is_open });
         }
         for (rule, table) in self.all[start..].iter_mut().zip(table) {
             rule.table = table.unwrap_or_default();
         }
     }
+}
+
+/// Whether no text stands below or above a table in its column, but perhaps a line that says that it
+/// goes on.
+fn is_open(side: &Side<'_>, page: usize, table: &Rect, below: bool) -> bool {
+    let is_beyond = |word: &usize| {
+        let area = &side.items[*word].area;
+        (table.left..=table.right).contains(&area.middle().x)
+            && if below { area.top >= table.bottom } else { area.bottom <= table.top }
+    };
+    let rows = side.rows.get(&page).into_iter().flatten();
+    rows.filter(|row| row.iter().any(is_beyond)).count() <= TOLD
+}
+
+/// Where the upright lines of a table stand and where it ends, from its left edge.
+fn columns<'r>(rules: impl Iterator<Item = &'r Rule>, area: &Rect) -> Vec<f32> {
+    let upright = rules.filter(|rule| !rule.is_level);
+    let mut found: Vec<f32> = upright.map(|rule| rule.area.left - area.left).collect();
+    found.push(area.width());
+    found.sort_by(f32::total_cmp);
+    found.dedup_by(|a, b| (*a - *b).abs() <= SAME);
+    found
 }
 
 fn are_together(a: &Rule, b: &Rule) -> bool {

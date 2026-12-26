@@ -1,0 +1,57 @@
+id = "plain-table-wider-while-a-row-leaves"
+spec = "levels"
+scenario = "A table gets wider although no word changed"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# The last row goes to page 2 and the author made the last column wider. The row that left tells why the
+# upright lines are shorter, but not why the lines between the rows are longer.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+unchanged = ["The plan shows each room of the house."]
+changed = [[19.5, 39.9, 170.5, 40.9], [19.5, 57.2, 170.5, 58.2]]
+shifted = [
+  { text = "Lamp 12 Window", by = [0, 20.44] },
+  { text = "Wheel 40 Garden", other_page = 2 },
+]
+# The line below the row that left comes again on page 2, longer.
+any = [[19.5, 74.4, 170.5, 75.4]]
+not_changed = [
+  [19.5, 39.9, 20.5, 75.4],
+  [69.5, 39.9, 70.5, 75.4],
+  [109.5, 39.9, 110.5, 75.4],
+  [169.5, 39.9, 170.5, 75.4],
+]
+spots = [[17, 38, 23, 51]]
+
+[page.expect.after]
+unchanged = ["The plan shows each room of the house."]
+changed = ["One sentence is new.", [19.5, 60.4, 200.5, 61.4], [19.5, 77.6, 200.5, 78.6]]
+shifted = [{ text = "Lamp 12 Window", by = [0, 20.44] }]
+not_changed = [
+  [19.5, 60.4, 20.5, 78.6],
+  [69.5, 60.4, 70.5, 78.6],
+  [109.5, 60.4, 110.5, 78.6],
+  [199.5, 60.4, 200.5, 78.6],
+]
+
+# Page 2 had no part of the table. The row and the lines around it came from page 1, and that page tells
+# that the table got wider.
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+
+[page.expect.before]
+shifted = [{ text = "Each room has a door to the hall.", by = [0, 30.44] }]
+
+[page.expect.after]
+shifted = [
+  { text = "Each room has a door to the hall.", by = [0, 30.44] },
+  { text = "Wheel 40 Garden", other_page = 1 },
+]
+not_changed = [[19.5, 19.5, 200.5, 37.7]]

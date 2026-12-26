@@ -1,0 +1,18 @@
+id = "plain-cell-highlighted-in-table"
+spec = "levels"
+scenario = "A word in a table gets a coloured box"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# The box is wider than the word, so the column and all lines between the rows get longer with it. The
+# word says the same as before.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["Garden"]
+
+[page.expect.after]
+changed = [[84.4, 59.7, 129.4, 72.9]]

@@ -34,6 +34,8 @@ pub struct Grown {
     pub tables: Sides<Rect>,
     /// Where changed words tell why it grew: its pages and boxes, those of this page first.
     pub parts: Sides<Vec<(usize, Rect)>>,
+    /// So many of these parts count on each side if no row went elsewhere.
+    pub sure: usize,
 }
 
 /// What is known of the borders beside their partners.
@@ -209,17 +211,17 @@ impl Tables<'_, '_, '_> {
         if let Some(known) = self.grown.get(&(a.table, b.table)) {
             return Some(*known);
         }
-        let (tables, parts) = if self.before.is_table(i) && self.after.is_table(j) {
+        let (tables, (parts, sure)) = if self.before.is_table(i) && self.after.is_table(j) {
             let tables = Sides { before: self.before.table(i).area, after: self.after.table(j).area };
             (tables, parts::parts((self.before, a.table), (self.after, b.table)))
         } else {
             let old = heads::rows_at(self.links.sides.before, a)?;
             let new = heads::rows_at(self.links.sides.after, b)?;
             let parts = Sides { before: vec![(a.page, old)], after: vec![(b.page, new)] };
-            (Sides { before: a.area, after: b.area }, parts)
+            (Sides { before: a.area, after: b.area }, (parts, 1))
         };
         self.grown.insert((a.table, b.table), borders.grown.len());
-        borders.grown.push(Grown { pages: (a.page, b.page), pieces: Sides::default(), tables, parts });
+        borders.grown.push(Grown { pages: (a.page, b.page), pieces: Sides::default(), tables, parts, sure });
         Some(borders.grown.len() - 1)
     }
 

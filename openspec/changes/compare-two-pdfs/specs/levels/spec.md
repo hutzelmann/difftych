@@ -456,6 +456,15 @@ note, as a frame does.
 - **THEN** the new words are changed and neither line is, but there is a note; when no word changed, both
   lines are changed
 
+#### Scenario: A word in a table gets a coloured box
+- **WHEN** a word in a table gets a coloured box that makes its column wider
+- **THEN** the word is changed, and no line of the table is
+
+#### Scenario: A table with a single cell gets another one
+- **WHEN** a row is added to a table with borders that has a single cell and so looks like a frame
+- **THEN** the word and one line of the new row are changed, the others get no mark, and one note names both
+  sizes of the table
+
 ### Requirement: A single line at the head of a table
 A single line in a table without other lines SHALL be treated like the borders of a table. A space
 between columns that goes through the rows above and below it tells it from an underline.
@@ -479,6 +488,33 @@ get no mark.
 - **WHEN** a row is added on the second page of a table, and a column gets wider by less than the shift
   limit on both pages
 - **THEN** the row is changed, and the first page is unchanged
+
+#### Scenario: A table with borders goes over the end of a column
+- **WHEN** a line is added above such a table on a page with two columns, and its last row in the left
+  column goes to the right one
+- **THEN** only the new line is changed, and no line of the table is
+
+#### Scenario: A table goes over the end of a page for the first time
+- **WHEN** the last row of a table with borders goes to the next page, where the table had no part before
+- **THEN** the row is only shifted and names the other page, and none of the lines around it is changed
+
+#### Scenario: Two tables have the same columns
+- **WHEN** two tables on two pages have the same columns and text between them, both are made wider, and a
+  word changes in the second one
+- **THEN** the lines between the rows of the first table are changed, and those of the second one get no
+  mark
+
+### Requirement: Tables that change their size without a reason
+A border of a table that got longer or shorter SHALL be changed when no word tells why. A row that went to
+another place tells nothing of the width of the table, nor of upright lines that got longer.
+
+#### Scenario: A table gets wider although no word changed
+- **WHEN** a column is made wider and no word of the table changes, on any page
+- **THEN** the lines between the rows are changed, and the border that moved is only shifted
+
+#### Scenario: The rows of a table get higher although no word changed
+- **WHEN** all rows of a table with borders get higher, and its last row on the page goes to the next one
+- **THEN** the upright lines that got longer all the same are changed, and the words are only shifted
 
 ### Requirement: Grounds of table rows
 The ground of a table row SHALL go with the words of its row. The grounds of a table that got larger or

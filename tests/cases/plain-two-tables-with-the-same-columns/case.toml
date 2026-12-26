@@ -1,0 +1,35 @@
+id = "plain-two-tables-with-the-same-columns"
+spec = "levels"
+scenario = "Two tables have the same columns"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# Both tables were made wider. In the first one no word changed, and the text below it says that the
+# second one is another table. In that one a word changed, so its lines get no mark.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = [[19.5, 19.5, 170.5, 20.5], [19.5, 36.7, 170.5, 37.7], [19.5, 54.0, 170.5, 55.0]]
+shifted = [{ box = [169.5, 19.5, 170.5, 55.0], by = [30, 0] }]
+
+[page.expect.after]
+changed = [[19.5, 19.5, 200.5, 20.5], [19.5, 36.7, 200.5, 37.7], [19.5, 54.0, 200.5, 55.0]]
+shifted = [{ box = [199.5, 19.5, 200.5, 55.0], by = [30, 0] }]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = ["frame-grown"]
+
+[page.expect.before]
+changed = ["8"]
+not_changed = [[169.5, 19.5, 170.5, 55.0]]
+
+[page.expect.after]
+changed = ["9"]
+not_changed = [[199.5, 19.5, 200.5, 55.0]]

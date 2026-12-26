@@ -2,7 +2,7 @@
 //!
 //! In this order:
 //!
-//! 1. `items`: words and drawings, with equal numbers for equal contents,
+//! 1. `objects`, `frames`, `items`: words and drawings, with equal numbers for equal contents,
 //! 2. `lines`: whole lines that stayed the same or nearly so, also over the end of a page,
 //! 3. `wording`: which rows of one wording are two rows and share cells by chance only,
 //! 4. `partners`: partners on pages that belong together, by what stands around each thing,
@@ -26,6 +26,7 @@ mod borders;
 mod causes;
 mod citations;
 mod dress;
+mod frames;
 mod gaps;
 mod heads;
 mod highlights;
@@ -103,8 +104,9 @@ pub fn compare(
     let mut keys = Keys::default();
     let mut running = Running::default();
     [before, after].into_iter().for_each(|pages| running.add(pages));
-    let old = Side::new(before, &groups.before, &running, &mut keys);
-    let new = Side::new(after, &groups.after, &running, &mut keys);
+    let sheets = frames::sheets(Sides { before, after }, &groups);
+    let old = Side::new(before, &groups.before, sheets.before, &running, &mut keys);
+    let new = Side::new(after, &groups.after, sheets.after, &running, &mut keys);
     let mut links = Links::new(&old, &new);
     let named = |side: usize| settings.pairs.iter().map(|pair| pair[side]).collect();
     let named = Sides { before: named(0), after: named(1) };

@@ -46,6 +46,14 @@ impl Stretch {
     }
 }
 
+/// Borders of a table that got longer or shorter without a known reason.
+struct Waiting<'g> {
+    grown: &'g Grown,
+    pieces: Sides<Vec<usize>>,
+    /// Whether the table has its note, since its other borders have a reason.
+    is_told: bool,
+}
+
 pub struct Marks {
     pub changed: Sides<Vec<bool>>,
     /// Differs, but only because of something else that has a mark.
@@ -80,7 +88,8 @@ impl Marks {
             alternate: stripes.alternate,
             cells: stripes.cells,
         };
-        borders.grown.iter().for_each(|grown| marks.table(links, grown));
+        let waiting: Vec<Waiting<'_>> =
+            borders.grown.iter().filter_map(|grown| marks.table(links, grown, pairs)).collect();
         marks.tables.extend(stripes.grown);
         marks.hush_all(&borders.continued);
         for item in stripes.quiet.before.into_iter().chain(lines.quiet.before) {
@@ -96,6 +105,7 @@ impl Marks {
             }
         }
         highlights::mark(links, &mut marks.changed, &marks.quiet);
+        waiting.into_iter().for_each(|waiting| marks.release(links, waiting));
         marks
     }
 
@@ -146,21 +156,88 @@ impl Marks {
     }
 
     /// The borders of a table that grew with changed words, or with rows that came or went, get no mark,
-    /// but the table gets a note.
-    fn table(&mut self, links: &Links<'_, '_>, grown: &Grown) {
+    /// but the table gets a note. Gives the borders for which no reason is known so far; until all changed
+    /// words are known they say nothing about other things.
+    fn table<'g>(
+        &mut self,
+        links: &Links<'_, '_>,
+        grown: &'g Grown,
+        pairs: &[(usize, usize)],
+    ) -> Option<Waiting<'g>> {
+        // A row that went to a table on another page got the width of that one.
+        if self.has_changed_word(links, grown) || !pairs.contains(&grown.pages) {
+            self.hush_all(&grown.pieces);
+            self.tables.push((grown.pages, grown.tables));
+            return None;
+        }
+        let (old, new) = (&grown.tables.before, &grown.tables.after);
+        // The line below a head may still be one below words.
+        if old.height().min(new.height()) <= THIN {
+            return None;
+        }
         let sides = links.sides;
+        let (before, after) = ((grown.pages.0, old), (grown.pages.1, new));
+        // Rows that left make the upright lines shorter, others that came make them longer.
+        let has_reason = if new.height() < old.height() {
+            is_elsewhere((sides.before, &links.before, before), (sides.after, after))
+        } else {
+            is_elsewhere((sides.after, &links.after, after), (sides.before, before))
+        };
+        let is_open = |side: &Side<'_>, item: &usize| {
+            let area = &side.items[*item].area;
+            !has_reason || area.width() > area.height()
+        };
+        let open = |side: &Side<'_>, pieces: &[usize]| -> Vec<usize> {
+            pieces.iter().copied().filter(|item| is_open(side, item)).collect()
+        };
+        let mut pieces = Sides {
+            before: open(sides.before, &grown.pieces.before),
+            after: open(sides.after, &grown.pieces.after),
+        };
+        let is_told = has_reason && pieces.before.len() < grown.pieces.before.len();
+        if is_told {
+            let with_reason = |all: &[usize], open: &[usize]| -> Vec<usize> {
+                all.iter().copied().filter(|item| !open.contains(item)).collect()
+            };
+            self.hush_all(&Sides {
+                before: with_reason(&grown.pieces.before, &pieces.before),
+                after: with_reason(&grown.pieces.after, &pieces.after),
+            });
+            self.tables.push((grown.pages, grown.tables));
+        }
+        // Pieces that stayed as they were have their partners and wait for nothing.
+        pieces.before.retain(|item| self.changed.before[*item]);
+        pieces.after.retain(|item| self.changed.after[*item]);
+        self.hush_all(&pieces);
+        Some(Waiting { grown, pieces, is_told })
+    }
+
+    /// Now all changed words are known, also those that got a bar.
+    fn release(&mut self, links: &Links<'_, '_>, waiting: Waiting<'_>) {
+        if self.has_changed_word(links, waiting.grown) {
+            if !waiting.is_told {
+                self.tables.push((waiting.grown.pages, waiting.grown.tables));
+            }
+            self.hush_all(&waiting.grown.pieces);
+            return;
+        }
+        for item in waiting.pieces.before {
+            (self.quiet.before[item], self.changed.before[item]) = (false, true);
+        }
+        for item in waiting.pieces.after {
+            (self.quiet.after[item], self.changed.after[item]) = (false, true);
+        }
+    }
+
+    fn has_changed_word(&self, links: &Links<'_, '_>, grown: &Grown) -> bool {
         let holds = |side: &Side<'_>, changed: &[bool], parts: &[(usize, Rect)]| {
             parts.iter().any(|(page, area)| self.holds_change(side, *page, changed, area))
         };
-        let (before, after) = ((grown.pages.0, &grown.tables.before), (grown.pages.1, &grown.tables.after));
-        if holds(sides.before, &self.changed.before, &grown.parts.before)
-            || holds(sides.after, &self.changed.after, &grown.parts.after)
-            || is_elsewhere((sides.before, &links.before, before), (sides.after, after))
-            || is_elsewhere((sides.after, &links.after, after), (sides.before, before))
-        {
-            self.hush_all(&grown.pieces);
-            self.tables.push((grown.pages, grown.tables));
-        }
+        let (sides, sure) = (links.sides, grown.sure);
+        let count = |parts: &[(usize, Rect)]| if has_moved_row(links, grown) { parts.len() } else { sure };
+        let [old, new] = [&grown.parts.before, &grown.parts.after];
+        holds(sides.before, &self.changed.before, &old[..count(old).min(old.len())])
+            || holds(sides.after, &self.changed.after, &new[..count(new).min(new.len())])
     }
 
     fn hush_all(&mut self, items: &Sides<Vec<usize>>) {
@@ -185,6 +262,15 @@ impl Marks {
         side.on(page)
             .any(|i| side.items[i].is_word() && changed[i] && area.contains(&side.items[i].area, 1.0))
     }
+}
+
+/// Whether a row of a table that grew went to another place or came from there.
+fn has_moved_row(links: &Links<'_, '_>, grown: &Grown) -> bool {
+    let sides = links.sides;
+    let before = (grown.pages.0, &grown.tables.before);
+    let after = (grown.pages.1, &grown.tables.after);
+    is_elsewhere((sides.before, &links.before, before), (sides.after, after))
+        || is_elsewhere((sides.after, &links.after, after), (sides.before, before))
 }
 
 /// Whether a word of a table here stands outside the same table there.

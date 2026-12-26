@@ -1,0 +1,38 @@
+id = "plain-table-over-the-column"
+spec = "levels"
+scenario = "A table with borders goes over the end of a column"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# The last row in the left column goes to the right one, so the upright lines get shorter in the left
+# column and longer in the right one.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+unchanged = ["The plan shows each room."]
+shifted = [
+  { text = "Lamp Window", by = [0, 20.44] },
+  { text = "Brush Table", by = [0, 20.44] },
+  { text = "Cable Wall", by = [145.6, -89.39] },
+  { text = "Paper Box", by = [0, 17.24] },
+  { box = [19.5, 57.2, 108.3, 58.2], by = [0, 20.44] },
+]
+not_changed = [[19.5, 39.9, 108.3, 127.1], [165.1, 19.5, 253.9, 37.7]]
+rest = "shifted"
+spots = [[17, 38, 23, 51]]
+
+[page.expect.after]
+unchanged = ["The plan shows each room."]
+changed = ["One sentence is new."]
+shifted = [
+  { text = "Lamp Window", by = [0, 20.44] },
+  { text = "Brush Table", by = [0, 20.44] },
+  { text = "Cable Wall", by = [145.6, -89.39] },
+  { text = "Paper Box", by = [0, 17.24] },
+  { box = [19.5, 77.6, 108.3, 78.6], by = [0, 20.44] },
+]
+not_changed = [[19.5, 60.4, 108.3, 130.3], [165.1, 19.5, 253.9, 55.0]]
+rest = "shifted"

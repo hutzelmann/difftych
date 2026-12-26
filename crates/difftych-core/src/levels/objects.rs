@@ -20,10 +20,21 @@ pub struct Object {
     /// The box around it, before and after clips.
     pub ink: Rect,
     pub area: Rect,
+    /// Whether it is a frame made of four lines.
+    pub is_frame: bool,
 }
 
-/// The drawings of a page that can be seen, and the paints that cover all of it.
-pub fn objects(drawing: &Drawing) -> (Vec<Object>, Vec<Paint>) {
+/// What is drawn on a page.
+pub struct Drawn {
+    pub objects: Vec<Object>,
+    /// The paints that cover all of it.
+    pub grounds: Vec<Paint>,
+    /// Boxes that would be frames, but are tables or cells of them.
+    pub tables: Vec<Rect>,
+}
+
+/// The drawings of a page that can be seen.
+pub fn objects(drawing: &Drawing) -> Drawn {
     let mut ground = Ground { paint: Color([255; 4]), above: Vec::new(), all: Vec::new() };
     let mut found: Vec<Object> = Vec::new();
     for (index, element) in drawing.elements.iter().enumerate() {
@@ -45,10 +56,11 @@ pub fn objects(drawing: &Drawing) -> (Vec<Object>, Vec<Paint>) {
                 last.ink = last.ink.union(&element.ink);
                 last.area = last.area.union(&area);
             }
-            None => found.push(Object { elements: vec![index], ink: element.ink, area }),
+            None => found.push(Object { elements: vec![index], ink: element.ink, area, is_frame: false }),
         }
     }
-    (frames(drawing, found), ground.all)
+    let (objects, tables) = frames(drawing, found);
+    Drawn { objects, grounds: ground.all, tables }
 }
 
 /// What lies below all else.
@@ -104,33 +116,35 @@ fn is_twin(a: &Element, b: &Element) -> bool {
 /// Makes one object of four thin lines that meet at their ends, as LaTeX draws a frame. The cells of a
 /// table have such lines too, but they go on in those of the next cell, and a table as a whole has lines
 /// from edge to edge in it.
-fn frames(drawing: &Drawing, objects: Vec<Object>) -> Vec<Object> {
+fn frames(drawing: &Drawing, objects: Vec<Object>) -> (Vec<Object>, Vec<Rect>) {
     let mut taken = vec![false; objects.len()];
-    let mut found = Vec::new();
+    let (mut found, mut tables) = (Vec::new(), Vec::new());
     for i in 0..objects.len() {
         if taken[i] {
             continue;
         }
         let Some(four) = frame_from(drawing, &objects, &taken, i) else { continue };
+        let parts = || four.iter().map(|part| &objects[*part]);
+        let union = |a: Rect, b: Rect| a.union(&b);
         if goes_on(drawing, &objects, &four) || is_divided(drawing, &objects, &four) {
+            tables.extend(parts().map(|part| part.area).reduce(union));
             continue;
         }
         four.iter().for_each(|part| taken[*part] = true);
-        let parts = || four.iter().map(|part| &objects[*part]);
-        let union = |a: Rect, b: Rect| a.union(&b);
         found.push((
             i,
             Object {
                 elements: parts().flat_map(|part| part.elements.clone()).collect(),
                 ink: parts().map(|part| part.ink).reduce(union).unwrap_or_default(),
                 area: parts().map(|part| part.area).reduce(union).unwrap_or_default(),
+                is_frame: true,
             },
         ));
     }
     let single = objects.into_iter().enumerate().zip(&taken).filter(|(_, taken)| !**taken);
     found.extend(single.map(|(object, _)| object));
     found.sort_by_key(|(index, _)| *index);
-    found.into_iter().map(|(_, object)| object).collect()
+    (found.into_iter().map(|(_, object)| object).collect(), tables)
 }
 
 /// Whether a line of a frame goes on beyond the corner. `four` are its top, bottom, left and right line.

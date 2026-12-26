@@ -17,48 +17,52 @@ use crate::result::Sides;
 const SAME: f32 = 0.5;
 
 /// The pages and boxes of two tables that are the same one, and of their parts on the pages around if
-/// both have some.
-pub fn parts(before: (&Rules, usize), after: (&Rules, usize)) -> Sides<Vec<(usize, Rect)>> {
-    let mut parts = Sides { before: of_table(before.0, before.1), after: of_table(after.0, after.1) };
-    // Two tables may be equally wide by chance, but hardly so on both sides when one of them grew.
-    if parts.before.len() == 1 || parts.after.len() == 1 {
-        parts.before.truncate(1);
-        parts.after.truncate(1);
-    }
-    parts
+/// both have some. The number of those that count if no row went from one of the two to another place:
+/// two tables may be equally wide by chance, but hardly so on both sides when one of them grew.
+pub fn parts(before: (&Rules, usize), after: (&Rules, usize)) -> (Sides<Vec<(usize, Rect)>>, usize) {
+    let parts = Sides { before: of_table(before), after: of_table(after) };
+    let sure = if parts.before.len() == 1 || parts.after.len() == 1 { 1 } else { usize::MAX };
+    (parts, sure)
 }
 
 /// The parts of a table on its page and the pages around, itself first.
-fn of_table(rules: &Rules, table: usize) -> Vec<(usize, Rect)> {
+fn of_table((rules, table): (&Rules, usize)) -> Vec<(usize, Rect)> {
     let page = |table: usize| rules.all[rules.tables[table].rules[0]].page;
-    let columns = columns(rules, table);
+    let columns = &rules.tables[table].columns;
     let on_page = |page: usize| {
         let all = rules.of_page.get(&page).cloned().unwrap_or_default();
         let tables: BTreeSet<usize> =
             all.filter(|rule| rules.is_table(*rule)).map(|rule| rules.all[rule].table).collect();
         let is_part = |other: &usize| {
-            let there = self::columns(rules, *other);
-            there.len() == columns.len() && there.iter().zip(&columns).all(|(a, b)| (a - b).abs() <= SAME)
+            let there = &rules.tables[*other].columns;
+            there.len() == columns.len() && there.iter().zip(columns).all(|(a, b)| (a - b).abs() <= SAME)
         };
         tables.into_iter().filter(|other| *other != table && is_part(other)).collect::<Vec<_>>()
     };
+    let is_open = |table: usize, below: bool| rules.tables[table].is_open[usize::from(below)];
     let first = page(table);
     let mut tables = vec![table];
-    tables.extend(on_page(first));
-    tables.extend((0..first).rev().map(on_page).take_while(|found| !found.is_empty()).flatten());
-    tables.extend((first + 1..).map(on_page).take_while(|found| !found.is_empty()).flatten());
+    // In the columns of one page.
+    let area = |table: usize| rules.tables[table].area;
+    tables.extend(on_page(first).into_iter().filter(|other| {
+        let goes_right = area(table).right <= area(*other).left;
+        is_open(table, goes_right) && is_open(*other, !goes_right)
+    }));
+    for below in [false, true] {
+        let mut last = tables.clone();
+        last.retain(|table| page(*table) == first);
+        let mut at = first;
+        while let Some(next) = if below { Some(at + 1) } else { at.checked_sub(1) } {
+            let mut found = on_page(next);
+            found.retain(|other| is_open(*other, !below));
+            if found.is_empty() || !last.iter().any(|table| is_open(*table, below)) {
+                break;
+            }
+            tables.extend(&found);
+            (last, at) = (found, next);
+        }
+    }
     tables.into_iter().map(|table| (page(table), rules.tables[table].area)).collect()
-}
-
-/// Where the upright lines of a table stand and where it ends, from its left edge.
-fn columns(rules: &Rules, table: usize) -> Vec<f32> {
-    let table = &rules.tables[table];
-    let upright = table.rules.iter().map(|rule| &rules.all[*rule]).filter(|rule| !rule.is_level);
-    let mut found: Vec<f32> = upright.map(|rule| rule.area.left - table.area.left).collect();
-    found.push(table.area.width());
-    found.sort_by(f32::total_cmp);
-    found.dedup_by(|a, b| (*a - *b).abs() <= SAME);
-    found
 }
 
 /// The lines without a partner that stand at the same words as a line that has its partner in another

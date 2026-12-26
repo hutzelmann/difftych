@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use difftych_model::{Digest, Element, Hasher, Page, Paint, Point, Rect, Word};
 
-use super::objects::{self, Shapes};
+use super::frames::Sheets;
+use super::objects::{Drawn, Shapes};
 use super::rows::{self, Place, Words};
 use crate::compare::Pages;
 use crate::look::{self, Letters};
@@ -66,10 +67,11 @@ pub struct Keys<'a> {
 }
 
 impl<'a> Side<'a> {
-    /// `groups` gives the pages to look at, each with its group.
+    /// `groups` gives the pages to look at, each with its group, and `sheets` what is drawn on them.
     pub fn new(
         pages: &'a Pages,
         groups: &BTreeMap<usize, usize>,
+        mut sheets: Sheets,
         running: &Running,
         keys: &mut Keys<'a>,
     ) -> Self {
@@ -85,7 +87,9 @@ impl<'a> Side<'a> {
             if let Some(page) = pages.get(number) {
                 let start = side.items.len();
                 side.add_words(*number, *group, page, keys);
-                side.add_drawings(*number, *group, page, keys);
+                if let Some(sheet) = sheets.remove(number) {
+                    side.add_drawings((*number, *group), page, sheet, keys);
+                }
                 side.of_page.insert(*number, start..side.items.len());
                 side.leave_out_running(*number, &running.without(page));
             }
@@ -136,10 +140,15 @@ impl<'a> Side<'a> {
         }
     }
 
-    fn add_drawings(&mut self, number: usize, group: usize, page: &'a Page, keys: &mut Keys<'a>) {
-        let (found, grounds) = objects::objects(&page.drawing);
-        self.grounds.insert(number, grounds);
-        for object in found {
+    fn add_drawings(
+        &mut self,
+        (number, group): (usize, usize),
+        page: &'a Page,
+        sheet: Drawn,
+        keys: &mut Keys<'a>,
+    ) {
+        self.grounds.insert(number, sheet.grounds);
+        for object in sheet.objects {
             let key = keys.shapes.key(&page.drawing, &object);
             self.items.push(Item {
                 page: number,

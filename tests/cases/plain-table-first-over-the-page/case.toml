@@ -1,0 +1,45 @@
+id = "plain-table-first-over-the-page"
+spec = "levels"
+scenario = "A table goes over the end of a page for the first time"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# The last row goes to page 2, where the table had no part before. The lines around that row come with it.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+unchanged = ["The plan shows each room of the house."]
+shifted = [
+  { text = "Lamp 12 Window", by = [0, 20.44] },
+  { text = "Wheel 40 Garden", other_page = 2 },
+  { box = [19.5, 57.2, 128.6, 58.2], by = [0, 20.44] },
+]
+not_changed = [[19.5, 39.9, 128.6, 75.4]]
+spots = [[17, 38, 23, 51]]
+
+[page.expect.after]
+unchanged = ["The plan shows each room of the house."]
+changed = ["One sentence is new."]
+shifted = [
+  { text = "Lamp 12 Window", by = [0, 20.44] },
+  { box = [19.5, 77.6, 128.6, 78.6], by = [0, 20.44] },
+]
+not_changed = [[19.5, 60.4, 128.6, 78.6]]
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+
+[page.expect.before]
+shifted = [{ text = "Each room has a door to the hall.", by = [0, 30.44] }]
+
+[page.expect.after]
+shifted = [
+  { text = "Each room has a door to the hall.", by = [0, 30.44] },
+  { text = "Wheel 40 Garden", other_page = 1 },
+]
+not_changed = [[19.5, 19.5, 128.6, 37.7]]

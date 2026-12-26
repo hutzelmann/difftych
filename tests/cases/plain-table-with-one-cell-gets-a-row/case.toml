@@ -1,0 +1,20 @@
+id = "plain-table-with-one-cell-gets-a-row"
+spec = "levels"
+scenario = "A table with a single cell gets another one"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# A single cell looks like a frame. Its lines are the same ones as those of the table with two rows.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["frame-grown"]
+
+[page.expect.before]
+spots = [[22, 58, 28, 74]]
+
+# Which of the two lines around the new row is the new one cannot be seen.
+[page.expect.after]
+changed = ["Wheel"]
+any = [[19.5, 57.2, 59.7, 58.2], [19.5, 74.4, 59.7, 75.4]]
