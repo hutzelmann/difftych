@@ -34,6 +34,14 @@ impl Noted<'_, '_, '_> {
         notes.extend(self.reflowed(i, j));
         notes.extend(self.mostly_changed(i, j));
         notes.extend(self.grown(i, j));
+        notes.extend(
+            self.marks.alternate.contains(&(i, j)).then(|| Note {
+                code: "stripes-alternate",
+                text: "rows of a striped table got the other ground, since a row was added, removed or moved"
+                    .into(),
+                ..Note::default()
+            }),
+        );
         notes
     }
 
@@ -98,8 +106,9 @@ impl Noted<'_, '_, '_> {
         let mut notes = Vec::new();
         let mut tables: Vec<&Sides<Rect>> = Vec::new();
         for (pages, table) in &self.marks.tables {
-            // Each border of a table names it again.
-            if *pages == (i, j) && !tables.contains(&table) {
+            // Each border of a table names it again, and so does each ground.
+            let is_known = |known: &&Sides<Rect>| known.before.intersection(&table.before).is_some();
+            if *pages == (i, j) && !tables.iter().any(is_known) {
                 tables.push(table);
                 notes.push(frame_grown(&table.before, &table.after));
             }

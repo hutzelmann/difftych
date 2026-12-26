@@ -1,0 +1,94 @@
+\documentclass{article}
+\usepackage[paperwidth=200pt, paperheight=140pt, margin=20pt]{geometry}
+\usepackage[table]{xcolor}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+One yellow row
+
+\medskip
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+Ines & 73 & pink \\
+Bert & 15 & blue \\
+Carl & 19 & green \\
+\rowcolor{yellow!50} Dora & 23 & grey \\
+Emil & 31 & black \\
+\end{tabular}
+\newpage
+Stripes get another colour
+
+\medskip
+\rowcolors{2}{blue!15}{white}
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+Ines & 73 & pink \\
+Bert & 15 & blue \\
+Carl & 19 & green \\
+Dora & 23 & grey \\
+Emil & 31 & black \\
+\end{tabular}
+\newpage
+A table gets stripes
+
+\medskip
+\rowcolors{2}{gray!25}{white}
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+Bert & 15 & blue \\
+Carl & 19 & green \\
+Dora & 23 & grey \\
+Emil & 31 & black \\
+\end{tabular}
+\newpage
+The other rows get stripes
+
+\medskip
+\rowcolors{2}{white}{gray!25}
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+Bert & 15 & blue \\
+Carl & 19 & green \\
+Dora & 23 & grey \\
+Emil & 31 & black \\
+\end{tabular}
+\newpage
+A column gets wider by itself
+
+\medskip
+\rowcolors{2}{gray!25}{white}
+\begin{tabular}{p{60pt}ll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+Bert & 15 & blue \\
+Carl & 19 & green \\
+Dora & 23 & grey \\
+\end{tabular}
+\newpage
+A grey row becomes stripes
+
+\medskip
+\rowcolors{2}{gray!25}{white}
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+Bert & 15 & blue \\
+Ines & 73 & pink \\
+Carl & 19 & green \\
+Dora & 23 & grey \\
+Emil & 31 & black \\
+\end{tabular}
+\newpage
+Two rows change colours
+
+\medskip
+\rowcolors{2}{}{}
+\begin{tabular}{lll}
+\rowcolor{blue!15} Bert & 15 & blue \\
+\rowcolor{gray!25} Anna & 12 & red \\
+\end{tabular}
+\end{document}

@@ -710,11 +710,6 @@ fn a_bar_that_goes_far_changes_the_line_it_leaves_and_the_one_it_reaches() {
 }
 
 #[test]
-fn stripes_that_change_places_change_no_words() {
-    assert_eq!(changed_lines(with_bars(&[0, 2]), with_bars(&[1, 3])), [const { Vec::new() }; 2]);
-}
-
-#[test]
 fn words_keep_their_bar_when_it_becomes_one_high_ground() {
     // The program below gets a second line, and the ground behind it is drawn as one box. An equal
     // bar stands elsewhere, so the old one has a partner.

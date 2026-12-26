@@ -81,8 +81,9 @@ opacity, or gets or loses a line under or through it or a bar behind it, looks d
 
 #### Scenario: A row is added to a table with striped rows
 - **WHEN** a row is added to a table in which every second row has a ground
-- **THEN** the new row is changed, and the rows below it are only shifted although they get the other
-  ground
+- **THEN** the words of the new row are changed, and its ground if it has one; the rows below it are only
+  shifted although they get the other ground, no ground of theirs has a mark, and one note says that
+  the stripes alternate
 
 #### Scenario: All text gets a little larger
 - **WHEN** the font size of all text changes and no word does
@@ -360,6 +361,34 @@ note, as a frame does.
 #### Scenario: A table gets wider with its words
 - **WHEN** words are added in a cell and all lines between the rows get longer with it
 - **THEN** the new words are changed, the lines get no mark, and one note names both sizes of the table
+
+### Requirement: Grounds of table rows
+The ground of a table row SHALL go with the words of its row. The grounds of a table that got larger or
+smaller with changed words in it SHALL get no mark but the note of the table.
+
+#### Scenario: A striped table gets wider with its words
+- **WHEN** a word is added in a cell of a striped table and the column gets wider with it
+- **THEN** only the new word is changed; the grounds of all rows get no mark, and the words on them
+  have the level that their own shift gives
+
+### Requirement: Stripes that alternate
+In a table in which every second row has a ground, before and after, a row that gets the other ground
+because a row was added, removed or moved SHALL keep the level its own shift gives. These grounds SHALL
+get no mark but one note for the pages. A ground that changes in any other way SHALL be changed, and so
+SHALL the words that get or lose it.
+
+#### Scenario: The rows of a striped table get the other ground
+- **WHEN** a row is added to, removed from or moved in a striped table, also one with two colours in
+  turn, with a row of several lines, with a head in another colour, or with room for one stripe before
+- **THEN** no word and no ground of another row is changed, and one note says that the stripes
+  alternate
+
+#### Scenario: The ground of a row changes in another way
+- **WHEN** a single row with a ground loses it to another row, stripes get another colour, a table gets
+  stripes, the stripes go to the other rows although no row was added, removed or moved, or grounds
+  get wider although no word changed
+- **THEN** these grounds and the words that got or lost them are changed, and there is no note about
+  stripes
 
 ### Requirement: Insertion spots
 Where words were inserted, the side that lacks them SHALL carry a mark at most 3 pt wide at the

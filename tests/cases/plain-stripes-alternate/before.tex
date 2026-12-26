@@ -1,0 +1,90 @@
+\documentclass{article}
+\usepackage[paperwidth=200pt, paperheight=160pt, margin=20pt]{geometry}
+\usepackage[table]{xcolor}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+Two colours in turn
+
+\medskip
+\rowcolors{2}{gray!25}{blue!15}
+\begin{tabular}{lll}
+\rowcolor{yellow!50} Name & Plot & Flag \\
+Anna & 12 & red \\
+Bert & 15 & blue \\
+\end{tabular}
+\newpage
+A row of several lines
+
+\medskip
+\rowcolors{2}{gray!25}{}
+\begin{tabular}{lp{60pt}l}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+Bert & a bed with herbs beside the pond & blue \\
+Carl & 19 & green \\
+Dora & 23 & grey \\
+\end{tabular}
+\newpage
+Room for one stripe
+
+\medskip
+\rowcolors{3}{gray!25}{}
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+Bert & 15 & blue \\
+Carl & 19 & green \\
+\end{tabular}
+\newpage
+Two rows change places
+
+\medskip
+\rowcolors{2}{gray!25}{white}
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+Bert & 15 & blue \\
+Carl & 19 & green \\
+Dora & 23 & grey \\
+Emil & 31 & black \\
+\end{tabular}
+\newpage
+A row goes
+
+\medskip
+\rowcolors{3}{gray!25}{}
+\begin{tabular}{lll}
+\rowcolor{blue!25} Name & Plot & Flag \\
+Anna & 12 & red \\
+Bert & 15 & blue \\
+Carl & 19 & green \\
+Dora & 23 & grey \\
+Emil & 31 & black \\
+\end{tabular}
+\newpage
+The last row comes first
+
+\medskip
+\rowcolors{2}{gray!25}{}
+\begin{tabular}{lll}
+Anna & 12 & red \\
+Bert & 15 & blue \\
+Carl & 19 & green \\
+Dora & 23 & grey \\
+Emil & 31 & black \\
+\end{tabular}
+\newpage
+One row goes, one comes
+
+\medskip
+\rowcolors{2}{gray!25}{white}
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+Bert & 15 & blue \\
+Carl & 19 & green \\
+Dora & 23 & grey \\
+Emil & 31 & black \\
+\end{tabular}
+\end{document}

@@ -205,6 +205,15 @@ A note of a page pair about a difference that has no mark of its own SHALL have 
 - **THEN** the page has one note with the code `frame-grown` that speaks of a line and gives both
   lengths, and no region for the line
 
+### Requirement: Code for stripes that alternate
+When rows of a striped table got the other ground because a row was added, removed or moved, the page
+pair SHALL have one note with the code `stripes-alternate`, which has no values.
+
+#### Scenario: The stripes of a table alternate
+- **WHEN** a row is added to a table in which every second row has a ground
+- **THEN** the page has one note with the code `stripes-alternate`, and no region for the grounds of the
+  other rows
+
 ### Requirement: Pages that could not be read in full
 When some content of a page is damaged or cannot be understood, its pair SHALL have a note with the
 code `damaged-content` that names the side and the problem, since more may differ than is marked. The

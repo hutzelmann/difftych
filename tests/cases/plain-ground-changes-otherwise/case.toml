@@ -1,0 +1,124 @@
+id = "plain-ground-changes-otherwise"
+spec = "levels"
+scenario = "The ground of a row changes in another way"
+source = ["before.tex", "after.tex"]
+
+# The only yellow row was that of Bert and is that of Dora. That a row was added has nothing to do
+# with it.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Bert 15 blue", "Dora 23 grey", [19.9, 62.7, 122.7, 74.7]]
+shifted = ["Carl 19 green", "Emil 31 black"]
+spots = [[22, 60, 30, 76], [59, 60, 67, 76], [89, 60, 98, 76]]
+
+[page.expect.after]
+changed = ["Ines 73 pink", "Bert 15 blue", "Dora 23 grey", [19.9, 98.6, 122.7, 110.5]]
+shifted = ["Carl 19 green", "Emil 31 black"]
+
+# The stripes were grey and are blue, so a new row does not explain them.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+rest = "changed"
+unchanged = ["Stripes get another colour", "Name Plot Flag", "Anna 12 red"]
+spots = [[22, 60, 30, 76], [59, 60, 67, 76], [89, 60, 98, 76]]
+
+[page.expect.after]
+rest = "changed"
+unchanged = ["Stripes get another colour", "Name Plot Flag", "Anna 12 red"]
+
+# There were no stripes.
+[[page]]
+before = 3
+after = 3
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Bert 15 blue", "Dora 23 grey"]
+
+[page.expect.after]
+changed = [
+  "Bert 15 blue",
+  "Dora 23 grey",
+  [19.9, 62.7, 122.7, 74.7],
+  [19.9, 86.6, 122.7, 98.6],
+]
+
+# Every row gets the other ground, but no row was added, removed or moved.
+[[page]]
+before = 4
+after = 4
+status = "changed"
+notes = []
+
+[page.expect.before]
+rest = "changed"
+unchanged = ["The other rows get stripes", "Name Plot Flag"]
+
+[page.expect.after]
+rest = "changed"
+unchanged = ["The other rows get stripes", "Name Plot Flag"]
+
+# The first column is wider although no word changed. The grounds are drawn cell by cell: those of the
+# first column are changed, and the boxes lie over the names on them; the others went with their words.
+[[page]]
+before = 5
+after = 5
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = [[19.9, 62.7, 61.8, 74.7], [19.9, 86.6, 61.8, 98.6]]
+shifted = [[61.8, 62.7, 127.4, 98.6], "Plot Flag", "12 red", "19 green", "15 blue", "23 grey"]
+any = ["Bert", "Dora"]
+
+[page.expect.after]
+changed = [[19.9, 62.7, 91.7, 74.7], [19.9, 86.6, 91.7, 98.6]]
+shifted = [[91.7, 62.7, 157.2, 98.6], "Plot Flag", "12 red", "19 green", "15 blue", "23 grey"]
+any = ["Bert", "Dora"]
+
+# One grey row had three rows above it, so it was no stripe.
+[[page]]
+before = 6
+after = 6
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Bert 15 blue", "Carl 19 green", "Dora 23 grey", "Emil 31 black", [19.9, 86.6, 122.7, 98.6]]
+spots = [[22, 72, 30, 88], [59, 72, 67, 88], [89, 72, 98, 88]]
+
+[page.expect.after]
+changed = [
+  "Bert 15 blue",
+  "Ines 73 pink",
+  "Carl 19 green",
+  "Dora 23 grey",
+  "Emil 31 black",
+  [19.9, 62.7, 122.7, 74.7],
+  [19.9, 86.6, 122.7, 98.6],
+  [19.9, 110.5, 122.7, 122.5],
+]
+
+# Two rows are no striped table: their colours could belong to them. No row kept its ground.
+[[page]]
+before = 7
+after = 7
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Anna 12 red", "Bert 15 blue", [19.9, 38.8, 107.5, 62.7]]
+
+[page.expect.after]
+changed = ["Bert 15 blue", "Anna 12 red", [19.9, 38.8, 107.5, 62.7]]

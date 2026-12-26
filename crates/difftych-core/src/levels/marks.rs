@@ -1,7 +1,7 @@
 //! Which items count as changed beyond those without a partner, and which differences of a drawing
 //! only follow from others and get no mark.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 use difftych_model::{Content, Mode, Point, Rect, Segment};
 
@@ -11,6 +11,7 @@ use super::highlights;
 use super::items::Side;
 use super::links::{Link, Links, alike, far};
 use super::order;
+use super::stripes::Stripes;
 use crate::look;
 use crate::result::Sides;
 
@@ -51,10 +52,12 @@ pub struct Marks {
     pub grown: Vec<(usize, usize)>,
     /// Tables that grew with their content: their pages, and the boxes around them.
     pub tables: Vec<((usize, usize), Sides<Rect>)>,
+    /// Pages with a striped table whose rows got the other ground.
+    pub alternate: BTreeSet<(usize, usize)>,
 }
 
 impl Marks {
-    pub fn new(links: &Links<'_, '_>, borders: &Borders, pairs: &[(usize, usize)]) -> Self {
+    pub fn new(links: &Links<'_, '_>, borders: &Borders, stripes: Stripes, pairs: &[(usize, usize)]) -> Self {
         let changed =
             |links: &[Option<Link>]| links.iter().map(|link| link.is_none_or(|link| !link.same)).collect();
         let mut marks = Self {
@@ -62,15 +65,23 @@ impl Marks {
             quiet: Sides { before: vec![false; links.before.len()], after: vec![false; links.after.len()] },
             grown: Vec::new(),
             tables: Vec::new(),
+            alternate: stripes.alternate,
         };
         borders.grown.iter().for_each(|grown| marks.table(links, grown));
+        marks.tables.extend(stripes.grown);
+        for item in stripes.quiet.before {
+            (marks.quiet.before[item], marks.changed.before[item]) = (true, false);
+        }
+        for item in stripes.quiet.after {
+            (marks.quiet.after[item], marks.changed.after[item]) = (true, false);
+        }
         for pair in pairs {
             marks.stretched(links, borders, *pair);
             for (before, after) in order::turned(links, *pair) {
                 (marks.changed.before[before], marks.changed.after[after]) = (true, true);
             }
         }
-        highlights::mark(links, &mut marks.changed);
+        highlights::mark(links, &mut marks.changed, &marks.quiet);
         marks
     }
 

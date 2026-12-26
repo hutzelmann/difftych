@@ -1,0 +1,39 @@
+id = "plain-striped-table-gets-wider-in-marp"
+spec = "levels"
+scenario = "A striped table gets wider with its words"
+also = [{ spec = "levels", scenario = "A row is added to a table with striped rows" }]
+source = ["before.md", "after.md"]
+build = "marp --pdf before.md && marp --pdf after.md"
+
+# The default look of a table in Marp: every second row is grey. The heads stand in the middle of
+# their columns, so all of them move.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["frame-grown"]
+
+[page.expect.before]
+rest = "shifted"
+unchanged = ["A cell gets longer", "Anna", "Bert", "Carl", "Dora", "Emil", "Fred"]
+spots = [[106, 290, 117, 320]]
+
+[page.expect.after]
+changed = ["Maximilian"]
+rest = "shifted"
+unchanged = ["A cell gets longer", "Anna", "Bert", "Carl", "Dora", "Emil", "Fred"]
+
+# The table stands in the middle of the slide, so the rows above the new one go up and the others down.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = ["frame-grown", "stripes-alternate"]
+
+[page.expect.before]
+rest = "shifted"
+spots = [[65, 270, 74, 298], [211, 270, 220, 298]]
+
+[page.expect.after]
+changed = ["Maximiliana Annabelle 99 pink", [59.2, 261.0, 453.8, 303.0]]
+rest = "shifted"

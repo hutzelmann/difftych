@@ -51,8 +51,8 @@ struct Pair {
 
 struct Tables<'k, 's, 'a> {
     links: &'k mut Links<'s, 'a>,
-    before: Rules,
-    after: Rules,
+    before: &'k Rules,
+    after: &'k Rules,
     /// How far each line went that has its partner.
     settled: Sides<BTreeMap<usize, [f32; 2]>>,
     /// The lines behind the pieces after.
@@ -60,8 +60,8 @@ struct Tables<'k, 's, 'a> {
 }
 
 /// Finds the partners of all lines that stand at words, whatever partners they have so far.
-pub fn settle(links: &mut Links<'_, '_>) -> Borders {
-    let (before, after) = (Rules::new(links.sides.before), Rules::new(links.sides.after));
+pub fn settle(links: &mut Links<'_, '_>, rules: &Sides<Rules>) -> Borders {
+    let (before, after) = (&rules.before, &rules.after);
     if before.all.is_empty() || after.all.is_empty() {
         return Borders::default();
     }
@@ -188,39 +188,8 @@ impl Tables<'_, '_, '_> {
         }
     }
 
-    /// Joins the pieces of two lines, each with the one that covers most of it.
     fn link(&mut self, i: usize, j: usize) {
-        let (a, b) = (&self.before.all[i], &self.after.all[j]);
-        let by = way(a, b);
-        let (old, new) = (&self.links.sides.before.items, &self.links.sides.after.items);
-        let common = |piece: usize, other: usize| {
-            let (one, two) = (&old[piece].area, &new[other].area);
-            if a.is_level {
-                (one.right + by[0]).min(two.right) - (one.left + by[0]).max(two.left)
-            } else {
-                (one.bottom + by[1]).min(two.bottom) - (one.top + by[1]).max(two.top)
-            }
-        };
-        let most = |a: &(f32, usize), b: &(f32, usize)| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1));
-        let ahead: Vec<(usize, usize)> = a
-            .pieces
-            .iter()
-            .filter_map(|one| {
-                let best = b.pieces.iter().map(|two| (common(*one, *two), *two)).max_by(most);
-                best.map(|(_, two)| (*one, two))
-            })
-            .collect();
-        let back: Vec<(usize, usize)> = b
-            .pieces
-            .iter()
-            .filter_map(|two| {
-                let best = a.pieces.iter().map(|one| (common(*one, *two), *one)).max_by(most);
-                best.map(|(_, one)| (one, *two))
-            })
-            .collect();
-        ahead.iter().for_each(|(one, _)| self.links.part_before(*one));
-        back.iter().for_each(|(_, two)| self.links.part_after(*two));
-        self.links.join_parts(&ahead, &back, by);
+        let by = link_pieces(self.links, &self.before.all[i], &self.after.all[j]);
         self.settled.before.insert(i, by);
         self.settled.after.insert(j, by);
     }
@@ -230,7 +199,7 @@ impl Tables<'_, '_, '_> {
         let known = |rules: &Rules, settled: &BTreeMap<usize, [f32; 2]>| -> HashSet<usize> {
             settled.keys().filter(|rule| rules.is_table(**rule)).map(|rule| rules.all[*rule].table).collect()
         };
-        let tables = known(&self.before, &self.settled.before);
+        let tables = known(self.before, &self.settled.before);
         let mut old = Vec::new();
         for (i, rule) in self.before.all.iter().enumerate() {
             if self.settled.before.contains_key(&i) || !tables.contains(&rule.table) {
@@ -242,7 +211,7 @@ impl Tables<'_, '_, '_> {
                 self.links.part_before(*piece);
             }
         }
-        let tables = known(&self.after, &self.settled.after);
+        let tables = known(self.after, &self.settled.after);
         for (j, rule) in self.after.all.iter().enumerate() {
             if !self.settled.after.contains_key(&j) && tables.contains(&rule.table) {
                 rule.pieces.iter().for_each(|piece| self.links.part_after(*piece));
@@ -309,8 +278,8 @@ impl Tables<'_, '_, '_> {
             };
             if is_open
                 && is_as_long(&self.before.all[i], &self.after.all[j])
-                && !meets(&self.before, &self.settled.before, i)
-                && !meets(&self.after, &self.settled.after, j)
+                && !meets(self.before, &self.settled.before, i)
+                && !meets(self.after, &self.settled.after, j)
             {
                 self.link(i, j);
             }
@@ -327,17 +296,52 @@ impl Tables<'_, '_, '_> {
             rules.all.iter().enumerate().filter(is_left).flat_map(|(_, rule)| rule.pieces.clone()).collect()
         };
         borders.own = Sides {
-            before: left(&self.before, &self.settled.before),
-            after: left(&self.after, &self.settled.after),
+            before: left(self.before, &self.settled.before),
+            after: left(self.after, &self.settled.after),
         };
     }
+}
+
+/// Joins the pieces of two lines, each with the one that covers most of it, and tells how far they went.
+pub fn link_pieces(links: &mut Links<'_, '_>, a: &Rule, b: &Rule) -> [f32; 2] {
+    let by = way(a, b);
+    let (old, new) = (&links.sides.before.items, &links.sides.after.items);
+    let common = |piece: usize, other: usize| {
+        let (one, two) = (&old[piece].area, &new[other].area);
+        if a.is_level {
+            (one.right + by[0]).min(two.right) - (one.left + by[0]).max(two.left)
+        } else {
+            (one.bottom + by[1]).min(two.bottom) - (one.top + by[1]).max(two.top)
+        }
+    };
+    let most = |a: &(f32, usize), b: &(f32, usize)| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1));
+    let ahead: Vec<(usize, usize)> = a
+        .pieces
+        .iter()
+        .filter_map(|one| {
+            let best = b.pieces.iter().map(|two| (common(*one, *two), *two)).max_by(most);
+            best.map(|(_, two)| (*one, two))
+        })
+        .collect();
+    let back: Vec<(usize, usize)> = b
+        .pieces
+        .iter()
+        .filter_map(|two| {
+            let best = a.pieces.iter().map(|one| (common(*one, *two), *one)).max_by(most);
+            best.map(|(_, one)| (one, *two))
+        })
+        .collect();
+    ahead.iter().for_each(|(one, _)| links.part_before(*one));
+    back.iter().for_each(|(_, two)| links.part_after(*two));
+    links.join_parts(&ahead, &back, by);
+    by
 }
 
 fn way(a: &Rule, b: &Rule) -> [f32; 2] {
     [b.area.left - a.area.left, b.area.top - a.area.top]
 }
 
-fn is_as_long(a: &Rule, b: &Rule) -> bool {
+pub fn is_as_long(a: &Rule, b: &Rule) -> bool {
     let near = |a: f32, b: f32| (a - b).abs() <= UNSEEN;
     near(a.area.width(), b.area.width()) && near(a.area.height(), b.area.height())
 }

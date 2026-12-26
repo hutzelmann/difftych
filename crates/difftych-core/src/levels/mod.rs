@@ -11,9 +11,10 @@
 //! 7. `noise`: numbers that only counted on, by the rules `page_numbers`, `citations`, `references`
 //!    and the `slots` they stand in,
 //! 8. `rules`, `borders`: the lines of tables, by the rows and columns they belong to,
-//! 9. `marks`, `bars`, `highlights`, `order`: frames and lines that grew, words that got or lost a line
-//!    or a bar, what came to lie on top,
-//! 10. `spots`, `regions`, `notes`, `causes`: what the reader gets.
+//! 9. `stripes`: the grounds of rows, which alternate when a row was added,
+//! 10. `marks`, `bars`, `highlights`, `order`: frames and lines that grew, words that got or lost a line
+//!     or a bar, what came to lie on top,
+//! 11. `spots`, `regions`, `notes`, `causes`: what the reader gets.
 
 mod align;
 mod bars;
@@ -38,6 +39,7 @@ mod rows;
 mod rules;
 mod slots;
 mod spots;
+mod stripes;
 mod travel;
 mod wording;
 
@@ -55,6 +57,7 @@ use noise::{Facts, Ruled};
 use notes::Noted;
 use partners::Search;
 use regions::Mark;
+use rules::Rules;
 use spots::View;
 
 use crate::Level;
@@ -103,9 +106,11 @@ pub fn compare(
     gaps::fill(&mut links);
     let facts = Facts { documents, partners, running: &running };
     let ruled = noise::ignore(&mut links, &facts, pairs, settings);
-    let borders = borders::settle(&mut links);
+    let rules = Sides { before: Rules::new(&old), after: Rules::new(&new) };
+    let mut borders = borders::settle(&mut links, &rules);
+    let stripes = stripes::settle(&mut links, &rules, &mut borders);
     marks::join_resized(&mut links, &borders, pairs);
-    let marks = Marks::new(&links, &borders, pairs);
+    let marks = Marks::new(&links, &borders, stripes, pairs);
     let limit = settings.shift_limit - ROUNDING;
     let of_pages = pairs.iter().copied().collect();
     let levels = Levels { links: &links, marks: &marks, limit, pairs: of_pages, ruled: &ruled };

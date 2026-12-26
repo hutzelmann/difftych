@@ -1,0 +1,41 @@
+\documentclass{article}
+\usepackage[paperwidth=200pt, paperheight=140pt, margin=20pt]{geometry}
+\usepackage[table]{xcolor}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\rowcolors{2}{gray!25}{white}
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+Bert & 15 & blue \\
+Carl Maximilian & 19 & green \\
+Dora & 23 & grey \\
+Emil & 31 & black \\
+Fred & 44 & white \\
+\end{tabular}
+\newpage
+Upright lines
+
+\medskip
+\rowcolors{2}{gray!25}{white}
+\begin{tabular}{|l|l|l|}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+Bert & 15 & blue \\
+Carl Maximilian & 19 & green \\
+Dora & 23 & grey \\
+\end{tabular}
+\newpage
+One yellow row
+
+\medskip
+\rowcolors{2}{}{}
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+\rowcolor{yellow!50} Bert & 15 & blue \\
+Carl Maximilian & 19 & green \\
+Dora & 23 & grey \\
+\end{tabular}
+\end{document}

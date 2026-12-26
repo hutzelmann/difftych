@@ -8,6 +8,7 @@ source = ["before.tex", "after.tex"]
 before = 1
 after = 1
 status = "changed"
+notes = ["stripes-alternate"]
 
 [page.expect.before]
 rest = "shifted"
@@ -15,6 +16,6 @@ unchanged = ["Mill 214"]
 spots = [[22, 30, 30, 46], [75, 30, 83, 46]]
 
 [page.expect.after]
-changed = ["Well 73"]
+changed = ["Well 73", [19.9, 31.9, 95.4, 43.8]]
 rest = "shifted"
 unchanged = ["Mill 214"]

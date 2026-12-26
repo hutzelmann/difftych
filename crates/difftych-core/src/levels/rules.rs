@@ -201,7 +201,8 @@ fn is_plain(element: &Element) -> bool {
         && matches!(element.paint, Some(Paint::Color(_)))
 }
 
-/// Joins level pieces that go on in one another, and boxes side by side. Upright lines stay in pieces,
+/// Joins level pieces that go on in one another, and boxes side by side, also with an upright line of the
+/// table between them. Upright lines stay in pieces,
 /// one for each row.
 fn whole(side: &Side<'_>, page: usize, mut pieces: Vec<usize>, is_band: bool) -> Vec<Rule> {
     let area = |i: usize| side.items[i].area;
@@ -218,7 +219,7 @@ fn whole(side: &Side<'_>, page: usize, mut pieces: Vec<usize>, is_band: bool) ->
             let line = &rules[*rule].area;
             let flush = (line.top - ink.top).abs() <= FLUSH && (line.bottom - ink.bottom).abs() <= FLUSH;
             flush
-                && ink.left <= line.right + FLUSH
+                && ink.left <= line.right + if is_band { TOUCH } else { FLUSH }
                 && paint(side, rules[*rule].pieces[0]) == paint(side, piece)
         });
         if let Some(rule) = goes_on {

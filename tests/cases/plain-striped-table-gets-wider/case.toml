@@ -1,0 +1,57 @@
+id = "plain-striped-table-gets-wider"
+spec = "levels"
+scenario = "A striped table gets wider with its words"
+source = ["before.tex", "after.tex"]
+
+# The first column gets wider with one name, and with it the grey ground of its other rows.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [
+  { code = "frame-grown", text = "a frame changed its size with its content: 103.3 × 59.8 pt → 149.5 × 59.8 pt" },
+]
+
+[page.expect.before]
+rest = "shifted"
+unchanged = ["Name", "Anna", "Bert", "Carl", "Dora", "Emil", "Fred"]
+spots = [[43, 55, 50, 67]]
+
+[page.expect.after]
+changed = ["Maximilian"]
+rest = "shifted"
+unchanged = ["Name", "Anna", "Bert", "Carl", "Dora", "Emil", "Fred"]
+
+# The same with upright lines between the grounds of the cells.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = [{ code = "frame-grown", text = "103.5 × 35.9 pt → 149.8 × 35.9 pt" }]
+
+[page.expect.before]
+rest = "shifted"
+unchanged = ["Upright lines", "Name", "Anna", "Bert", "Carl", "Dora"]
+spots = [[43, 73, 50, 87]]
+
+[page.expect.after]
+changed = ["Maximilian"]
+rest = "shifted"
+unchanged = ["Upright lines", "Name", "Anna", "Bert", "Carl", "Dora"]
+
+# Only one row has a ground.
+[[page]]
+before = 3
+after = 3
+status = "changed"
+notes = ["frame-grown"]
+
+[page.expect.before]
+rest = "shifted"
+unchanged = ["One yellow row", "Name", "Anna", "Bert", "Carl", "Dora"]
+spots = [[43, 73, 50, 87]]
+
+[page.expect.after]
+changed = ["Maximilian"]
+rest = "shifted"
+unchanged = ["One yellow row", "Name", "Anna", "Bert", "Carl", "Dora"]

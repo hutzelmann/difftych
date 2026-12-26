@@ -3,11 +3,11 @@
 //! The line or bar may be a new one, or one that stood at other words before. So the words tell
 //! whether something changed, not the way of the bar: a bar that goes with its words changes nothing.
 //! Two things look like a bar that went to other words and are none: the rules of a table, and the
-//! ground of every second row, which all change places when a row is added.
+//! ground of every second row, which `stripes` settles.
 
 use std::collections::BTreeMap;
 
-use difftych_model::{Color, Content, Element, Mode, Paint, Rect};
+use difftych_model::{Content, Element, Mode, Paint, Rect};
 
 use super::bars::is_level;
 use super::items::Side;
@@ -30,8 +30,6 @@ const COVERED: f32 = 0.6;
 const LEFT: f32 = 0.2;
 /// Ends are the same within so much, in pt.
 const SAME: f32 = 0.5;
-/// The space between the grounds of every second row, by their height. Rows may differ in height.
-const EVERY_SECOND: [f32; 2] = [0.5, 1.6];
 /// Pages with more lines or bars than this are plots.
 const MOST: usize = 2000;
 
@@ -40,24 +38,24 @@ struct Highlight {
     items: Vec<usize>,
     area: Rect,
     is_line: bool,
+    /// Whether it differs only because of a change elsewhere, as the stripes of a table.
+    is_quiet: bool,
 }
 
 /// What may highlight words on a page.
 struct Page {
     words: Vec<usize>,
     found: Vec<Highlight>,
-    /// The colours that every second row of a table has.
-    stripes: Vec<Color>,
 }
 
 type Sheets = BTreeMap<usize, Page>;
 
 /// Marks the words that got or lost a line or a bar, on both sides.
-pub fn mark(links: &Links<'_, '_>, changed: &mut Sides<Vec<bool>>) {
+pub fn mark(links: &Links<'_, '_>, changed: &mut Sides<Vec<bool>>, quiet: &Sides<Vec<bool>>) {
     let (before, after) = (links.sides.before, links.sides.after);
     let old = of_changed(before, &changed.before);
     let new = of_changed(after, &changed.after);
-    let sheets = Sides { before: sheets(before), after: sheets(after) };
+    let sheets = Sides { before: sheets(before, &quiet.before), after: sheets(after, &quiet.after) };
     let lost = gone((before, &sheets.before), (after, &sheets.after), &links.before);
     let got = gone((after, &sheets.after), (before, &sheets.before), &links.after);
     for word in old.into_iter().chain(lost.words) {
@@ -96,15 +94,17 @@ fn words(side: &Side<'_>, page: usize) -> Vec<usize> {
     side.on(page).filter(|i| side.items[*i].is_word()).collect()
 }
 
-fn sheets(side: &Side<'_>) -> Sheets {
+fn sheets(side: &Side<'_>, quiet: &[bool]) -> Sheets {
     let sheet = |page: usize| {
         let drawn: Vec<usize> = side.on(page).filter(|i| !side.items[*i].is_word()).collect();
         let mut found = highlights(side, &drawn);
         if found.len() > MOST {
             found.clear();
         }
-        let stripes = stripes(side, &found);
-        (page, Page { words: words(side, page), found, stripes })
+        for one in &mut found {
+            one.is_quiet = one.items.iter().all(|item| quiet[*item]);
+        }
+        (page, Page { words: words(side, page), found })
     };
     side.pages().map(sheet).collect()
 }
@@ -122,15 +122,15 @@ fn gone(here: (&Side<'_>, &Sheets), there: (&Side<'_>, &Sheets), links: &[Option
     let mut gone = Gone::default();
     for sheet in here.1.values() {
         for (n, one) in sheet.found.iter().enumerate() {
-            let Some((element, color)) = plain(here.0, one) else { continue };
-            if sheet.stripes.contains(&color) || is_rule(sheet, n) {
+            let Some(element) = plain(here.0, one) else { continue };
+            if one.is_quiet || is_rule(sheet, n) {
                 continue;
             }
             let words = at(here.0, &sheet.words, one);
             let lost = |word: &usize| {
                 links[*word].is_some_and(|link| {
                     let other = &there.1[&there.0.items[link.item].page];
-                    !other.stripes.contains(&color) && !has(there.0, other, link.item, (one, element))
+                    !has(there.0, other, link.item, (one, element))
                 })
             };
             let lost: Vec<usize> = words.iter().copied().filter(lost).collect();
@@ -154,10 +154,10 @@ fn has(side: &Side<'_>, sheet: &Page, word: usize, (like, element): (&Highlight,
 }
 
 /// The first element of a line or bar in one colour.
-fn plain<'a>(side: &Side<'a>, one: &Highlight) -> Option<(&'a Element, Color)> {
+fn plain<'a>(side: &Side<'a>, one: &Highlight) -> Option<&'a Element> {
     let element: &'a Element = side.elements(one.items[0]).first().copied()?;
     match (&element.content, &element.paint) {
-        (Content::Path { .. }, Some(Paint::Color(color))) => Some((element, *color)),
+        (Content::Path { .. }, Some(Paint::Color(_))) => Some(element),
         _ => None,
     }
 }
@@ -171,34 +171,6 @@ fn is_rule(sheet: &Page, one: usize) -> bool {
 
 fn same_ends(a: &Rect, b: &Rect) -> bool {
     (a.left - b.left).abs() <= SAME && (a.right - b.right).abs() <= SAME
-}
-
-/// The colours of bars that stand below each other with room for one row between them.
-fn stripes(side: &Side<'_>, found: &[Highlight]) -> Vec<Color> {
-    let bars = found.iter().filter(|one| !one.is_line);
-    let mut bars: Vec<(Color, Rect)> = bars.filter_map(|one| Some((plain(side, one)?.1, one.area))).collect();
-    bars.sort_by(|a, b| a.1.top.total_cmp(&b.1.top));
-    let mut stripes = Vec::new();
-    for (n, (color, area)) in bars.iter().enumerate() {
-        if stripes.contains(color) {
-            continue;
-        }
-        let mut same = bars[n..].iter().filter(|(other, below)| other == color && same_ends(area, below));
-        let mut last = *area;
-        same.next();
-        let spaces: Vec<f32> = same
-            .map(|(_, below)| {
-                let space = (below.top - last.bottom) / last.height();
-                last = *below;
-                space
-            })
-            .collect();
-        let [least, most] = EVERY_SECOND;
-        if spaces.iter().all(|space| *space >= least) && spaces.iter().any(|space| *space <= most) {
-            stripes.push(*color);
-        }
-    }
-    stripes
 }
 
 /// The lines and bars among drawings, with short strokes in a row as one line.
@@ -217,11 +189,16 @@ fn highlights(side: &Side<'_>, drawn: &[usize]) -> Vec<Highlight> {
                 last.area = last.area.union(&area);
                 last.items.push(item);
             }
-            _ => found.push(Highlight { items: vec![item], area, is_line: true }),
+            _ => found.push(Highlight { items: vec![item], area, is_line: true, is_quiet: false }),
         }
     }
     let bars = drawn.iter().copied().filter(|i| area(i).height() > THIN && is_filled(side, *i));
-    found.extend(bars.map(|item| Highlight { items: vec![item], area: area(&item), is_line: false }));
+    found.extend(bars.map(|item| Highlight {
+        items: vec![item],
+        area: area(&item),
+        is_line: false,
+        is_quiet: false,
+    }));
     found
 }
 
