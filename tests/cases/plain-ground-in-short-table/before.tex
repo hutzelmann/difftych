@@ -1,0 +1,83 @@
+\documentclass{article}
+\usepackage[paperwidth=200pt, paperheight=140pt, margin=20pt]{geometry}
+\usepackage[table]{xcolor}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+Two rows below the grey one
+
+\medskip
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+\rowcolor{gray!25} Bert & 15 & blue \\
+Carl & 19 & green \\
+Dora & 23 & grey \\
+\end{tabular}
+\newpage
+Three rows above the grey one
+
+\medskip
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+Bert & 15 & blue \\
+\rowcolor{gray!25} Carl & 19 & green \\
+\end{tabular}
+\newpage
+The grey row goes up
+
+\medskip
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+\rowcolor{gray!25} Bert & 15 & blue \\
+\end{tabular}
+\newpage
+A yellow row at the place of a stripe
+
+\medskip
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+\rowcolor{yellow!50} Bert & 15 & blue \\
+\end{tabular}
+\newpage
+A grey row below a grey head
+
+\medskip
+\begin{tabular}{lll}
+\rowcolor{gray!25} Name & Plot & Flag \\
+\rowcolor{gray!25} Anna & 12 & red \\
+Bert & 15 & blue \\
+\end{tabular}
+\newpage
+Other words on the grey row
+
+\medskip
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+\rowcolor{gray!25} Bert & 15 & blue \\
+\end{tabular}
+\newpage
+No row was grey
+
+\medskip
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+Anna & 12 & red \\
+\end{tabular}
+\newpage
+Lines around the grey row
+
+\medskip
+\begin{tabular}{lll}
+Name & Plot & Flag \\
+\hline
+\rowcolor{gray!25} Bert & 15 & blue \\
+\hline
+Carl & 19 & green \\
+Dora & 23 & grey \\
+Emil & 31 & black \\
+\end{tabular}
+\end{document}

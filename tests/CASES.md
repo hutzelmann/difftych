@@ -220,7 +220,7 @@ show are made as the [README](README.md#images) says.
 | `D22-cut-file` | LaTeX, then `qpdf` and a cut in `decks/lecture/build.sh` | the file has to be broken |
 | most of `G1` to `G15`, `D1-slide-inserted`, `M16-page-split`, `plain-line-in-list`, `plain-word-and-lines` | Marp, `decks/garden/build.sh` | they are about PDFs that Marp writes, or use the same deck |
 | `plain-table-in-marp` | Marp, one call for each side | Marp draws the borders of each cell by themselves |
-| `plain-striped-table-gets-wider-in-marp`, `plain-cell-grounds-in-marp` | Marp, one call for each side | Marp draws the ground of each cell by itself |
+| `plain-striped-table-gets-wider-in-marp`, `plain-cell-grounds-in-marp`, `plain-single-stripe-in-marp` | Marp, one call for each side | Marp draws the ground of each cell by itself |
 | `plain-row-flows-in-marp` | Marp, one call for each side | Marp centres each slide from top to bottom |
 | `plain-soft-shadow-moves` | Marp, one call for each side | a browser draws a soft shadow as an image, with other pixels at each place |
 | `plain-table-line-in-large-type`, `plain-table-goes-over-the-page`, `plain-table-part-gets-wider`, `plain-underline-in-pieces`, `plain-paragraph-breaks-earlier`, `plain-formula-with-letters-of-its-own`, `plain-row-between-lines-in-one-piece`, `plain-built-without-tags`, `plain-pattern-changes` | Typst, one call for each side | they are about what Typst does in its own way, or came from there |

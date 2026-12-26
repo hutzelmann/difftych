@@ -1,0 +1,132 @@
+id = "plain-ground-in-short-table"
+spec = "levels"
+scenario = "The ground of a row changes in another way"
+also = [{ spec = "levels", scenario = "A highlight stands where a stripe would" }]
+source = ["before.tex", "after.tex"]
+
+# With stripes the second row below the grey one would be grey too, so it is a highlight.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Bert 15 blue", "Dora 23 grey", [19.9, 50.8, 122.7, 62.7]]
+shifted = ["Carl 19 green"]
+spots = [[22, 48, 30, 64], [59, 48, 67, 64], [89, 48, 98, 64]]
+
+[page.expect.after]
+changed = ["Ines 73 pink", "Bert 15 blue"]
+shifted = ["Carl 19 green"]
+any = [[19.9, 50.8, 122.7, 62.7]]
+spots = [[22, 76, 30, 92], [59, 76, 67, 92], [89, 76, 98, 92]]
+
+# The third row above the grey one would be grey too.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Carl 19 green", [19.9, 74.7, 122.7, 86.6]]
+spots = [[22, 72, 30, 88], [59, 72, 67, 88], [89, 72, 98, 88]]
+
+[page.expect.after]
+changed = ["Ines 73 pink", "Carl 19 green"]
+any = [[19.9, 74.7, 122.7, 86.6]]
+
+# The grey row was the second one below the head and is the first.
+[[page]]
+before = 3
+after = 3
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Anna 12 red", "Bert 15 blue"]
+any = [[19.9, 62.7, 118.6, 74.7]]
+
+[page.expect.after]
+changed = ["Ines 73 pink", "Bert 15 blue"]
+any = [[19.9, 50.8, 118.6, 62.7]]
+
+# This may be a highlight, but nothing in the PDF tells it from a stripe: only the new row is marked,
+# and the note says the rest.
+[[page]]
+before = 4
+after = 4
+status = "changed"
+notes = ["stripes-alternate"]
+
+[page.expect.before]
+shifted = ["Bert 15 blue"]
+spots = [[22, 60, 30, 76], [59, 60, 67, 76], [89, 60, 98, 76]]
+
+[page.expect.after]
+changed = ["Ines 73 pink", [19.9, 62.7, 118.6, 74.7]]
+shifted = ["Bert 15 blue"]
+
+# Stripes would not make two rows grey that follow each other, the head and the one below it.
+[[page]]
+before = 5
+after = 5
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Anna 12 red", [19.9, 50.8, 118.6, 62.7]]
+shifted = ["Bert 15 blue"]
+spots = [[22, 48, 30, 64], [59, 48, 67, 64], [89, 48, 98, 64]]
+
+[page.expect.after]
+changed = ["Ines 73 pink", "Anna 12 red"]
+shifted = ["Bert 15 blue"]
+any = [[19.9, 50.8, 118.6, 62.7]]
+
+# Another row stands on the grey ground, which stayed as it was.
+[[page]]
+before = 6
+after = 6
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Bert 15 blue"]
+unchanged = [[19.9, 62.7, 118.6, 74.7]]
+
+[page.expect.after]
+changed = ["Ines 73 pink"]
+unchanged = [[19.9, 62.7, 118.6, 74.7]]
+
+# There was no grey row that could tell of stripes.
+[[page]]
+before = 7
+after = 7
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Anna 12 red"]
+spots = [[22, 48, 30, 64], [59, 48, 67, 64], [89, 48, 98, 64]]
+
+[page.expect.after]
+changed = ["Ines 73 pink", "Anna 12 red", [19.9, 62.7, 118.6, 74.7]]
+
+# The two lines around the grey row are not the borders of the table: three more rows stand below.
+[[page]]
+before = 8
+after = 8
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Bert 15 blue", [19.9, 51.1, 122.7, 63.1]]
+shifted = ["Carl 19 green", "Dora 23 grey", "Emil 31 black"]
+spots = [[22, 48, 30, 65], [59, 48, 67, 65], [89, 48, 98, 65]]
+
+[page.expect.after]
+changed = ["Ines 73 pink", "Bert 15 blue"]
+shifted = ["Carl 19 green", "Dora 23 grey", "Emil 31 black"]
+any = [[19.9, 51.1, 122.7, 63.1]]

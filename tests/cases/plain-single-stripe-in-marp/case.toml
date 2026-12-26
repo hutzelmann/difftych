@@ -1,0 +1,82 @@
+id = "plain-single-stripe-in-marp"
+spec = "levels"
+scenario = "The rows of a striped table get the other ground"
+also = [{ spec = "levels", scenario = "A row is added to a table with striped rows" }]
+source = ["before.md", "after.md"]
+build = "marp --pdf before.md && marp --pdf after.md"
+
+# Two rows below the head, as Marp shows them by default: the second one is grey. The new row is grey now
+# and "Bert" is white. The slide is centred, so what stands above the new row goes up.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["stripes-alternate"]
+
+[page.expect.before]
+rest = "shifted"
+spots = [[65, 292, 74, 318], [149, 292, 158, 318], [211, 292, 220, 318]]
+
+[page.expect.after]
+changed = ["Ines 73 pink", [59.2, 281.2, 270.8, 323.2]]
+rest = "shifted"
+
+# The grey ground stays where it was, and so do the title and the head.
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+notes = ["stripes-alternate"]
+
+[page.expect.before]
+rest = "shifted"
+unchanged = ["Two rows change places", "Name Plot Flag"]
+
+[page.expect.after]
+rest = "shifted"
+unchanged = ["Two rows change places", "Name Plot Flag"]
+
+# The head has a ground of its own, and the first row below it is the grey one.
+[[page]]
+before = 3
+after = 3
+status = "changed"
+notes = ["stripes-alternate"]
+
+[page.expect.before]
+rest = "shifted"
+spots = [[65, 292, 74, 318], [149, 292, 158, 318], [211, 292, 220, 318]]
+
+[page.expect.after]
+changed = ["Ines 73 pink", [59.2, 283.5, 270.0, 323.2]]
+rest = "shifted"
+
+# "Bert" had the only grey ground, now "Ines" and "Carl" have one. The sentence below is no row.
+[[page]]
+before = 4
+after = 4
+status = "changed"
+notes = ["stripes-alternate"]
+
+[page.expect.before]
+rest = "shifted"
+spots = [[65, 270, 74, 296], [149, 270, 158, 296], [211, 270, 220, 296]]
+
+[page.expect.after]
+changed = ["Ines 73 pink", [59.2, 259.5, 285.8, 302.2]]
+rest = "shifted"
+
+# The rows of the upper table do not count for the lower one.
+[[page]]
+before = 5
+after = 5
+status = "changed"
+notes = ["stripes-alternate"]
+
+[page.expect.before]
+rest = "shifted"
+spots = [[65, 384, 74, 410], [149, 384, 158, 410], [211, 384, 220, 410]]
+
+[page.expect.after]
+changed = ["Ines 73 pink", [59.2, 373.5, 270.8, 415.5]]
+rest = "shifted"

@@ -451,15 +451,28 @@ SHALL the words that get or lose it.
 #### Scenario: The rows of a striped table get the other ground
 - **WHEN** a row is added to, removed from or moved in a striped table, also one with two colours in
   turn, with a row of several lines, with a head in another colour, or with room for one stripe before
+  or on both sides
 - **THEN** no word and no ground of another row is changed, and one note says that the stripes
   alternate
 
 #### Scenario: The ground of a row changes in another way
 - **WHEN** a single row with a ground loses it to another row, stripes get another colour, a table gets
-  stripes, the stripes go to the other rows although no row was added, removed or moved, or grounds
-  get wider although no word changed
+  stripes, the stripes go to the other rows although no row was added, removed or moved, grounds get
+  wider although no word changed, or the only row of a table had no ground and gets one with a new row
+  above it
 - **THEN** these grounds and the words that got or lost them are changed, and there is no note about
   stripes
+
+### Requirement: Tables with room for one stripe
+A single ground below the head SHALL count as a stripe when the table has room for no second one, before
+and after: at most two rows above it, the head among them, and at most one below. It SHALL have the same
+colour and stand in the same row of the table on both sides.
+
+#### Scenario: A highlight stands where a stripe would
+- **WHEN** the only highlighted row of a table with room for one stripe loses its highlight to a new row
+  at the same place
+- **THEN** the new row and its ground are changed, the old row keeps the level its own shift gives, and
+  only the note tells that it lost its ground, since the PDF does not tell a highlight from a stripe
 
 ### Requirement: Any program
 The levels SHALL follow from how a page looks, not from how the program that wrote the PDF draws it.

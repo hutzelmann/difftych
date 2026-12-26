@@ -5,6 +5,8 @@
 //! that got larger with changed words in its table gets no mark either. A ground that differs in any
 //! other way stays changed.
 
+mod single;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use difftych_model::{Paint, Rect};
@@ -82,11 +84,12 @@ enum Fate {
 pub fn settle(links: &mut Links<'_, '_>, rules: &Sides<Rules>, borders: &mut Borders) -> Stripes {
     let mut stripes = Stripes::default();
     let (before, after) = (links.before.clone(), links.after.clone());
-    let old = Half::new(links.sides.before, &rules.before, &before);
-    let new = Half::new(links.sides.after, &rules.after, &after);
+    let mut old = Half::new(links.sides.before, &rules.before, &before);
+    let mut new = Half::new(links.sides.after, &rules.after, &after);
     if old.tables.is_empty() && new.tables.is_empty() {
         return stripes;
     }
+    single::find(&mut old, &mut new);
     stripes.cells = Sides { before: old.cells(), after: new.cells() };
     let mut taken = HashSet::new();
     for band in old.bands() {
@@ -257,16 +260,18 @@ impl<'l, 's, 'a> Half<'l, 's, 'a> {
     /// Whether the lines between two grounds are one row with a cell of several lines: only one of them
     /// has words in all cells.
     fn is_broken_row(&self, page: usize, between: &Rect) -> bool {
-        let cells = |line: &[usize]| {
-            let mut areas: Vec<Rect> = line.iter().map(|word| self.side.items[*word].area).collect();
-            areas.sort_by(|a, b| a.left.total_cmp(&b.left));
-            let wide = CELL * line.first().map_or(0.0, |word| self.size(*word));
-            1 + areas.windows(2).filter(|two| two[1].left - two[0].right > wide).count()
-        };
         let cells: Vec<usize> =
-            self.lines(self.words(page, between)).iter().map(|line| cells(line)).collect();
+            self.lines(self.words(page, between)).iter().map(|line| self.cells_of(line)).collect();
         let most = cells.iter().max();
         cells.iter().filter(|cells| Some(*cells) == most).count() == 1
+    }
+
+    /// The number of cells of a line, by the gaps between its words.
+    fn cells_of(&self, line: &[usize]) -> usize {
+        let mut areas: Vec<Rect> = line.iter().map(|word| self.side.items[*word].area).collect();
+        areas.sort_by(|a, b| a.left.total_cmp(&b.left));
+        let wide = CELL * line.first().map_or(0.0, |word| self.size(*word));
+        1 + areas.windows(2).filter(|two| two[1].left - two[0].right > wide).count()
     }
 
     /// Words by lines, from top to bottom.
@@ -344,8 +349,8 @@ impl<'l, 's, 'a> Half<'l, 's, 'a> {
             there.page == page
                 && other.is_in(*first, &other.head(there))
                 && (table.is_striped || there.is_striped)
-                && self.is_stripe(table, color, other, there)
-                && other.is_stripe(there, color, self, table)
+                && self.is_stripe(table, color, there)
+                && other.is_stripe(there, color, table)
         };
         let Some(there) = other.tables.iter().find(is_like) else { return rest };
         // Whether a row above came, went or changed its place.
@@ -359,26 +364,14 @@ impl<'l, 's, 'a> Half<'l, 's, 'a> {
 
     /// Whether a colour is that of every second row, also in a table that only has room for one such row
     /// while the table `there` has more of them.
-    fn is_stripe(
-        &self,
-        table: &Table<'_>,
-        color: &Paint,
-        other: &Half<'_, '_, '_>,
-        there: &Table<'_>,
-    ) -> bool {
+    fn is_stripe(&self, table: &Table<'_>, color: &Paint, there: &Table<'_>) -> bool {
         if table.stripes.contains(&color) {
             return true;
         }
         let of_color = |band: &&usize| paint(self.side, self.rules.all[**band].pieces[0]) == Some(color);
         let mut bands = table.bands.iter().filter(of_color);
         let (Some(band), None) = (bands.next(), bands.next()) else { return false };
-        let area = self.rules.all[*band].area;
-        let partners = other.words(there.page, &there.reach).into_iter().filter_map(|word| other.links[word]);
-        let words = partners.map(|link| link.item).filter(|word| self.side.items[*word].page == table.page);
-        let (above, below): (Vec<usize>, Vec<usize>) = words
-            .filter(|word| !self.is_in(*word, &area))
-            .partition(|word| self.side.items[*word].area.middle().y < area.top);
-        there.stripes.contains(&color) && [above, below].into_iter().all(|words| self.lines(words).len() <= 1)
+        there.stripes.contains(&color) && self.has_room_for_one(*band)
     }
 
     /// The box of a table with some rows above its first ground.
