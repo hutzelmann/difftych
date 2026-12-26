@@ -16,12 +16,15 @@ use serde::Serialize;
 
 use crate::compare::{self, Side};
 use crate::only::Only;
+use crate::watch::Watch;
 use crate::{Failure, Format, Layout, Pictures};
 use image::Image;
 use look::{Drawn, Light};
 
 /// Between two pages in one picture, in pt.
 const GAP: f32 = 12.0;
+/// What drawing a pair takes at most for each pixel of one side, measured with all layouts and formats.
+const BYTES: f32 = 24.0;
 
 /// What is written to standard output: the spec `pictures`.
 #[derive(Serialize)]
@@ -64,19 +67,27 @@ struct Files {
     both: Option<String>,
 }
 
-pub fn run(arguments: &Pictures) -> Result<(), Failure> {
-    let before = Side::open(&arguments.compare.before)?;
-    let after = Side::open(&arguments.compare.after)?;
+pub fn run(arguments: &Pictures, watch: &Watch) -> Result<(), Failure> {
+    let before = Side::open(&arguments.compare.before, watch)?;
+    let after = Side::open(&arguments.compare.after, watch)?;
     let sides = Sides { before: &before, after: &after };
-    let drawn = drawn(arguments, sides)?;
+    let drawn = drawn(arguments, sides, watch)?;
     std::fs::create_dir_all(&arguments.to)
         .map_err(|error| Failure::Work(format!("{}: {error}", arguments.to.display())))?;
-    let pictures = all(&drawn, |pair| draw(pair, arguments, sides)).map_err(Failure::Work)?;
-    compare::write(&Answer { format: "difftych-pictures", version: 1, dpi: arguments.dpi, pictures })
+    watch.work(format!("drawing {} and {}", before.path.display(), after.path.display()));
+    watch.go_on();
+    let most = drawn.iter().map(|pair| memory(sizes(pair, sides), arguments.dpi)).max().unwrap_or_default();
+    let draw = |pair: &Drawn| {
+        let entry = draw(pair, arguments, sides);
+        watch.go_on();
+        entry
+    };
+    let pictures = all(&drawn, watch.at_once(most), draw).map_err(Failure::Work)?;
+    compare::write(&Answer { format: "difftych-pictures", version: 1, dpi: arguments.dpi, pictures }, watch)
 }
 
 /// The pairs to draw. When pairs are named and the comparison fails, they are still drawn, plain.
-fn drawn(arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<Vec<Drawn>, Failure> {
+fn drawn(arguments: &Pictures, sides: Sides<&Side<'_>>, watch: &Watch) -> Result<Vec<Drawn>, Failure> {
     let settings = compare::settings(&arguments.compare, sides.before, sides.after)?;
     let mut pairs = arguments.compare.pair.clone();
     pairs.sort_by_key(|[before, after]| (*after, *before));
@@ -96,6 +107,7 @@ fn drawn(arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<Vec<Drawn>, Fa
     for message in failures {
         eprintln!("difftych: {message}");
     }
+    watch.work(compare::names(sides.before, sides.after));
     let compared: Result<Comparison, _> = catch_unwind(AssertUnwindSafe(|| plan.compare(&old, &new)));
     let numbers = |pages: &BTreeMap<usize, String>| pages.keys().map(|page| page + 1).collect();
     let mut drawn = match compared {
@@ -118,15 +130,16 @@ fn drawn(arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<Vec<Drawn>, Fa
     Ok(drawn)
 }
 
-/// Runs `work` on all pairs, several at a time, and keeps their order. Of several failures the
+/// Runs `work` on all pairs, at most `at_once` at a time, and keeps their order. Of several failures the
 /// first in that order counts.
 fn all<T: Send>(
     pairs: &[Drawn],
+    at_once: usize,
     work: impl Fn(&Drawn) -> Result<T, String> + Sync,
 ) -> Result<Vec<T>, String> {
     let (next, failed) = (AtomicUsize::new(0), AtomicBool::new(false));
     let done = Mutex::new(BTreeMap::new());
-    let threads = thread::available_parallelism().map_or(1, usize::from).min(pairs.len());
+    let threads = thread::available_parallelism().map_or(1, usize::from).min(pairs.len()).min(at_once);
     thread::scope(|scope| {
         for _ in 0..threads {
             scope.spawn(|| {
@@ -189,10 +202,21 @@ fn sizes(pair: &Drawn, sides: Sides<&Side<'_>>) -> Sides<[f32; 2]> {
     Sides { before: size(pair.before, sides.before), after: size(pair.after, sides.after) }
 }
 
+/// Width and height in pt of the place for each side.
+fn place(Sides { before, after }: Sides<[f32; 2]>) -> [f32; 2] {
+    [0, 1].map(|i| before[i].max(after[i]))
+}
+
+/// About how many bytes it takes to draw a pair.
+fn memory(sizes: Sides<[f32; 2]>, dpi: f32) -> usize {
+    let [width, height] = place(sizes).map(|length| length * dpi / 72.0);
+    (width * height * BYTES) as usize
+}
+
 /// Refuses a pair whose picture is too large, also for its format, before the long work of drawing it.
-fn fits(Sides { before, after }: Sides<[f32; 2]>, arguments: &Pictures) -> Result<(), String> {
+fn fits(sizes: Sides<[f32; 2]>, arguments: &Pictures) -> Result<(), String> {
     let scale = arguments.dpi / 72.0;
-    let [width, height] = [0, 1].map(|i| before[i].max(after[i]));
+    let [width, height] = place(sizes);
     image::can_be_drawn([width * scale, height * scale])?;
     let width = if arguments.layout == Layout::Sides { width } else { 2.0 * width + GAP };
     image::fits([width, height].map(|length| (length * scale) as usize), arguments.format)

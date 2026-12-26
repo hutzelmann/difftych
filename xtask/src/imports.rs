@@ -19,6 +19,7 @@ const RULES: &[(&str, &[&str])] = &[
         "difftych-cli",
         &[
             "clap",
+            "cpu-time",
             "difftych-core",
             "difftych-harness",
             "difftych-hayro",
@@ -26,6 +27,7 @@ const RULES: &[(&str, &[&str])] = &[
             "difftych-model",
             "image-webp",
             "libtest-mimic",
+            "memory-stats",
             "png",
             "serde",
             "serde_json",

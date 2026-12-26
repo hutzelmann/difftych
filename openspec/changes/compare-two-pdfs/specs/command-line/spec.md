@@ -45,6 +45,47 @@ PDF does not have, the call is wrong.
 - **THEN** the exit code is 2 and standard output is empty
 - **TEST** `crates/difftych-cli/tests/only.rs::a_choice_that_cannot_be_is_wrong_usage`
 
+### Requirement: Limits
+`--time-limit <seconds>` SHALL be the most processor time the work may take, of all threads together,
+120 unless given. When pictures are drawn, it SHALL count anew after each finished pair.
+`--memory-limit <MB>` SHALL be the most memory, 2000 unless given. Both SHALL be whole numbers from 1.
+Beyond a limit the exit code SHALL be 1, and the message SHALL name the limit and the file, or both
+files once they are compared or drawn. A limit SHALL never change an answer.
+
+#### Scenario: A page that takes too long
+- **WHEN** a page needs more processor time than the limit
+- **THEN** the exit code is 1, standard output is empty and the message names the file and the option
+- **TEST** `crates/difftych-cli/tests/limits.rs::a_page_that_takes_too_long_ends_at_the_time_limit`
+
+#### Scenario: A small file that unpacks to much
+- **WHEN** the content of a page unpacks to more than the memory limit
+- **THEN** the exit code is 1, standard output is empty and the message names the file and the option
+- **TEST** `crates/difftych-cli/tests/limits.rs::a_small_file_that_unpacks_to_much_ends_at_the_memory_limit`
+
+#### Scenario: A limit that cannot be
+- **WHEN** a limit is 0 or no whole number
+- **THEN** the exit code is 2 and standard output is empty
+- **TEST** `crates/difftych-cli/tests/limits.rs::a_limit_of_nothing_is_wrong_usage`
+
+#### Scenario: Less memory for pictures
+- **WHEN** the memory limit leaves room for a few pictures only
+- **THEN** so many are drawn at once, and at least one
+- **TEST** `crates/difftych-cli/src/watch.rs::as_much_is_done_at_once_as_there_is_room_for`
+
+### Requirement: Always an answer or a message
+Every call SHALL end with an answer or a message, whatever a PDF holds, also when the system ends the
+work, as when it has no more memory to give. When the caller ends the program, the work SHALL end too.
+
+#### Scenario: A file that breaks the program
+- **WHEN** an image claims a size for which no system has the memory
+- **THEN** the exit code is 1 and there is a message
+- **TEST** `crates/difftych-cli/tests/limits.rs::a_file_that_breaks_the_program_gives_a_message_too`
+
+#### Scenario: The caller gives up
+- **WHEN** the caller ends the program during the work
+- **THEN** no process of it goes on
+- **TEST** `crates/difftych-cli/tests/limits.rs::nothing_goes_on_when_the_caller_ends_the_program`
+
 ### Requirement: Exit codes
 The exit code SHALL be 0 when the work is done, 1 when it failed and 2 when the program was called
 in a wrong way. After a failure standard output SHALL be empty, and standard error SHALL name the

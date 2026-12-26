@@ -1,13 +1,18 @@
 //! The command line of difftych.
 
+mod apart;
 mod compare;
 mod only;
 mod pictures;
+mod watch;
 
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
+
+use crate::watch::Watch;
 
 /// Compares two PDFs and shows what is unchanged, only shifted or changed.
 #[derive(Parser)]
@@ -50,6 +55,20 @@ struct Compare {
     /// The same for a page of the later PDF
     #[arg(long, value_name = "PAGE", value_parser = page, conflicts_with = "pair")]
     only_after: Vec<usize>,
+    #[command(flatten)]
+    limits: Limits,
+}
+
+/// What the work may take. Beyond it the program ends with a message.
+#[derive(Args, Clone, Copy)]
+struct Limits {
+    /// The most seconds of processor time, of all threads together. When pictures are drawn the time
+    /// counts anew after each pair
+    #[arg(long, value_name = "SECONDS", default_value_t = 120, value_parser = clap::value_parser!(u64).range(1..))]
+    time_limit: u64,
+    /// The most memory in MB. With less, fewer pictures are drawn at once
+    #[arg(long, value_name = "MB", default_value_t = 2000, value_parser = memory)]
+    memory_limit: usize,
 }
 
 #[derive(Args)]
@@ -102,15 +121,32 @@ enum Failure {
 }
 
 fn main() -> ExitCode {
-    let done = match Arguments::parse().command {
-        Command::Compare(arguments) => compare::run(&arguments),
-        Command::Pictures(arguments) => pictures::run(&arguments),
-    };
-    let (code, message) = match done {
-        Ok(()) => return ExitCode::SUCCESS,
-        Err(Failure::Work(message)) => (1, message),
-        Err(Failure::Usage(message)) => (2, message),
-    };
+    // Wrong usage ends here already.
+    let arguments = Arguments::parse();
+    if apart::is_worker() {
+        return work(arguments.command);
+    }
+    match apart::work() {
+        Some(Ok(code)) => code,
+        Some(Err(message)) => fail(&message, 1),
+        None => work(arguments.command),
+    }
+}
+
+fn work(command: Command) -> ExitCode {
+    let done = catch_unwind(AssertUnwindSafe(|| match command {
+        Command::Compare(arguments) => compare::run(&arguments, &Watch::start(arguments.limits)),
+        Command::Pictures(arguments) => pictures::run(&arguments, &Watch::start(arguments.compare.limits)),
+    }));
+    match done {
+        Ok(Ok(())) => ExitCode::SUCCESS,
+        Ok(Err(Failure::Work(message))) => fail(&message, 1),
+        Ok(Err(Failure::Usage(message))) => fail(&message, 2),
+        Err(_) => fail("the work broke off by a fault in difftych; a PDF may be broken", 1),
+    }
+}
+
+fn fail(message: &str, code: u8) -> ExitCode {
     eprintln!("difftych: {message}");
     ExitCode::from(code)
 }
@@ -118,6 +154,11 @@ fn main() -> ExitCode {
 fn length(text: &str) -> Result<f32, String> {
     let value = text.parse::<f32>().ok().filter(|value| value.is_finite() && *value >= 0.0);
     value.ok_or_else(|| "not a length in pt".into())
+}
+
+fn memory(text: &str) -> Result<usize, String> {
+    let limit = text.parse::<usize>().ok().filter(|limit| *limit > 0);
+    limit.ok_or_else(|| "not a number of MB".into())
 }
 
 fn resolution(text: &str) -> Result<f32, String> {

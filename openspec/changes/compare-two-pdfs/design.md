@@ -120,6 +120,16 @@ start difftych, read its answer and show it in their own way.
   takes more room than a lossy file would.
 - **Command line and JSON are the interface.** Starting the program is cheap, so there is no
   server and no binding.
+- **Limits from outside.** What a PDF costs is not known before: 3 MB can unpack to gigabytes, and
+  200,000 dots on one page keep the comparison busy for minutes. A count for each such way would never be
+  complete. So a thread looks at the processor time and the memory of the program every 5 ms. The limits
+  are far above what real documents take: comparing 1200 with 1350 pages takes about 10 s of processor
+  time and less than 700 MB. Near a limit one computer may give an answer and a slower one a message, but
+  never two different answers. Up to some 100 MB may be filled before the limit is noticed.
+- **Work in a second process.** When memory cannot be given or a stack is full, the system ends a process
+  without a chance to say anything. So difftych starts itself once more for the work, and the first
+  process waits and says what happened. This takes 1 to 2 ms. Where no other program may be started, the
+  work is done in the first process.
 
 ### What a reader sees
 
@@ -256,7 +266,8 @@ Open:
   One that needs a password is refused with a message; there is no way to give the password. Encrypted
   for certificates is refused too. When an encrypted file has lost its end, the key may be lost with
   it, and then its pages are unreadable.
-- **No limit** of time or memory can be set for a page.
+- **Stopping.** hayro cannot be stopped while it reads a page, nor told how much memory it may take. So
+  the limits are for the whole program, see "Limits from outside".
 
 ## Risks / Trade-offs
 

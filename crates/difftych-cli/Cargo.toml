@@ -17,11 +17,13 @@ harness = false
 
 [dependencies]
 clap.workspace = true
+cpu-time.workspace = true
 difftych-core.workspace = true
 difftych-hayro.workspace = true
 difftych-light.workspace = true
 difftych-model.workspace = true
 image-webp.workspace = true
+memory-stats.workspace = true
 png.workspace = true
 serde.workspace = true
 serde_json.workspace = true

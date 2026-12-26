@@ -12,6 +12,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::only::Only;
+use crate::watch::Watch;
 use crate::{Compare, Failure, Rule};
 
 /// The document the spec `result-format` describes.
@@ -61,11 +62,12 @@ pub struct Side<'a> {
     sha256: String,
     pub pdf: Pdf,
     pub overview: Overview,
+    watch: &'a Watch,
 }
 
-pub fn run(arguments: &Compare) -> Result<(), Failure> {
-    let before = Side::open(&arguments.before)?;
-    let after = Side::open(&arguments.after)?;
+pub fn run(arguments: &Compare, watch: &Watch) -> Result<(), Failure> {
+    let before = Side::open(&arguments.before, watch)?;
+    let after = Side::open(&arguments.after, watch)?;
     let settings = settings(arguments, &before, &after)?;
     let plan = Plan::new(&before.overview, &after.overview, &settings);
     let to_read = plan.to_read();
@@ -74,26 +76,38 @@ pub fn run(arguments: &Compare) -> Result<(), Failure> {
     let more = plan.also_to_read(&old, &new);
     old.extend(before.read(&more.before)?);
     new.extend(after.read(&more.after)?);
+    watch.work(names(&before, &after));
+    let files = [before.file(), after.file()];
+    // All that is needed is read. The files with what hayro unpacked can be a large part of the memory.
+    drop((before.pdf, after.pdf));
     let mut comparison = plan.compare(&old, &new);
+    drop((old, new));
     let only = Only::new(arguments);
     only.cut(&mut comparison);
+    let [before, after] = files;
     let answer = Answer {
         format: "difftych-result",
         version: 1,
         difftych: env!("CARGO_PKG_VERSION"),
         options: Options::new(&settings, &only),
-        before: before.into_file(),
-        after: after.into_file(),
+        before,
+        after,
         comparison,
     };
-    write(&answer)
+    write(&answer, watch)
+}
+
+/// Both files, for a message about the two together.
+pub fn names(before: &Side<'_>, after: &Side<'_>) -> String {
+    format!("comparing {} with {}", before.path.display(), after.path.display())
 }
 
 /// One line of JSON on standard output.
-pub fn write(answer: &impl Serialize) -> Result<(), Failure> {
+pub fn write(answer: &impl Serialize, watch: &Watch) -> Result<(), Failure> {
     let write = || -> std::io::Result<()> {
         let mut json = serde_json::to_vec(answer)?;
         json.push(b'\n');
+        watch.end();
         let mut output = std::io::stdout().lock();
         output.write_all(&json)?;
         output.flush()
@@ -136,7 +150,8 @@ pub fn settings(arguments: &Compare, before: &Side<'_>, after: &Side<'_>) -> Res
 }
 
 impl<'a> Side<'a> {
-    pub fn open(path: &'a Path) -> Result<Self, Failure> {
+    pub fn open(path: &'a Path, watch: &'a Watch) -> Result<Self, Failure> {
+        watch.work(path.display().to_string());
         let failed = |error: &dyn std::fmt::Display| Failure::Work(format!("{}: {error}", path.display()));
         let bytes = std::fs::read(path).map_err(|error| failed(&error))?;
         let sha256 = Sha256::digest(&bytes).iter().fold(String::new(), |mut text, byte| {
@@ -154,7 +169,7 @@ impl<'a> Side<'a> {
             eprintln!("difftych: {}: {problem}", path.display());
         }
         let digests = pdf.digests().map_err(|error| failed(&error))?;
-        Ok(Self { path, sha256, pdf, overview: Overview { document, digests } })
+        Ok(Self { path, sha256, pdf, overview: Overview { document, digests }, watch })
     }
 
     fn read(&self, pages: &[usize]) -> Result<Pages, Failure> {
@@ -167,6 +182,7 @@ impl<'a> Side<'a> {
 
     /// The pages, and a message for each one that cannot be read, by its number from 0.
     pub fn read_what_can_be(&self, pages: &[usize]) -> (Pages, BTreeMap<usize, String>) {
+        self.watch.work(self.path.display().to_string());
         let threads = std::thread::available_parallelism().map_or(1, usize::from);
         let (mut read, mut unreadable) = (Pages::new(), BTreeMap::new());
         for (number, page) in pages.iter().zip(self.pdf.read(pages, threads)) {
@@ -186,7 +202,7 @@ impl<'a> Side<'a> {
         (read, unreadable)
     }
 
-    fn into_file(self) -> File {
-        File { sha256: self.sha256, pages: self.pdf.page_count() }
+    fn file(&self) -> File {
+        File { sha256: self.sha256.clone(), pages: self.pdf.page_count() }
     }
 }

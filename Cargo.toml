@@ -26,6 +26,8 @@ cpu-time = "1.0"
 flate2 = "1.1"
 image-webp = "0.2"
 libtest-mimic = "0.8"
+# Its other way on Linux reads the list of all parts of the memory, which takes far longer.
+memory-stats = { version = "1.2", features = ["always_use_statm"] }
 png = "0.18"
 regex = "1.13"
 roxmltree = "0.21"
