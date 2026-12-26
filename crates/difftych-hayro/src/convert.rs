@@ -157,6 +157,22 @@ pub(crate) fn shading(pattern: &ShadingPattern, content: Digest) -> Shading {
     Shading { digest: hasher.finish(), matrix, origin, opacity: opacity(pattern.opacity) }
 }
 
+/// The box around a mesh on the page. Outside of it a mesh without a background shows nothing.
+pub(crate) fn mesh_bounds(pattern: &ShadingPattern) -> Option<Rect> {
+    let corners: Vec<kurbo::Point> = match &*pattern.shading.shading_type {
+        ShadingType::TriangleMesh { triangles, .. } => triangles
+            .iter()
+            .flat_map(|triangle| triangle.vertices.iter().map(|corner| corner.point))
+            .collect(),
+        ShadingType::PatchMesh { patches, .. } => {
+            patches.iter().flat_map(|patch| patch.control_points.as_flattened().iter().copied()).collect()
+        }
+        _ => return None,
+    };
+    let on_page = corners.into_iter().map(|corner| point(pattern.matrix * corner));
+    Rect::around(on_page).filter(|_| pattern.shading.background.is_none())
+}
+
 fn transfer_samples(transfer: &hayro::ActiveTransferFunction) -> Vec<[u8; 4]> {
     let gray = |i: u8| AlphaColor::from_rgb8(i, i, i);
     (0..=255).map(|i| transfer.apply(&gray(i)).to_rgba8()).collect()

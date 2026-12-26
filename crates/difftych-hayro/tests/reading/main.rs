@@ -18,6 +18,8 @@ mod referee;
 #[cfg(test)]
 mod repeat;
 #[cfg(test)]
+mod shadings;
+#[cfg(test)]
 mod spaced;
 #[cfg(test)]
 mod support;

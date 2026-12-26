@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use difftych_model::{
     Blend, Cap, Coarse, Content, Digest, Drawing, Element, Glyph, Group, Hasher, Image, Mask, MaskKind, Mode,
-    Outline, Paint, Point, Rect, Tiling,
+    Outline, Paint, Point, Rect, Shape, Tiling,
 };
 use hayro_interpret::font::{self, GlyphRun, PositionedGlyph};
 use hayro_interpret::hayro_cmap::WritingMode;
@@ -142,6 +142,21 @@ impl<'c, 'a> Recorder<'c, 'a> {
         }
     }
 
+    /// The part of an upright box that a shading shows at most. A shading painted by itself comes as a box
+    /// of the whole page, which would stay where it is when the shading moves.
+    fn shaded(&self, path: &BezPath, mode: &Mode, paint: &hayro::Paint<'a>) -> Option<(Shape, Rect)> {
+        let hayro::Paint::Pattern(pattern) = paint else { return None };
+        let Pattern::Shading(pattern) = &**pattern else { return None };
+        let whole = convert::shape(path).as_rect().filter(|_| matches!(mode, Mode::Fill(_)))?;
+        let window = self.clips.last().and_then(|clip| self.drawing.clips[*clip as usize].window);
+        let limits = [window, convert::mesh_bounds(pattern)].into_iter().flatten();
+        let mut part = whole;
+        for limit in limits {
+            part = part.intersection(&limit)?;
+        }
+        (part != whole).then(|| (convert::shape(&convert::to_kurbo(&part).to_path(0.1)), part))
+    }
+
     fn mask(&mut self, mask: &SoftMask<'a>) -> Arc<Mask> {
         let key = mask.cache_key();
         if let Some(known) = self.caches.masks.get(&key) {
@@ -275,6 +290,10 @@ impl<'a> Device<'a> for Recorder<'_, 'a> {
         let has_length = bounds.width().max(bounds.height()) >= 0.001;
         for mode in modes(draw_mode, props.transform) {
             if !has_length && !matches!(&mode, Mode::Stroke(pen) if pen.cap != Cap::Butt) {
+                continue;
+            }
+            if let Some((shape, ink)) = self.shaded(&path, &mode, &props.paint) {
+                self.push(Content::Path { shape, mode }, &look, ink);
                 continue;
             }
             let ink = convert::ink(&path, &mode);

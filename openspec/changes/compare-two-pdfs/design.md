@@ -143,7 +143,9 @@ Worked around in `difftych-hayro`:
   of a packed list of the objects of the file.
 - **Faults that keep their problem.** An unknown operator, one with missing or surplus operands, and
   operands left over at the end look the same whether an author or damage put them there.
-- **Shadings.** ICC profiles are not visible, so a shading is told apart by sampled colours too.
+- **Shadings.** ICC profiles are not visible, so a shading is told apart by sampled colours too. One that
+  is painted by itself, as Beamer draws its round bullets, comes as a box of the whole page. The model
+  cuts it down to the clip and the corners of a mesh, so that the box moves with the shading.
 - **Type 3 fonts.** Their matrix is not visible. When the size makes no sense, as after
   Ghostscript, it is estimated from the tallest glyph.
 - **Filled and stroked** things arrive as two, and a glyph as two glyphs at one place. They make

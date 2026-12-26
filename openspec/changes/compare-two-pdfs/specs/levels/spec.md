@@ -206,6 +206,11 @@ be changed, and so SHALL two single words that change places there: the line say
 - **WHEN** text and a figure move down together
 - **THEN** both are only shifted by the same distance
 
+#### Scenario: A shaded ball moves with its line
+- **WHEN** a line is added above list items with a shaded ball in front of them
+- **THEN** the balls are only shifted with their items, and changed only if their colours change
+- **TEST** `crates/difftych-hayro/tests/reading/shadings.rs::a_ball_moves_with_the_form_that_draws_it`
+
 #### Scenario: A figure moves and gets another colour
 - **WHEN** a figure moves down with its text and gets another colour
 - **THEN** the whole figure is changed on both sides and the text is only shifted
