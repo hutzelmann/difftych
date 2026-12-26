@@ -184,7 +184,9 @@ fact beside its status, since a moved page can also be changed.
 
 ### Requirement: Every page is accounted for
 Every page of both documents SHALL be part of the result. A page MAY be in several pairs, when one
-page was split into two or two became one.
+page was split into two or two became one. A page without a partner SHALL be paired with the page that
+gave it the most text, when a noticeable part of its text only flowed on from there, or on to there. Text
+that the partner of that page also holds SHALL NOT count as flowed on.
 
 #### Scenario: One page split into two
 - **WHEN** the content of one page is spread over two pages
@@ -193,6 +195,16 @@ page was split into two or two became one.
 #### Scenario: A task goes on to the next page
 - **WHEN** a task is inserted and a later one goes to the next page
 - **THEN** each old task meets itself wherever it stands, and only the new task is changed
+
+#### Scenario: New text pushes the rest of a page to a new one
+- **WHEN** paragraphs are inserted on the only page and its last lines go to a second page
+- **THEN** both later pages are paired with the earlier one, only the new text is changed, and no page
+  is added
+
+#### Scenario: A page gets old text from two pages
+- **WHEN** a section is inserted, all later text goes on by most of a page, and one page then holds text
+  of two earlier ones
+- **THEN** every page that holds old text is in a pair, and only the new text is changed
 
 #### Scenario: Two pages become one
 - **WHEN** the content of two pages is put on one

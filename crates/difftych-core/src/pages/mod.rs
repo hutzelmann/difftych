@@ -9,10 +9,11 @@
 //!    order, then the others; a page with an equal partner, or with the only one that is equal but
 //!    for headers and footers, meets no other one,
 //! 4. of what is left between two pairs: pages with less in common, or with the same title,
-//! 5. pages that were split or merged.
+//! 5. pages left over whose text flowed on from other pages, as when one was split, or on to them.
 
 mod chain;
 mod content;
+mod flow;
 mod known;
 mod places;
 mod running;
@@ -21,7 +22,8 @@ mod same;
 use std::collections::{BTreeMap, BTreeSet};
 
 use chain::{Fit, gap, heaviest};
-use content::{Contents, Library, Likeness, Vocabulary, without};
+use content::{Contents, Library, Likeness, Vocabulary};
+use flow::Way;
 pub use known::Known;
 pub use running::Running;
 
@@ -55,8 +57,6 @@ const ALIKE: f64 = 0.6;
 const ENTITLED: f64 = 0.25;
 /// So much is enough when they also stand at the same place among the other pages.
 const RELATED: f64 = 0.38;
-/// So much of a page must come from another one to be a part that was split off.
-const SPLIT: f64 = 0.5;
 /// So many later pages between two pairs are looked at for each earlier one.
 const MOST_BESIDE: usize = 64;
 /// Decides between equally good partners: the nearer one.
@@ -284,20 +284,29 @@ impl<'a> Matcher<'a> {
         self.extend_chain(fits);
     }
 
-    /// Pages without a partner whose content comes from a page beside them that was split, or went
-    /// to one that took it up.
+    /// Pages without a partner whose text flowed on from other pages, or on to them.
     fn parts(&mut self) -> Vec<(usize, usize)> {
-        let pairs: Vec<(usize, usize)> = self.chain.iter().map(|fit| (fit.before, fit.after)).collect();
-        let split =
-            parts(&self.library, &pairs, &mut self.free.after, (&self.contents.before, &self.contents.after));
-        let turned: Vec<(usize, usize)> = pairs.iter().map(|(before, after)| (*after, *before)).collect();
-        let merged = parts(
-            &self.library,
-            &turned,
-            &mut self.free.before,
-            (&self.contents.after, &self.contents.before),
-        );
-        split.into_iter().chain(merged.into_iter().map(|(after, before)| (before, after))).collect()
+        let turned = self.chain.iter().map(|fit| Fit { before: fit.after, after: fit.before, ..*fit });
+        let forth = Way {
+            from: &self.contents.before,
+            to: &self.contents.after,
+            chain: self.chain.clone(),
+            free_from: &self.free.before,
+            free_to: &self.free.after,
+        };
+        let back = Way {
+            from: &self.contents.after,
+            to: &self.contents.before,
+            chain: turned.collect(),
+            free_from: &self.free.after,
+            free_to: &self.free.before,
+        };
+        let mut found = forth.pairs(&self.library);
+        found.extend(back.pairs(&self.library).into_iter().map(|(after, before)| (before, after)));
+        for (before, after) in &found {
+            self.take(*before, *after);
+        }
+        found
     }
 
     /// Equal pages share all they hold, and may not have been read.
@@ -349,47 +358,4 @@ impl<'a> Matcher<'a> {
         let removed = self.free.before.iter().map(|page| (*page, follows(*page))).collect();
         Matching { pairs, removed, added: self.free.after.into_iter().collect() }
     }
-}
-
-/// Finds for free pages the page of the other document beside them that lost their content: `pairs`
-/// go from that document to the one of the free pages.
-fn parts(
-    library: &Library<'_>,
-    pairs: &[(usize, usize)],
-    free: &mut BTreeSet<usize>,
-    (whole, part): (&BTreeMap<usize, Contents>, &BTreeMap<usize, Contents>),
-) -> Vec<(usize, usize)> {
-    let mut partners: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-    // What is left of each page after what its partners took.
-    let mut rests: BTreeMap<usize, Vec<(u32, u32)>> = BTreeMap::new();
-    for (from, to) in pairs {
-        if let (Some(from_page), Some(to_page)) = (whole.get(from), part.get(to)) {
-            partners.entry(*to).or_default().push(*from);
-            rests.insert(*from, without(&from_page.words, &to_page.words));
-        }
-    }
-    let mut found = Vec::new();
-    // Forwards for pages behind their partner, one after another, then backwards.
-    for step in [1isize, -1] {
-        let mut pages: Vec<usize> = free.iter().copied().collect();
-        if step < 0 {
-            pages.reverse();
-        }
-        for page in pages {
-            let Some(beside) = page.checked_add_signed(-step).and_then(|beside| partners.get(&beside)) else {
-                continue;
-            };
-            let Some(contents) = part.get(&page) else { continue };
-            let share = |from: &usize| library.contained(contents, &rests[from]);
-            let best = beside.iter().copied().max_by(|a, b| share(a).total_cmp(&share(b)));
-            if let Some(from) = best.filter(|from| share(from) >= SPLIT) {
-                let rest = without(&rests[&from], &contents.words);
-                rests.insert(from, rest);
-                partners.entry(page).or_default().push(from);
-                free.remove(&page);
-                found.push((from, page));
-            }
-        }
-    }
-    found
 }

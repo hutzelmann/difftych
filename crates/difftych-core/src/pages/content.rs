@@ -15,7 +15,9 @@ use crate::look::{self, Seen};
 pub struct Contents {
     /// How often each word occurs, by its number in the [`Vocabulary`].
     pub words: Vec<(u32, u32)>,
-    /// The same with the look of each word: its letters and their colours.
+    /// The number of each word, as they follow each other.
+    pub order: Vec<u32>,
+    /// How often each look of a word occurs: its letters and their colours.
     pub looks: Vec<(u32, u32)>,
     pub drawings: Vec<(u32, u32)>,
     /// The drawings by where they stand: on the page, and beside each of the words around.
@@ -72,7 +74,7 @@ impl Vocabulary {
         }
         let mut drawings: BTreeMap<u32, u32> = BTreeMap::new();
         let mut places: BTreeMap<u32, u32> = BTreeMap::new();
-        let beside = Beside::new(numbers.into_iter().zip(words.iter().copied()));
+        let beside = Beside::new(numbers.iter().copied().zip(words.iter().copied()));
         let frame = &page.drawing.frame;
         for (key, seen) in keys(&page.drawing).filter(|(key, seen)| !running.holds(*key, &seen.area, frame)) {
             let next = self.drawings.len() as u32;
@@ -85,6 +87,7 @@ impl Vocabulary {
         }
         Contents {
             words: counts.into_iter().collect(),
+            order: numbers,
             looks: looks.into_iter().collect(),
             drawings: drawings.into_iter().collect(),
             places: places.into_iter().collect(),
@@ -306,13 +309,9 @@ impl<'a> Library<'a> {
         found
     }
 
-    /// Which share of the words of `page` is among `rest`, 0 to 1.
-    pub fn contained(&self, page: &Contents, rest: &[(u32, u32)]) -> f64 {
-        let rest: HashMap<u32, u32> = rest.iter().copied().collect();
-        let weigh = |count: u32, id: u32| f64::from(count) * self.words[id as usize];
-        let all: f64 = page.words.iter().map(|(id, count)| weigh(*count, *id)).sum();
-        let there = page.words.iter().map(|(id, count)| weigh(*rest.get(id).unwrap_or(&0).min(count), *id));
-        if all > 0.0 { there.sum::<f64>() / all } else { 0.0 }
+    /// How much words say about which page they are on.
+    pub fn weight(&self, words: &[u32]) -> f64 {
+        words.iter().map(|word| self.words[*word as usize]).sum()
     }
 }
 
@@ -346,11 +345,4 @@ impl Index {
 
 fn total(page: &[(u32, u32)], weights: &[f64]) -> f64 {
     page.iter().map(|(id, count)| f64::from(*count) * weights[*id as usize]).sum()
-}
-
-/// What is left of a page without what stands on another one.
-pub fn without(page: &[(u32, u32)], other: &[(u32, u32)]) -> Vec<(u32, u32)> {
-    let other: HashMap<u32, u32> = other.iter().copied().collect();
-    let left = page.iter().map(|(id, count)| (*id, count.saturating_sub(*other.get(id).unwrap_or(&0))));
-    left.filter(|(_, count)| *count > 0).collect()
 }

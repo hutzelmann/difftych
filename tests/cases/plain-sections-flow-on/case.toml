@@ -1,0 +1,192 @@
+id = "plain-sections-flow-on"
+spec = "page-matching"
+scenario = "A page gets old text from two pages"
+source = ["before.tex", "after.tex"]
+
+# Two sections fill a page. The new one behind Sun takes the place of Rain and two more lines, so page 2
+# holds Rain from page 1 and most of Wind from page 2, about as much of each. The last two lines go to
+# a page of their own.
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+rest = "shifted"
+unchanged = ["""
+Sun Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Ut purus elit, vestibulum ut, \
+placerat ac, adipiscing vitae, felis. Curabitur dictum gravida mauris. Nam arcu libero, nonummy \
+eget, consectetuer id, vulputate a, magna. Donec vehicula augue eu neque. Pellentesque habitant \
+morbi tris- tique senectus et netus et malesuada fames ac turpis egestas. Mauris ut leo. Cras \
+viverra metus rhoncus sem. Nulla et lectus vestibulum urna fringilla ultrices. Phasellus eu \
+tellus sit amet tortor gravida placerat. Integer sapien est, iaculis in, pretium quis, viverra \
+ac, nunc. Praesent eget sem vel leo ultri- ces bibendum. Aenean faucibus. Morbi dolor nulla, \
+malesuada eu, pulvinar at, mollis ac, nulla. Curabitur auctor semper nulla. Donec varius orci \
+eget risus. Duis nibh mi, congue eu, accumsan eleifend, sagittis quis, diam. Duis eget orci sit \
+amet orci dignissim rutrum. Nam dui ligula, fringilla a, euismod sodales, sollicitudin vel, \
+wisi. Morbi auctor lorem non justo. Nam lacus libero, pretium at, lobortis vitae, ultricies et, \
+tellus. Donec aliquet, tortor sed accumsan bibendum, erat ligula aliquet magna, vitae ornare \
+odio metus a mi. Morbi ac orci et nisl hendrerit mollis. Suspendisse ut massa. Cras nec ante. \
+Pellentesque a nulla. Cum sociis natoque penatibus et magnis dis parturient montes, nascetur \
+ridiculus mus. Aliquam tincidunt urna. Nulla ullamcorper vestibulum turpis. Pellentesque cursus \
+luctus mauris."""]
+shifted = [
+  { text = "Rain", other_page = 2 },
+  { text = "Nulla malesuada porttitor diam.", other_page = 2 },
+]
+spots = [[40, 300, 50, 345]]
+
+[page.expect.after]
+rest = "changed"
+unchanged = ["""
+Sun Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Ut purus elit, vestibulum ut, \
+placerat ac, adipiscing vitae, felis. Curabitur dictum gravida mauris. Nam arcu libero, nonummy \
+eget, consectetuer id, vulputate a, magna. Donec vehicula augue eu neque. Pellentesque habitant \
+morbi tris- tique senectus et netus et malesuada fames ac turpis egestas. Mauris ut leo. Cras \
+viverra metus rhoncus sem. Nulla et lectus vestibulum urna fringilla ultrices. Phasellus eu \
+tellus sit amet tortor gravida placerat. Integer sapien est, iaculis in, pretium quis, viverra \
+ac, nunc. Praesent eget sem vel leo ultri- ces bibendum. Aenean faucibus. Morbi dolor nulla, \
+malesuada eu, pulvinar at, mollis ac, nulla. Curabitur auctor semper nulla. Donec varius orci \
+eget risus. Duis nibh mi, congue eu, accumsan eleifend, sagittis quis, diam. Duis eget orci sit \
+amet orci dignissim rutrum. Nam dui ligula, fringilla a, euismod sodales, sollicitudin vel, \
+wisi. Morbi auctor lorem non justo. Nam lacus libero, pretium at, lobortis vitae, ultricies et, \
+tellus. Donec aliquet, tortor sed accumsan bibendum, erat ligula aliquet magna, vitae ornare \
+odio metus a mi. Morbi ac orci et nisl hendrerit mollis. Suspendisse ut massa. Cras nec ante. \
+Pellentesque a nulla. Cum sociis natoque penatibus et magnis dis parturient montes, nascetur \
+ridiculus mus. Aliquam tincidunt urna. Nulla ullamcorper vestibulum turpis. Pellentesque cursus \
+luctus mauris."""]
+
+[[page]]
+before = 1
+after = 2
+status = "changed"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+rest = "shifted"
+unchanged = ["""
+Sun Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Ut purus elit, vestibulum ut, \
+placerat ac, adipiscing vitae, felis. Curabitur dictum gravida mauris. Nam arcu libero, nonummy \
+eget, consectetuer id, vulputate a, magna. Donec vehicula augue eu neque. Pellentesque habitant \
+morbi tris- tique senectus et netus et malesuada fames ac turpis egestas. Mauris ut leo. Cras \
+viverra metus rhoncus sem. Nulla et lectus vestibulum urna fringilla ultrices. Phasellus eu \
+tellus sit amet tortor gravida placerat. Integer sapien est, iaculis in, pretium quis, viverra \
+ac, nunc. Praesent eget sem vel leo ultri- ces bibendum. Aenean faucibus. Morbi dolor nulla, \
+malesuada eu, pulvinar at, mollis ac, nulla. Curabitur auctor semper nulla. Donec varius orci \
+eget risus. Duis nibh mi, congue eu, accumsan eleifend, sagittis quis, diam. Duis eget orci sit \
+amet orci dignissim rutrum. Nam dui ligula, fringilla a, euismod sodales, sollicitudin vel, \
+wisi. Morbi auctor lorem non justo. Nam lacus libero, pretium at, lobortis vitae, ultricies et, \
+tellus. Donec aliquet, tortor sed accumsan bibendum, erat ligula aliquet magna, vitae ornare \
+odio metus a mi. Morbi ac orci et nisl hendrerit mollis. Suspendisse ut massa. Cras nec ante. \
+Pellentesque a nulla. Cum sociis natoque penatibus et magnis dis parturient montes, nascetur \
+ridiculus mus. Aliquam tincidunt urna. Nulla ullamcorper vestibulum turpis. Pellentesque cursus \
+luctus mauris."""]
+shifted = [
+  { text = "Rain", by = [0, -237.01] },
+  { text = "Nulla malesuada porttitor diam.", by = [0, -237.01] },
+]
+spots = [[40, 40, 50, 65]]
+
+[page.expect.after]
+rest = "shifted"
+changed = ["""
+malesuada faucibus dolor. Nam lacus. Etiam arcu libero, malesuada vitae, aliquam vitae, blandit \
+tristique, nisl."""]
+shifted = [
+  { text = "Rain", by = [0, -237.01] },
+  { text = "Nulla malesuada porttitor diam.", by = [0, -237.01] },
+  { text = "Wind", other_page = 2 },
+  { text = "Fusce mauris. Vestibulum luctus", other_page = 2 },
+]
+
+[[page]]
+before = 2
+after = 3
+status = "shifted"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+rest = "shifted"
+shifted = [
+  { text = "Fusce mauris. Vestibulum luctus", other_page = 2 },
+  { text = "pretium, ultricies non, pharetra in, velit.", by = [0, -213.1] },
+  { text = "Snow", by = [0, -213.1] },
+  { text = "Sed commodo posuere pede.", by = [0, -213.1] },
+]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [
+  { text = "pretium, ultricies non, pharetra in, velit.", by = [0, -213.1] },
+  { text = "Snow", by = [0, -213.1] },
+  { text = "Sed commodo posuere pede.", by = [0, -213.1] },
+  { text = "Morbi luctus, wisi viverra", other_page = 3 },
+]
+
+[[page]]
+before = 3
+after = 4
+status = "shifted"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+rest = "shifted"
+shifted = [
+  { text = "Morbi luctus, wisi viverra", other_page = 3 },
+  { text = "lorem. Nam elementum ullamcorper leo.", by = [0, -201.15] },
+  { text = "Hail", by = [0, -201.15] },
+  { text = "Sed feugiat. Cum sociis", by = [0, -201.15] },
+]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [
+  { text = "lorem. Nam elementum ullamcorper leo.", by = [0, -201.15] },
+  { text = "Hail", by = [0, -201.15] },
+  { text = "Sed feugiat. Cum sociis", by = [0, -201.15] },
+  { text = "Aliquam lectus. Vivamus leo.", other_page = 4 },
+]
+
+[[page]]
+before = 4
+after = 4
+status = "shifted"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+rest = "shifted"
+shifted = [
+  { text = "Frost", by = [0, 290.95] },
+  { text = "Aliquam lectus. Vivamus leo.", by = [0, 290.95] },
+  { text = "lectus elementum mauris, eget vulputate", other_page = 5 },
+]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [
+  { text = "lorem. Nam elementum ullamcorper leo.", other_page = 3 },
+  { text = "Hail", other_page = 3 },
+  { text = "Frost", by = [0, 290.95] },
+  { text = "Aliquam lectus. Vivamus leo.", by = [0, 290.95] },
+]
+
+[[page]]
+before = 4
+after = 5
+status = "shifted"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+rest = "shifted"
+shifted = [
+  { text = "Aliquam lectus. Vivamus leo.", other_page = 4 },
+  { text = "lectus elementum mauris, eget vulputate", by = [0, -213.11] },
+]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [
+  { text = "lectus elementum mauris, eget vulputate", by = [0, -213.11] },
+]

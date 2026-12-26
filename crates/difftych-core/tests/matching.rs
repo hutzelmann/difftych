@@ -184,6 +184,84 @@ fn two_pages_that_became_one_both_meet_it() {
     assert!(comparison.pages.iter().all(|pair| !pair.moved));
 }
 
+/// Two texts take each other's place and share one line of six words. Neither page has a partner, so
+/// nothing says that the line went from one to the other.
+#[test]
+fn a_page_replaced_by_one_with_a_line_in_common_is_removed() {
+    let shared = ["water light soil seeds roots leaves"];
+    let [start, end] = ends();
+    let before = [start.clone(), own("old", "Sowing", &shared), end.clone()];
+    let after = [start, own("new", "Harvest", &shared), end];
+    let comparison = compare(&before, &after, false, &Settings::default());
+    assert_eq!(pairs(&comparison), [(1, 1), (3, 3)]);
+    assert_eq!(alone(&comparison, Status::Removed), [2]);
+    assert_eq!(alone(&comparison, Status::Added), [2]);
+}
+
+/// New text goes in behind the first line. The rest of the page goes on, and the page that keeps only
+/// that line still is the earlier one.
+#[test]
+fn a_page_that_keeps_a_fifth_of_its_text_is_paired() {
+    let page = text(3);
+    let new = own("new", "Harvest", &["water light soil seeds", "roots leaves rain wind"]);
+    let after = [[&page[..2], &new[..], &new[3..]].concat(), page[2..].to_vec()];
+    for (before, after, wanted) in [
+        (std::slice::from_ref(&page), &after[..], [(1, 1), (1, 2)]),
+        (&after[..], std::slice::from_ref(&page), [(1, 1), (2, 1)]),
+    ] {
+        let comparison = compare(before, after, false, &Settings::default());
+        assert_eq!(pairs(&comparison), wanted);
+        assert!(comparison.pages.iter().all(|pair| !pair.moved));
+    }
+}
+
+/// Items go in on a slide, the last two go on to a new one, and the title stands on both. No four words
+/// follow each other on both sides.
+#[test]
+fn a_slide_with_short_items_is_split() {
+    let slide = |items: &str| items.split(' ').map(str::to_owned).collect::<Lines>();
+    let before = [slide("Oars Wood Paint Oil Cloth Brush Sand")];
+    let after = [slide("Oars Wood Paint Rope Nails Oil Cloth"), slide("Oars Brush Sand")];
+    assert_eq!(pairs(&compare(&before, &after, false, &Settings::default())), [(1, 1), (1, 2)]);
+    assert_eq!(pairs(&compare(&after, &before, false, &Settings::default())), [(1, 1), (2, 1)]);
+}
+
+/// A line goes and a new page comes that holds its words, but in no order that tells a text.
+#[test]
+fn single_words_of_a_removed_line_make_no_text_that_flowed_on() {
+    let [start, end] = ends();
+    let longer = [start.clone(), vec!["light soil seeds roots leaves".to_owned()]].concat();
+    let new = own("new", "Harvest", &["leaves then roots then seeds then soil then light"]);
+    let comparison = compare(&[longer, end.clone()], &[start, new, end], false, &Settings::default());
+    assert_eq!(pairs(&comparison), [(1, 1), (2, 3)]);
+    assert_eq!(alone(&comparison, Status::Added), [2]);
+}
+
+/// The last words of a page go to a page of their own, which has no four words in a row.
+#[test]
+fn a_page_of_two_words_is_paired_with_the_page_they_came_from() {
+    let page = text(3);
+    let short = vec![page[..7].to_vec(), vec!["Garden notes".to_owned()]];
+    let comparison = compare(std::slice::from_ref(&page), &short, false, &Settings::default());
+    assert_eq!(pairs(&comparison), [(1, 1), (1, 2)]);
+}
+
+/// A new page repeats a line that still stands on the page before it, so nothing flowed on.
+#[test]
+fn a_line_that_stays_did_not_flow_on() {
+    let [start, end] = ends();
+    let line = start[2].clone() + " " + &start[3];
+    let shared = ["water light soil seeds roots leaves", line.as_str()];
+    let start = [start, vec![line.clone()]].concat();
+    let before = [start.clone(), end.clone()];
+    let mut edited = start;
+    edited[1] = "another line".into();
+    let after = [edited, own("new", "Harvest", &shared), end];
+    let comparison = compare(&before, &after, false, &Settings::default());
+    assert_eq!(pairs(&comparison), [(1, 1), (2, 3)]);
+    assert_eq!(alone(&comparison, Status::Added), [2]);
+}
+
 /// The listed pairs in their order.
 fn listed(comparison: &Comparison) -> Vec<(Option<usize>, Option<usize>)> {
     comparison.pages.iter().map(|pair| (pair.before, pair.after)).collect()

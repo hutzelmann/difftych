@@ -28,7 +28,13 @@ start difftych, read its answer and show it in their own way.
   the next step was, but takes only some of its words. Two pages that are equal but for headers and
   footers have no other partner, unless there are more of them; how alike other pages are cannot
   outweigh that. The heaviest set of pairs that keeps the order wins, then come moved pages, then
-  weaker pairs at the same place, then parts of a split page.
+  weaker pairs at the same place, then pages whose text flowed on.
+- **Text that flowed on is found by runs of words.** Single words of an old page stand in any new text
+  by chance. So four words in a row count, after the partner of the old page took what it holds. A page
+  is paired when 15 % of its text came from pages that lost it, or half of it if one of those pages has
+  no partner either. Short items and table cells have no four words in a row, so single words count
+  last, and only if one page gave half of all. A page is paired with the one that gave the most; words
+  from others say where they came from.
 - **Reading order is a hint.** Words are matched by text and place. The order inside a PDF changes
   without a visible reason.
 - **Whole lines before single words.** In lines of one wording and in tables a word has a good partner

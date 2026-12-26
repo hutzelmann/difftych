@@ -1,0 +1,99 @@
+id = "plain-one-page-to-two"
+spec = "page-matching"
+scenario = "New text pushes the rest of a page to a new one"
+source = ["before.tex", "after.tex"]
+
+# Three paragraphs fill most of a page. Two new ones go behind the first, so the second moves down and
+# the third is cut: its last seven lines are all that stands on page 2.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+rest = "shifted"
+unchanged = ["""
+Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Ut purus elit, vestibulum ut, placerat \
+ac, adipiscing vitae, felis. Curabitur dictum gravida mauris. Nam arcu libero, nonummy eget, \
+consectetuer id, vulputate a, magna. Donec vehicula augue eu neque. Pellentesque habitant morbi \
+tris- tique senectus et netus et malesuada fames ac turpis egestas. Mauris ut leo. Cras viverra \
+metus rhoncus sem. Nulla et lectus vestibulum urna fringilla ultrices. Phasellus eu tellus sit \
+amet tortor gravida placerat. Integer sapien est, iaculis in, pretium quis, viverra ac, nunc. \
+Praesent eget sem vel leo ultri- ces bibendum. Aenean faucibus. Morbi dolor nulla, malesuada eu, \
+pulvinar at, mollis ac, nulla. Curabitur auctor semper nulla. Donec varius orci eget risus. Duis \
+nibh mi, congue eu, accumsan eleifend, sagittis quis, diam. Duis eget orci sit amet orci \
+dignissim rutrum."""]
+shifted = [
+  { text = "Nam dui ligula, fringilla a, euismod sodales,", by = [0, 227.15] },
+  { text = "Nulla malesuada porttitor diam.", by = [0, 227.15] },
+  { text = "massa ac quam. Sed diam turpis,", other_page = 2 },
+  { text = "Vestibulum pellentesque felis eu massa.", other_page = 2 },
+]
+spots = [[40, 180, 50, 202]]
+
+[page.expect.after]
+rest = "shifted"
+unchanged = ["""
+Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Ut purus elit, vestibulum ut, placerat \
+ac, adipiscing vitae, felis. Curabitur dictum gravida mauris. Nam arcu libero, nonummy eget, \
+consectetuer id, vulputate a, magna. Donec vehicula augue eu neque. Pellentesque habitant morbi \
+tris- tique senectus et netus et malesuada fames ac turpis egestas. Mauris ut leo. Cras viverra \
+metus rhoncus sem. Nulla et lectus vestibulum urna fringilla ultrices. Phasellus eu tellus sit \
+amet tortor gravida placerat. Integer sapien est, iaculis in, pretium quis, viverra ac, nunc. \
+Praesent eget sem vel leo ultri- ces bibendum. Aenean faucibus. Morbi dolor nulla, malesuada eu, \
+pulvinar at, mollis ac, nulla. Curabitur auctor semper nulla. Donec varius orci eget risus. Duis \
+nibh mi, congue eu, accumsan eleifend, sagittis quis, diam. Duis eget orci sit amet orci \
+dignissim rutrum."""]
+changed = ["""
+Curabitur ac lorem. Vivamus non justo in dui mattis posuere. Etiam ac- cumsan ligula id pede. \
+Maecenas tincidunt diam nec velit. Praesent convallis sapien ac est. Aliquam ullamcorper euismod \
+nulla. Integer mollis enim vel tortor. Nulla sodales placerat nunc. Sed tempus rutrum wisi. Duis \
+accumsan gravida purus. Nunc nunc. Etiam facilisis dui eu sem. Vestibulum semper. Praesent eu \
+eros. Vestibulum tellus nisl, dapibus id, vestibulum sit amet, placerat ac, mauris. Maecenas et \
+elit ut erat placerat dictum. Nam feugiat, turpis et sodales volutpat, wisi quam rhoncus neque, \
+vitae aliquam ipsum sapien vel enim. Maecenas suscipit cursus mi.""", """
+Quisque consectetuer. In suscipit mauris a dolor pellentesque consectetuer. Mauris convallis \
+neque non erat. In lacinia. Pellentesque leo eros, sagittis quis, fermentum quis, tincidunt ut, \
+sapien. Maecenas sem. Curabitur eros odio, interdum eu, feugiat eu, porta ac, nisl. Curabitur \
+nunc. Etiam fer- mentum convallis velit. Pellentesque laoreet lacus. Quisque sed elit. Nam quis \
+tellus. Aliquam tellus arcu, adipiscing non, tincidunt eleifend, adipisc- ing quis, augue. \
+Vivamus elementum placerat enim. Suspendisse ut tortor. Integer faucibus adipiscing felis. \
+Aenean consectetuer mattis lectus. Morbi malesuada faucibus dolor. Nam lacus. Etiam arcu libero, \
+malesuada vitae, aliquam vitae, blandit tristique, nisl."""]
+shifted = [
+  { text = "Nam dui ligula, fringilla a, euismod sodales,", by = [0, 227.15] },
+  { text = "Nulla malesuada porttitor diam.", by = [0, 227.15] },
+]
+
+[[page]]
+before = 1
+after = 2
+status = "shifted"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+rest = "shifted"
+unchanged = ["""
+Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Ut purus elit, vestibulum ut, placerat \
+ac, adipiscing vitae, felis. Curabitur dictum gravida mauris. Nam arcu libero, nonummy eget, \
+consectetuer id, vulputate a, magna. Donec vehicula augue eu neque. Pellentesque habitant morbi \
+tris- tique senectus et netus et malesuada fames ac turpis egestas. Mauris ut leo. Cras viverra \
+metus rhoncus sem. Nulla et lectus vestibulum urna fringilla ultrices. Phasellus eu tellus sit \
+amet tortor gravida placerat. Integer sapien est, iaculis in, pretium quis, viverra ac, nunc. \
+Praesent eget sem vel leo ultri- ces bibendum. Aenean faucibus. Morbi dolor nulla, malesuada eu, \
+pulvinar at, mollis ac, nulla. Curabitur auctor semper nulla. Donec varius orci eget risus. Duis \
+nibh mi, congue eu, accumsan eleifend, sagittis quis, diam. Duis eget orci sit amet orci \
+dignissim rutrum."""]
+shifted = [
+  { text = "Nam dui ligula, fringilla a, euismod sodales,", other_page = 1 },
+  { text = "massa ac quam. Sed diam turpis,", by = [0, -274.97] },
+  { text = "Vestibulum pellentesque felis eu massa.", by = [0, -274.97] },
+]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [
+  { text = "massa ac quam. Sed diam turpis,", by = [0, -274.97] },
+  { text = "Vestibulum pellentesque felis eu massa.", by = [0, -274.97] },
+]
