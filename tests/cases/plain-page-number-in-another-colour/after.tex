@@ -1,0 +1,32 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
+\usepackage{xcolor}
+% With hyperref the PDF names each page by its \thepage, but only if they do not just count from 1.
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\pagenumbering{roman}
+The garden book
+\newpage
+\pagenumbering{arabic}
+The garden lies behind the house.
+\vfill
+\hfill \thepage
+\newpage
+A new page about the fence.
+\vfill
+\hfill \thepage
+\newpage
+The path leads from the gate to the pond.
+\vfill
+\hfill \thepage
+\newpage
+Beans climb up a stick.
+\vfill
+\hfill \textcolor{red}{\thepage}
+\newpage
+The hedge is cut in spring.
+\vfill
+\hfill \thepage
+\end{document}

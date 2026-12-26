@@ -1,0 +1,19 @@
+id = "plain-citation-added-without-a-comma"
+spec = "noise-rules"
+scenario = "A citation is added without a comma"
+source = ["before.tex", "after.tex"]
+
+[document]
+notes = []
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["[1]."]
+
+[page.expect.after]
+changed = ["[1 2]."]

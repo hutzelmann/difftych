@@ -1,0 +1,20 @@
+id = "plain-label-of-another-page"
+spec = "noise-rules"
+scenario = "A label in the text names another page"
+source = ["before.tex", "after.tex"]
+
+[document]
+notes = []
+
+# Page 1:02 is still page 1:02, so the answer stands on another page now.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["1:02."]
+
+[page.expect.after]
+changed = ["1:03."]

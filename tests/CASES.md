@@ -50,10 +50,10 @@ in the [README](README.md).
 | N4 | One typo counts as many changed lines | `N4-typo` |
 | N5 | A line is read as two | `N5-line-in-two-pieces` |
 | N6 | Tasks behind an inserted one count as new | `N6-task-inserted` |
-| N7 | A resolved reference leaves loose marks | `N7-reference-resolved`, `N7-rule-off` |
+| N7 | A resolved reference leaves loose marks | `N7-reference-resolved`, `N7-rule-off`, `plain-reference-in-another-colour` |
 | N8 | Positions differ by rounding | `N8-rounded-positions`, `N8-tiny-move` |
 | N9 | Dates and file IDs differ | `N9-other-dates` |
-| N10 | Another number hides a line with another colour | `N10-number-and-colour` |
+| N10 | Another number hides a line with another colour | `N10-number-and-colour`, `plain-citation-in-another-colour`, `plain-page-number-in-another-colour` |
 
 ### Which page meets which
 
@@ -101,10 +101,10 @@ in the [README](README.md).
 | D10 | Two documents have nothing in common | `D10-unrelated` |
 | D11 | Slides hold no text | `D11-blank-pages`, `D11-only-a-footer`, `D11-pictures-only` |
 | D12 | Page labels printed in the text move on | `D12-printed-labels` |
-| D13 | Plain numbers are no page numbers | `D13-plain-numbers`, `plain-date-in-the-footer`, `plain-page-label-in-the-text` |
-| D14 | Citations have other numbers | `D14-forms-of-citations`, `D14-rule-off`, `plain-list-goes-on-over-the-page`, `plain-lone-entry-behind-a-link` |
-| D15 | A citation is added | `D15-citation-added` |
-| D16 | Numbers in brackets are no citations | `D16-other-brackets`, `plain-brackets-without-a-list`, `plain-bracket-beyond-the-list` |
+| D13 | Plain numbers are no page numbers | `D13-plain-numbers`, `plain-date-in-the-footer`, `plain-page-label-in-the-text`, `plain-label-of-another-page`, `plain-paragraph-goes-below-another-page-number`, `plain-year-beside-the-page-number` |
+| D14 | Citations have other numbers | `D14-forms-of-citations`, `D14-rule-off`, `plain-list-goes-on-over-the-page`, `plain-lone-entry-behind-a-link`, `plain-citation-link-to-another-work`, `plain-citation-of-another-work`, `plain-citation-of-another-work-in-a-new-list` |
+| D15 | A citation is added | `D15-citation-added`, `plain-citation-added-without-a-comma` |
+| D16 | Numbers in brackets are no citations | `D16-other-brackets`, `plain-brackets-without-a-list`, `plain-bracket-beyond-the-list`, `plain-formula-beside-citations` |
 | D17 | Two builds differ in their metadata only | `D17-rebuilt-deck` |
 | D18 | The same file twice, or a file without pages | `D18-no-pages-after`, `D18-no-pages-before`, `D18-same-file` |
 | D19 | A drawing is added and the text stays | `D19-drawing-added` |

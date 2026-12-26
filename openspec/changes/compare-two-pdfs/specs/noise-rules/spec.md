@@ -62,6 +62,18 @@ caller switches them off.
 - **WHEN** the page number changes and a line gets a slightly different colour
 - **THEN** the line is changed
 
+#### Scenario: A page number moves on and gets another colour
+- **WHEN** a page is inserted, and one of the page numbers behind it is now red
+- **THEN** this number is changed, and a note names the others
+
+#### Scenario: A citation gets another number and another colour
+- **WHEN** a new entry raises the citation numbers, and one citation is now red
+- **THEN** this citation is changed, and a note names the others
+
+#### Scenario: A reference is resolved in another colour
+- **WHEN** two "??" become numbers, one of them in red
+- **THEN** the red number is changed, and a note names the other one
+
 #### Scenario: A page number gets wider
 - **WHEN** the new page number has one digit more and pushes the words behind it by 6 pt
 - **THEN** the page is unchanged, with a note for the number and one for the shift
@@ -83,6 +95,11 @@ there.
 #### Scenario: Page labels printed in the text
 - **WHEN** an inserted slide raises the printed labels of the later slides, such as 1:05 to 1:06
 - **THEN** those slides are unchanged and a note names the numbers
+
+#### Scenario: A paragraph goes below the number of another page
+- **WHEN** the paragraph below the page number goes to the top of the next page, and a page is inserted
+  before both
+- **THEN** each number counts on from the one of its own page, and the paragraph is only shifted
 
 #### Scenario: Numbers of tasks count up
 - **WHEN** each page has the title "Task" with a number, and a new task raises the later ones
@@ -106,6 +123,10 @@ there.
 - **WHEN** the PDF has no page labels and a number at the same place counts with the pages
 - **THEN** the number counts as a page number
 
+#### Scenario: A year beside the page number
+- **WHEN** each page has "2025" and its number in the footer, and the year becomes "2026"
+- **THEN** the year is changed on every page, and page numbers that move on are named in a note
+
 ### Requirement: What each rule covers
 `citations` SHALL cover numbers in square brackets that have an entry in the list of references or a
 link to it, and the numbers in that list, but no citation that gains or loses an entry. `references`
@@ -116,13 +137,30 @@ SHALL cover "??" that became a number, or the other way round, with the words th
 - **WHEN** "[3]" becomes "[2]" and the list of references stays
 - **THEN** the number is changed
 
+#### Scenario: A citation names another work in a list with new numbers
+- **WHEN** an entry is taken out, so that "[2]" and "[3]" become "[1]" and "[2]", and one "[3]" becomes
+  "[1]" and "[1,3]" becomes "[1,2]"
+- **THEN** both are changed, since they name other works than before
+
+#### Scenario: A citation leads to another work
+- **WHEN** "[3]" becomes "[2]" and its link leads to another entry of the list
+- **THEN** the number is changed
+
 #### Scenario: A citation is added
 - **WHEN** "[41]" becomes "[41, 42]", and elsewhere a sentence with "[12]" is added
 - **THEN** both are changed
 
+#### Scenario: A citation is added without a comma
+- **WHEN** "[1]" becomes "[1 2]"
+- **THEN** the citation is changed
+
 #### Scenario: Numbers in brackets that are no citations
 - **WHEN** "key[0]" becomes "key[1]"
 - **THEN** the word is changed
+
+#### Scenario: A formula with brackets beside renumbered citations
+- **WHEN** a new entry raises "[2]" to "[3]", and a formula changes from "k = [2]" to "k = [3]"
+- **THEN** the citation is unchanged and the formula is changed
 
 #### Scenario: Numbers in brackets without a list of references
 - **WHEN** "Press key [1]" becomes "Press key [5]" in a PDF without a list of references
@@ -153,6 +191,10 @@ page before and after. It SHALL cover the number of all pages beside a page numb
 #### Scenario: Page numbers in a table of contents
 - **WHEN** a new chapter raises the page numbers of the later ones, and their titles are links
 - **THEN** these numbers are only shifted and a note names them
+
+#### Scenario: A label in the text names another page
+- **WHEN** "page 1:02" becomes "page 1:03" and the pages keep their labels
+- **THEN** the label in the text is changed
 
 #### Scenario: The number of pages beside the page number
 - **WHEN** a page is added at the end and "Page 1 of 4" becomes "Page 1 of 5" on every page

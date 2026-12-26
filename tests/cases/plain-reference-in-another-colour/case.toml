@@ -1,0 +1,16 @@
+id = "plain-reference-in-another-colour"
+spec = "noise-rules"
+scenario = "A reference is resolved in another colour"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "reference-resolved", before = ["??"], after = ["2.4"] }]
+
+[page.expect.before]
+changed = [{ text = "??.", nth = 2 }]
+
+[page.expect.after]
+changed = ["2.5."]
