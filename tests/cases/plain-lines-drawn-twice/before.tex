@@ -1,0 +1,20 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
+\usepackage{tikz}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+The gardener waters the beds.
+
+\bigskip
+\begin{tikzpicture}[every node/.style={fill=white}]
+  \node (well) at (0, 0) {well};
+  \node (pump) at (3, 0) {pump};
+  \node (beds) at (3, -2) {beds};
+  % Each line is drawn twice on the same place, with the same label.
+  \draw (well) -- node {pipe} (pump);
+  \draw (pump) -- node {hose} (beds);
+  \draw[blue, dashed] (well) -- node {pipe} (pump);
+  \draw[blue, dashed] (pump) -- node {hose} (beds);
+\end{tikzpicture}
+\end{document}

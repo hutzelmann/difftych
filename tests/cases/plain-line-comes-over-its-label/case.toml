@@ -1,0 +1,17 @@
+id = "plain-line-comes-over-its-label"
+spec = "levels"
+scenario = "A line comes to lie over its label"
+source = ["before.tex", "after.tex"]
+
+# The label is drawn twice on both sides. The dashed line lay below the second one and now strikes it out.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = [[20, 52, 133.5, 52.8]]
+
+[page.expect.after]
+changed = [[20, 52, 133.5, 52.8]]

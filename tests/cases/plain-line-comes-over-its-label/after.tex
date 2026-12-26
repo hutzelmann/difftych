@@ -1,0 +1,16 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
+\usepackage{tikz}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+The gardener waters the beds.
+
+\bigskip
+\begin{tikzpicture}[every node/.style={fill=white}]
+  \draw (0, 0) -- (4, 0);
+  \node at (2, 0) {pipe};
+  \node at (2, 0) {pipe};
+  \draw[blue, dashed] (0, 0) -- (4, 0);
+\end{tikzpicture}
+\end{document}

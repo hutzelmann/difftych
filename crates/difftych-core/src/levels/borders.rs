@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use difftych_model::Rect;
 
 use super::heads;
-use super::items::Side;
+use super::items::{Item, Side};
 use super::links::{Links, alike};
 use super::parts;
 use super::rules::{Rule, Rules, paint};
@@ -26,6 +26,8 @@ const FIRST: f32 = 1.0;
 const UNSEEN: f32 = 1.0;
 /// The same for how thick it is.
 const THICK: f32 = 0.1;
+/// Pieces whose edges are no further apart lie on each other, in pt.
+const STACKED: f32 = 0.06;
 
 /// The borders of one table that grew.
 pub struct Grown {
@@ -362,16 +364,16 @@ pub fn link_pieces(links: &mut Links<'_, '_>, a: &Rule, b: &Rule) -> [f32; 2] {
         .pieces
         .iter()
         .filter_map(|one| {
-            let best = b.pieces.iter().map(|two| (common(*one, *two), *two)).max_by(most);
-            best.map(|(_, two)| (*one, two))
+            let (_, two) = b.pieces.iter().map(|two| (common(*one, *two), *two)).max_by(most)?;
+            Some((*one, as_deep((old, &a.pieces, *one), (new, &b.pieces, two))))
         })
         .collect();
     let back: Vec<(usize, usize)> = b
         .pieces
         .iter()
         .filter_map(|two| {
-            let best = a.pieces.iter().map(|one| (common(*one, *two), *one)).max_by(most);
-            best.map(|(_, one)| (one, *two))
+            let (_, one) = a.pieces.iter().map(|one| (common(*one, *two), *one)).max_by(most)?;
+            Some((as_deep((new, &b.pieces, *two), (old, &a.pieces, one)), *two))
         })
         .collect();
     ahead.iter().for_each(|(one, _)| links.part_before(*one));
@@ -383,6 +385,27 @@ pub fn link_pieces(links: &mut Links<'_, '_>, a: &Rule, b: &Rule) -> [f32; 2] {
 /// The rows of the table that a single line belongs to.
 fn level_rows(side: &Side<'_>, line: &Rule) -> Option<Rect> {
     if line.is_level && !line.is_band { heads::rows_at(side, line.page, &line.area) } else { None }
+}
+
+/// Of the pieces that lie on each other at the place of `found` the one that is as deep in its pile as
+/// `piece` in its own. A label that is painted twice hides the line between both, so the lower one must
+/// not become the partner of the upper one.
+fn as_deep(
+    (here, pieces, piece): (&[Item], &[usize], usize),
+    (there, others, found): (&[Item], &[usize], usize),
+) -> usize {
+    let pile = |items: &[Item], pieces: &[usize], one: usize| -> Vec<usize> {
+        let area = items[one].area;
+        let is_there = |other: &usize| {
+            area.contains(&items[*other].area, STACKED) && items[*other].area.contains(&area, STACKED)
+        };
+        // Items are numbered in the order of painting.
+        let mut pile: Vec<usize> = pieces.iter().copied().filter(is_there).collect();
+        pile.sort_unstable();
+        pile
+    };
+    let depth = pile(here, pieces, piece).iter().take_while(|other| **other != piece).count();
+    pile(there, others, found).get(depth).copied().unwrap_or(found)
 }
 
 fn way(a: &Rule, b: &Rule) -> [f32; 2] {

@@ -393,6 +393,20 @@ count. An image in a mask that was drawn anew and looks the same SHALL not count
 - **WHEN** the edge of a soft shadow gets sharper and the shadow reaches as far as before
 - **THEN** the shadow is changed on both sides
 
+### Requirement: Equal things at the same place
+Things that look the same and are painted several times at one place SHALL be partners in the order of
+painting. They SHALL NOT make what is painted between them count as changed. A thing that comes to lie on
+another one that lay on it before SHALL be changed.
+
+#### Scenario: Lines and their labels are drawn twice at the same place
+- **WHEN** the lines of a figure and their labels are drawn a second time in another colour at the same
+  place, and a word outside the figure changes
+- **THEN** only that word is changed
+
+#### Scenario: A line comes to lie over its label
+- **WHEN** a line was drawn below its label and is drawn over it now
+- **THEN** the line is changed on both sides
+
 ### Requirement: Lines that are as long as their words
 A level line that is as long as the words directly above or below it, such as the bar of a fraction
 or a root or a line over or under words, SHALL get no mark but a note when it got longer or shorter

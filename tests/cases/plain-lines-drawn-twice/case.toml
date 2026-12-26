@@ -1,0 +1,17 @@
+id = "plain-lines-drawn-twice"
+spec = "levels"
+scenario = "Lines and their labels are drawn twice at the same place"
+source = ["before.tex", "after.tex"]
+
+# The figure is the same on both sides, only the last word of the sentence differs.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["beds."]
+
+[page.expect.after]
+changed = ["roses."]

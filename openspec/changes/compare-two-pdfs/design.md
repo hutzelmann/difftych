@@ -81,6 +81,8 @@ start difftych, read its answer and show it in their own way.
   than sRGB. None of this can be seen, so it is no change. An image with other pixels has changed as a
   whole.
 - **Which thing is on top** counts only where one covers the other; then the smaller one is changed.
+  Equal things painted several times at one place are partners in the order of painting; crosswise they
+  would seem to have passed what lies between them.
 - **Baselines, not boxes.** The height a font claims to have differs between builds.
 - **Tolerance for positions.** Rounding moves things by up to 0.015 pt between equal builds.
 - **Poppler is the referee for places.** The start and end of each word must agree with Poppler
