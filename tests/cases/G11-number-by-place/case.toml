@@ -4,37 +4,49 @@ scenario = "A page number without a label"
 source = ["../../decks/garden/base.md", "../../decks/garden/make_variants.py"]
 files = { before = "../../decks/garden/base.pdf", after = "../../decks/garden/slide.pdf" }
 
+# Where only numbers moved on, a page has no note of its own; the notes of the whole result name them.
+[[document.notes]]
+code = "renumbered"
+rule = "page-numbers"
+pages = [6, 7, 8, 9]
+before = ["5", "6", "7", "8"]
+after = ["6", "7", "8", "9"]
+
 # The number at the bottom right counts with the pages. The PDF has no page labels.
 [[page]]
 after = 4
 status = "added"
 
+# The browser puts letters on whole pixels, so the end of this number moves too, by 0.55 pt.
 [[page]]
 before = 4
 after = 5
 status = "unchanged"
-notes = [{ code = "renumbered", text = "5" }]
+notes = [
+  { code = "renumbered", rule = "page-numbers", before = ["4"], after = ["5"] },
+  { code = "small-shift", by = [0.55, 0] },
+]
 
 [[page]]
 before = 5
 after = 6
 status = "unchanged"
-notes = [{ code = "renumbered", text = "6" }]
+notes = []
 
 [[page]]
 before = 6
 after = 7
 status = "unchanged"
-notes = [{ code = "renumbered", text = "7" }]
+notes = []
 
 [[page]]
 before = 7
 after = 8
 status = "unchanged"
-notes = [{ code = "renumbered", text = "8" }]
+notes = []
 
 [[page]]
 before = 8
 after = 9
 status = "unchanged"
-notes = [{ code = "renumbered", text = "9" }]
+notes = []

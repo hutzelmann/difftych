@@ -5,6 +5,21 @@ source = ["../../decks/lecture/deck.tex", "../../decks/lecture/deck_v2.tex"]
 build = "sh ../../decks/lecture/build.sh"
 files = { before = "../../decks/lecture/deck.pdf", after = "../../decks/lecture/deck_v2.pdf" }
 
+# Where only numbers moved on, a page has no note of its own; the notes of the whole result name them.
+[[document.notes]]
+code = "renumbered"
+rule = "page-numbers"
+pages = [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 75, 76, 77, 78, 79, 80, 89, 90]
+before = ["1:04", "1:05", "1:06", "1:07", "1:08", "1:09", "1:10", "1:11", "1:12", "1:13", "3:05", "3:06", "3:07", "3:13"]
+after = ["1:05", "1:06", "1:07", "1:08", "1:09", "1:10", "1:11", "1:12", "1:13", "1:14", "3:04", "3:05", "3:06", "3:12"]
+
+[[document.notes]]
+code = "renumbered"
+rule = "citations"
+pages = [18, 22]
+before = ["[41]", "[42]"]
+after = ["[42]", "[43]"]
+
 # Pages 1 to 90 of both; the pages not named here meet in order and are unchanged.
 [[page]]
 before = 8
@@ -21,13 +36,13 @@ changed = ["This line is new in the later version"]
 before = 18
 after = 18
 status = "unchanged"
-notes = [{ code = "renumbered", text = "42" }]
+notes = []
 
 [[page]]
 before = 22
 after = 22
 status = "unchanged"
-notes = [{ code = "renumbered", text = "43" }]
+notes = []
 
 [[page]]
 after = 30
@@ -37,7 +52,7 @@ status = "added"
 before = 30
 after = 31
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:05" }]
+notes = []
 
 [[page]]
 before = 55
@@ -59,4 +74,4 @@ before = 88
 after = 81
 status = "unchanged"
 moved = true
-notes = [{ code = "renumbered", text = "3:07" }]
+notes = [{ code = "renumbered", rule = "page-numbers", before = ["3:12"], after = ["3:07"] }]

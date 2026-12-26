@@ -9,9 +9,6 @@ use super::wording::Wording;
 use crate::look::{self, Letters};
 use crate::result::Sides;
 
-/// Other digits have other widths, so a number that stays at its place may move by so much, in em.
-const SAME_PLACE: f32 = 0.1;
-
 /// The partner of an item in the other document.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Link {
@@ -121,8 +118,6 @@ impl<'s, 'a> Links<'s, 'a> {
         let ends = (self.sides.before.word(*last.0), self.sides.after.word(*last.1));
         let end = ends.0.zip(ends.1).map_or(start, |(old, new)| apart(old.end, new.end));
         let by = if far(end) < far(start) { end } else { start };
-        let size = self.sides.before.word(*first.0).map_or(0.0, |word| word.size);
-        let by = if far(by) < SAME_PLACE * size { [0.0, 0.0] } else { by };
         for (n, item) in before.iter().enumerate() {
             self.before[*item] = Some(Link { item: after[n.min(after.len() - 1)], by, same: true });
         }

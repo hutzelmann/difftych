@@ -3,8 +3,16 @@ spec = "noise-rules"
 scenario = "Citations renumbered"
 source = ["before.tex", "after.tex"]
 
+# Where only numbers moved on, a page has no note of its own; the notes of the whole result name them.
+[[document.notes]]
+code = "renumbered"
+rule = "citations"
+pages = [1]
+before = ["[41]", "[42, 43]"]
+after = ["[42]", "[43, 44]"]
+
 [[page]]
 before = 1
 after = 1
 status = "unchanged"
-notes = [{ code = "renumbered", text = "41" }]
+notes = []

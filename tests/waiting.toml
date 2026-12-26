@@ -3,12 +3,6 @@
 # is gone, and so does a listed scenario that got a case or a test.
 
 [cases]
-D9-every-kind-of-edit = "waits for an answer: notes of pages on which only numbers moved on stand in the whole result"
-D12-printed-labels = "waits for an answer: notes of pages on which only numbers moved on stand in the whole result"
-D14-forms-of-citations = "waits for an answer: a word behind a wider number moves by 5 pt and gets a small-shift note"
-G11-number-by-place = "waits for an answer: notes of pages on which only numbers moved on stand in the whole result"
-N2-citations = "waits for an answer: notes of pages on which only numbers moved on stand in the whole result"
-N2-page-number = "waits for an answer: notes of pages on which only numbers moved on stand in the whole result"
 
 [scenarios]
 "jumps: A figure jumps between two steps" = "planned after the first stage, see openspec/changes/check-one-pdf"

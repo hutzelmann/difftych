@@ -3,8 +3,16 @@ spec = "noise-rules"
 scenario = "Page numbers move on"
 source = ["before.tex", "after.tex"]
 
+# Where only numbers moved on, a page has no note of its own; the notes of the whole result name them.
+[[document.notes]]
+code = "renumbered"
+rule = "page-numbers"
+pages = [1]
+before = ["8:99"]
+after = ["8:103"]
+
 [[page]]
 before = 1
 after = 1
 status = "unchanged"
-notes = [{ code = "renumbered", text = "8:103" }]
+notes = []

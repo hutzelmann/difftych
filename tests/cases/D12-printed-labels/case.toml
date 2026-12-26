@@ -6,105 +6,120 @@ build = "sh ../../decks/lecture/build.sh"
 files = { before = "../../decks/lecture/deck.pdf", after = "../../decks/lecture/deck_v2.pdf" }
 other_pages = "any"
 
+# Where only numbers moved on, a page has no note of its own; the notes of the whole result name them.
+[[document.notes]]
+code = "renumbered"
+rule = "page-numbers"
+pages = [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 75, 76, 77, 78, 79, 80, 89, 90]
+before = ["1:04", "1:05", "1:06", "1:07", "1:08", "1:09", "1:10", "1:11", "1:12", "1:13", "3:05", "3:06", "3:07", "3:13"]
+after = ["1:05", "1:06", "1:07", "1:08", "1:09", "1:10", "1:11", "1:12", "1:13", "1:14", "3:04", "3:05", "3:06", "3:12"]
+
+[[document.notes]]
+code = "renumbered"
+rule = "citations"
+pages = [18, 22]
+before = ["[41]", "[42]"]
+after = ["[42]", "[43]"]
+
 # A slide put in at 1:04 raises the labels of the rest of the chapter. "step 1 of 2" is plain text.
 [[page]]
 before = 30
 after = 31
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:05" }]
+notes = []
 
 [[page]]
 before = 31
 after = 32
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:06" }]
+notes = []
 
 [[page]]
 before = 32
 after = 33
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:06" }]
+notes = []
 
 [[page]]
 before = 33
 after = 34
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:07" }]
+notes = []
 
 [[page]]
 before = 34
 after = 35
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:08" }]
+notes = []
 
 [[page]]
 before = 35
 after = 36
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:08" }]
+notes = []
 
 [[page]]
 before = 36
 after = 37
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:08" }]
+notes = []
 
 [[page]]
 before = 37
 after = 38
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:09" }]
+notes = []
 
 [[page]]
 before = 38
 after = 39
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:10" }]
+notes = []
 
 [[page]]
 before = 39
 after = 40
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:10" }]
+notes = []
 
 [[page]]
 before = 40
 after = 41
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:11" }]
+notes = []
 
 [[page]]
 before = 41
 after = 42
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:12" }]
+notes = []
 
 [[page]]
 before = 42
 after = 43
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:12" }]
+notes = []
 
 [[page]]
 before = 43
 after = 44
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:12" }]
+notes = []
 
 [[page]]
 before = 44
 after = 45
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:13" }]
+notes = []
 
 [[page]]
 before = 45
 after = 46
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:14" }]
+notes = []
 
 [[page]]
 before = 46
 after = 47
 status = "unchanged"
-notes = [{ code = "renumbered", text = "1:14" }]
+notes = []
