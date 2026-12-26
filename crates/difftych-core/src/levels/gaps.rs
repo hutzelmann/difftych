@@ -4,6 +4,7 @@
 use super::align::align;
 use super::items::Side;
 use super::links::{Link, Links, apart};
+use super::signs;
 use difftych_model::{Content, Point};
 
 /// Longer gaps have changed as a whole.
@@ -18,11 +19,14 @@ pub fn fill(links: &mut Links<'_, '_>) {
         if !starts {
             continue;
         }
-        let old = run(links.sides.before, first, |i| links.before[i].is_none());
-        let new = opposite(links, &old);
+        let mut old = run(links.sides.before, first, |i| links.before[i].is_none());
+        let mut new = opposite(links, &old);
         if new.is_empty() || old.len() > LONGEST || new.len() > LONGEST {
             continue;
         }
+        signs::join(links, &old, &new);
+        old.retain(|i| links.before[*i].is_none());
+        new.retain(|i| links.after[*i].is_none());
         let common = longest_common(links, &old, &new);
         // Two sentences share a word or two without being versions of each other.
         if 3 * common.len() >= old.len().min(new.len()) {

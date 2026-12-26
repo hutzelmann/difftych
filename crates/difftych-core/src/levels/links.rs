@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use difftych_model::Point;
 
 use super::items::{Side, same_look};
+use super::signs;
 use super::wording::Wording;
 use crate::look::{self, Letters};
 use crate::result::Sides;
@@ -82,8 +83,14 @@ impl<'s, 'a> Links<'s, 'a> {
     }
 
     pub fn join(&mut self, before: usize, after: usize) {
-        let same = same_look((self.sides.before, before), (self.sides.after, after), &self.letters);
+        let (old, new) = ((self.sides.before, before), (self.sides.after, after));
+        let same = same_look(old, new, &self.letters) || signs::same_word(old, new, &self.letters);
         self.join_as(before, after, same);
+    }
+
+    /// Asks something that needs the letters compared so far.
+    pub fn look_same(&self, ask: impl FnOnce(&Letters) -> bool) -> bool {
+        ask(&self.letters)
     }
 
     /// Joins two items that nobody can tell apart.

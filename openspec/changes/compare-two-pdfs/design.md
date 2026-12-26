@@ -74,6 +74,10 @@ start difftych, read its answer and show it in their own way.
   within 0.001 pt; 0.0001 pt was the most measured. MuPDF is a second look at single glyphs: it
   rounds their widths to a thousandth of an em, which adds up along a line. Its limit is 0.17 pt,
   and 0.3 pt on pages wider than 400 pt.
+- **Formulas in justified lines.** TeX stretches and shrinks the space around a sign such as + with the
+  line, down to nothing, so an untouched formula may be three words before and one after. It is the same
+  if its letters are, if the space grew alike on both sides of each sign, and if it is still narrower
+  than the space between the words of its line.
 - **Pixels last.** They serve for scans and to check the levels, since a tolerance that hides
   rounding hides pale colours too.
 - **The light is worked out in steps of 1 pt** and then stretched to the picture. So it is the same

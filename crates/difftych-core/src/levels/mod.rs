@@ -7,7 +7,8 @@
 //! 3. `wording`: which rows of one wording are two rows and share cells by chance only,
 //! 4. `partners`: partners on pages that belong together, by what stands around each thing,
 //! 5. `travel`: partners on other pages, for text and figures that are free so far,
-//! 6. `gaps`: single words between words that have a partner,
+//! 6. `gaps`, `signs`: single words between words that have a partner, and formulas whose spaces
+//!    stretched with their line,
 //! 7. `noise`: numbers that only counted on, by the rules `page_numbers`, `citations`, `references`
 //!    and the `slots` they stand in,
 //! 8. `rules`, `borders`: the lines of tables, by the rows and columns they belong to,
@@ -38,6 +39,7 @@ mod references;
 mod regions;
 mod rows;
 mod rules;
+mod signs;
 mod slots;
 mod spots;
 mod stripes;

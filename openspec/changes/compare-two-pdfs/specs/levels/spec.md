@@ -38,6 +38,13 @@ opacity, or gets or loses a line under or through it or a bar behind it, looks d
 - **WHEN** text moves down and one line of it gets another colour
 - **THEN** that line is changed on both sides and the other lines are only shifted
 
+#### Scenario: The spaces in a formula stretch with the line
+- **WHEN** a word is replaced in a justified line, so that the spaces around the signs of a formula in it
+  get wider or narrower
+- **THEN** the formula has the level that its own shift gives, unless a letter or sign of it changed too
+  or somebody typed a space as wide as those between words
+- **TEST** `crates/difftych-core/tests/formulas.rs::a_formula_whose_spaces_stretched_with_the_line_is_not_changed`
+
 #### Scenario: Only the opacity of a text changes
 - **WHEN** a text becomes half see-through
 - **THEN** it is changed on both sides
