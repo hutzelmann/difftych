@@ -1,11 +1,14 @@
 \documentclass{article}
 \usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
-% With hyperref the PDF names each page by its \thepage.
+% With hyperref the PDF names each page, here i, 1, 2 and so on. If they simply counted from 1, it would not.
 \usepackage[hidelinks]{hyperref}
-\renewcommand{\thepage}{\arabic{page}}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \begin{document}
+\pagenumbering{roman}
+What lives and grows in the garden
+\newpage
+\pagenumbering{arabic}
 Task 1
 
 Count the trees in the garden and write down how many there are.

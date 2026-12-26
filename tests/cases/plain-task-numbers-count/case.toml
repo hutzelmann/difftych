@@ -3,14 +3,15 @@ spec = "noise-rules"
 scenario = "Numbers of tasks count up"
 source = ["before.tex", "after.tex"]
 
-# Each task stands on the page with its number, but "Task 3" is no page number.
+# Page 1 is a front page with the number i, so task 3 stands on page 4, which the PDF names 3. Still
+# "Task 3" is no page number.
 [[page]]
-after = 2
+after = 3
 status = "added"
 
 [[page]]
-before = 2
-after = 3
+before = 3
+after = 4
 status = "changed"
 notes = []
 
@@ -21,8 +22,8 @@ changed = ["2"]
 changed = ["3"]
 
 [[page]]
-before = 3
-after = 4
+before = 4
+after = 5
 status = "changed"
 notes = []
 
@@ -33,8 +34,8 @@ changed = ["3"]
 changed = ["4"]
 
 [[page]]
-before = 4
-after = 5
+before = 5
+after = 6
 status = "changed"
 notes = []
 
