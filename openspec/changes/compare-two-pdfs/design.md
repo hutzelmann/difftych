@@ -53,6 +53,16 @@ start difftych, read its answer and show it in their own way.
   each one where another was. So once the words have their partners, a line gets the partner that stands
   at the same words. Marp draws a line between two rows in one piece for each column; such pieces are
   joined first, since the reader sees one line. Lines without words go the way of those they meet.
+- **A rule makes partners.** Once the words have their partners, each rule looks at what stands now in
+  the place of a word: between the partners of its neighbours, beside the same word in its row, or at
+  the same spot. If the two mean the same, they become partners that look alike. So nothing is hidden:
+  a number in another colour, or one that went elsewhere, keeps its mark.
+- **A citation needs one new number throughout.** One that names another work looks the same as one
+  that was renumbered. So the list of references decides, or the name of the work behind the link,
+  or else all other places with the same number. If the list is on pages that look equal, they are
+  read after all, which is seldom needed.
+- **A number beside a word is no page number**, as in "Task 3" on page 3, unless the word is one such
+  as "page" or "of". Another word before the number of a footer makes it count as changed.
 - **Drawings are compared as drawings.** The same shape may be written down in another way, a pen may
   be turned over, a Type 3 letter may be drawn larger and shrunk again, and a profile may say no more
   than sRGB. None of this can be seen, so it is no change. An image with other pixels has changed as a

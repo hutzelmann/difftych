@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 
 use difftych_model::{Digest, Document, Page};
 
-use crate::levels::{self, Findings};
+use crate::facts::{self, Partners};
+use crate::levels::{self, Findings, Quiet};
 use crate::listing;
 use crate::look;
 use crate::pages::{self, Known, Matched};
@@ -55,13 +56,33 @@ pub struct Plan<'a> {
 
 impl<'a> Plan<'a> {
     pub fn new(before: &'a Overview, after: &'a Overview, settings: &'a Settings) -> Self {
-        let known = Known::new(&before.digests, &after.digests, &settings.pairs);
+        let mut known = Known::new(&before.digests, &after.digests, &settings.pairs);
+        let documents = Sides { before: &before.document, after: &after.document };
+        known.also_read(&facts::links::to_read(&documents, &known.all_equal()));
         Self { sides: Sides { before, after }, settings, known }
     }
 
     /// The pages [`Plan::compare`] needs, from 0 and in order.
     pub fn to_read(&self) -> &Sides<Vec<usize>> {
         self.known.to_read()
+    }
+
+    /// Equal pages, before and after from 0, that should be read too once those of [`Plan::to_read`] are
+    /// known. Seldom any.
+    pub fn also_to_read(&self, before: &Pages, after: &Pages) -> Sides<Vec<usize>> {
+        let mut more = Sides::default();
+        if self.settings.without.contains(&Rule::Citations) || !levels::need_more(before, after) {
+            return more;
+        }
+        for (i, j) in self.known.all_equal() {
+            if !before.contains_key(&i) {
+                more.before.push(i);
+            }
+            if !after.contains_key(&j) {
+                more.after.push(j);
+            }
+        }
+        more
     }
 
     pub fn compare(&self, before: &Pages, after: &Pages) -> Comparison {
@@ -77,9 +98,13 @@ impl<'a> Plan<'a> {
             before: matched.removed.iter().map(|(page, _)| *page).collect(),
             after: matched.added.clone(),
         };
-        let (findings, notes) = levels::compare(&differ, &single, (before, after), self.settings);
+        let partners: Partners = matched.pairs.iter().map(|pair| (pair.before, pair.after)).collect();
+        let documents = Sides { before: &self.sides.before.document, after: &self.sides.after.document };
+        let known = (documents, &partners);
+        let (findings, notes) = levels::compare(&differ, &single, (before, after), known, self.settings);
         let mut findings: BTreeMap<(usize, usize), Findings> = differ.into_iter().zip(findings).collect();
         comparison.notes = notes;
+        let mut quiet = Quiet::default();
         for Matched { before: i, after: j, moved, .. } in &matched.pairs {
             let Findings { regions, notes } = findings.remove(&(*i, *j)).unwrap_or_default();
             let brightest = regions.before.iter().chain(&regions.after).map(|region| region.level).max();
@@ -90,19 +115,25 @@ impl<'a> Plan<'a> {
                 moved: *moved,
                 follows: None,
                 size: self.sizes(Some(*i), Some(*j)),
-                notes: self.notes(*i, *j).into_iter().chain(notes).collect(),
+                notes: [self.notes(*i, *j), notes, facts::notes(before.get(i), after.get(j))].concat(),
                 regions,
             };
-            add(&mut comparison, pair);
+            add(&mut comparison, pair, &mut quiet);
         }
-        let alone = |before, after, status, follows| PagePair {
+        comparison.notes.extend(quiet.notes());
+        self.lists(&mut comparison, (before, after), &partners, &single);
+        let read = Sides { before, after };
+        let alone = |before: Option<usize>, after: Option<usize>, status, follows| PagePair {
             before,
             after,
             status,
             moved: false,
             follows,
             size: self.sizes(before.map(|page: usize| page - 1), after.map(|page: usize| page - 1)),
-            notes: Vec::new(),
+            notes: facts::notes(
+                before.and_then(|page| read.before.get(&(page - 1))),
+                after.and_then(|page| read.after.get(&(page - 1))),
+            ),
             regions: Sides::default(),
         };
         let removed = matched.removed.iter();
@@ -120,6 +151,29 @@ impl<'a> Plan<'a> {
             pair.before.zip(pair.after).and_then(|pages| shared.get(&pages).copied()).unwrap_or(0)
         });
         comparison
+    }
+
+    /// Fills in what has no place on a page.
+    fn lists(
+        &self,
+        comparison: &mut Comparison,
+        (before, after): (&Pages, &Pages),
+        partners: &Partners,
+        alone: &Sides<Vec<usize>>,
+    ) {
+        let (old, new) = (&self.sides.before.document, &self.sides.after.document);
+        let documents = facts::links::Documents {
+            documents: Sides { before: old, after: new },
+            pages: Sides { before, after },
+        };
+        comparison.links = documents.compare(partners, alone);
+        comparison.outline = facts::outline::compare(&old.bookmarks, &new.bookmarks, partners);
+        comparison.metadata = facts::metadata::compare(&old.metadata, &new.metadata);
+        // Only another way of building the pages is worth a note.
+        let digests = Sides { before: &self.sides.before.digests, after: &self.sides.after.digests };
+        if partners.iter().any(|(i, j)| digests.before[*i] != digests.after[*j]) {
+            comparison.notes.extend(facts::metadata::other_program(&old.metadata, &new.metadata));
+        }
     }
 
     /// The visible size of pages from 0.
@@ -155,14 +209,15 @@ impl<'a> Plan<'a> {
     }
 }
 
-/// Puts a pair into the runs when there is nothing to say about it. Pairs come in the order of the
-/// later pages.
-fn add(comparison: &mut Comparison, pair: PagePair) {
-    let quiet = pair.status == Status::Unchanged && !pair.moved && pair.notes.is_empty();
-    let (true, Some(before), Some(after)) = (quiet, pair.before, pair.after) else {
+/// Puts a pair into the runs when there is nothing to say about it, or only that numbers counted on,
+/// which `quiet` tells for all pages at once. Pairs come in the order of the later pages.
+fn add(comparison: &mut Comparison, pair: PagePair, quiet: &mut Quiet) {
+    let is_quiet = pair.status == Status::Unchanged && !pair.moved && Quiet::is_only(&pair.notes);
+    let (true, Some(before), Some(after)) = (is_quiet, pair.before, pair.after) else {
         comparison.pages.push(pair);
         return;
     };
+    quiet.add(after, pair.notes);
     let goes_on = |run: &&mut Run| (run.before + run.count, run.after + run.count) == (before, after);
     match comparison.unchanged.last_mut().filter(goes_on) {
         Some(run) => run.count += 1,

@@ -162,6 +162,40 @@ pub fn same_word(
         })
 }
 
+/// Whether two words that say something else are written in the same way: of one size and colour, and
+/// each letter that stands in both looks the same there. `is_loose` lets the letters differ.
+pub fn same_writing(
+    before: (&Drawing, &[u32]),
+    after: (&Drawing, &[u32]),
+    letters: &Letters,
+    is_loose: bool,
+) -> bool {
+    let sides = Drawings { before: before.0, after: after.0, near: NEAR_MOVED, by: Point::new(0.0, 0.0) };
+    let glyphs = |(drawing, elements): (&'_ Drawing, &[u32])| -> Vec<usize> {
+        let index = elements.iter().map(|i| *i as usize);
+        index.filter(|i| matches!(drawing.elements[*i].content, Content::Glyph(_))).collect()
+    };
+    let (old, new) = (glyphs(before), glyphs(after));
+    let same = |i: &usize, j: &usize| {
+        let (a, b) = (&before.0.elements[*i], &after.0.elements[*j]);
+        let (Content::Glyph(x), Content::Glyph(y)) = (&a.content, &b.content) else { return false };
+        a.blend == b.blend
+            && sides.same_paint(a.paint.as_ref(), b.paint.as_ref())
+            && (x.size - y.size).abs() < 0.05
+            && (is_loose || x.text != y.text || letters.same(x, y))
+    };
+    let of_one_letter =
+        |i: &usize, j: &usize| match (&before.0.elements[*i].content, &after.0.elements[*j].content) {
+            (Content::Glyph(x), Content::Glyph(y)) => x.text == y.text,
+            _ => false,
+        };
+    // Letters that stand on one side only are held against the first one of the other side.
+    old.iter().all(|i| new.iter().find(|j| of_one_letter(i, j)).or(new.first()).is_some_and(|j| same(i, j)))
+        && new
+            .iter()
+            .all(|j| old.iter().find(|i| of_one_letter(i, j)).or(old.first()).is_some_and(|i| same(i, j)))
+}
+
 /// Whether two shapes are painted in the same way, whatever their size.
 pub fn same_style(before: &Element, after: &Element) -> bool {
     let nothing = Drawing::new(Rect::EVERYWHERE);

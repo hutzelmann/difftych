@@ -116,13 +116,29 @@ fn every_note_has_a_text_and_every_status_and_level_is_known() {
         "font-size": ["after", "before", "pages"],
         "recoloured": ["after", "before", "pages"],
         "reflowed": [],
+        "renumbered": ["after", "before", "rule"],
+        "reference-resolved": ["after", "before", "rule"],
+        "hidden-text": ["after"],
+        "text-outside-page": ["after"],
+        "damaged-content": ["after"],
+        "producer": ["after", "before"],
     });
     let mut codes = std::collections::BTreeSet::new();
-    let folders = ["M16-page-split", "plain-page-grows", "plain-mostly-changed", "M26-shift-8pt"];
+    let folders = [
+        "M16-page-split",
+        "plain-page-grows",
+        "plain-mostly-changed",
+        "M26-shift-8pt",
+        "M23-hidden-text",
+        "L5-over-the-edge",
+        "N7-reference-resolved",
+        "N10-number-and-colour",
+    ];
     let cases = folders.map(|folder| ["before", "after"].map(|side| format!("cases/{folder}/{side}.pdf")));
     let lecture = ["decks/lecture/deck.pdf", "decks/lecture/deck_v2.pdf"].map(str::to_owned);
     let theme = ["decks/garden/base.pdf", "decks/garden/theme.pdf"].map(str::to_owned);
-    for [before, after] in cases.into_iter().chain([lecture, theme]) {
+    let anew = ["decks/garden/base.pdf", "decks/garden/ghostscript.pdf"].map(str::to_owned);
+    for [before, after] in cases.into_iter().chain([lecture, theme, anew]) {
         let result = result(&[&before, &after]);
         let pages = result["pages"].as_array().unwrap();
         let all = |value: &Value| value.as_array().unwrap().clone();
@@ -130,7 +146,9 @@ fn every_note_has_a_text_and_every_status_and_level_is_known() {
             assert!(note["text"].as_str().is_some_and(|text| !text.is_empty()), "{note}");
             let held =
                 note.as_object().unwrap().keys().filter(|key| !["code", "text"].contains(&key.as_str()));
-            let mut held: Vec<&String> = held.collect();
+            // A note of the whole result names the pages as well.
+            let mut held: Vec<&String> =
+                held.filter(|key| !(note["rule"].is_string() && *key == "pages")).collect();
             held.sort();
             let wanted = fields.get(note["code"].as_str().unwrap());
             assert!(wanted.is_none_or(|wanted| *wanted == json!(held)), "{note}");
@@ -144,7 +162,7 @@ fn every_note_has_a_text_and_every_status_and_level_is_known() {
             }
         }
     }
-    assert!(codes.len() >= 3, "too few kinds of notes to tell: {codes:?}");
+    assert!(codes.len() >= 10, "too few kinds of notes to tell: {codes:?}");
 }
 
 /// The values come from the sources: the sizes of the paper, the theme of the deck and its variants.
@@ -191,4 +209,44 @@ fn the_values_of_notes_stand_in_fields() {
     agree(&line, &[&line["before"][0], &line["after"][0]]);
     // The box of a line has a height as well, that of its stroke.
     assert!(["before", "after"].iter().all(|side| line[side][1].as_f64().unwrap() < 1.0), "{line}");
+}
+
+#[test]
+fn numbers_of_a_rule_stand_in_lists() {
+    let folder = "cases/D14-forms-of-citations";
+    let result = result(&[&format!("{folder}/before.pdf"), &format!("{folder}/after.pdf")]);
+    let notes = result["pages"][0]["notes"].as_array().unwrap();
+    let note = notes.iter().find(|note| note["code"] == "renumbered").expect("a note on the numbers");
+    assert_eq!(note["rule"], "citations");
+    assert_eq!(note["before"], json!(["[3, 4]", "[7–9]", "[41]", "[40]", "[42]"]));
+    assert_eq!(note["after"], json!(["[5, 6]", "[8–10]", "[42]", "[39]", "[43]"]));
+}
+
+#[test]
+fn pages_with_other_numbers_alone_stand_in_runs() {
+    let result = result(&["decks/lecture/deck.pdf", "decks/lecture/deck_v2.pdf"]);
+    let runs = result["unchanged"].as_array().unwrap();
+    assert!(runs.contains(&json!({ "before": 30, "after": 31, "count": 25 })), "{runs:?}");
+    let notes = result["notes"].as_array().unwrap();
+    let note = |rule: &str| notes.iter().find(|note| note["rule"] == rule).expect("a note for the rule");
+    assert_eq!(note("citations")["pages"], json!([18, 22]));
+    let pages = note("page-numbers")["pages"].as_array().unwrap();
+    assert!(pages.contains(&json!(31)) && pages.contains(&json!(47)) && !pages.contains(&json!(48)));
+    // This one moved, so it is listed and has its own note.
+    assert!(!pages.contains(&json!(81)));
+    let moved = result["pages"].as_array().unwrap().iter().find(|pair| pair["after"] == 81);
+    assert_eq!(moved.unwrap()["notes"][0]["rule"], "page-numbers");
+}
+
+#[test]
+fn damaged_content_is_told_with_its_side() {
+    let before = one_box("whole.pdf", "", "0.8 0.1 0.1");
+    let after = one_box("damaged.pdf", "", "nonsense 0.8 0.1 0.1");
+    let result = result(&[before.to_str().unwrap(), after.to_str().unwrap()]);
+    let pair = &result["pages"][0];
+    assert_eq!((&pair["status"], pair["notes"].as_array().unwrap().len()), (&json!("unchanged"), 1));
+    let note = &pair["notes"][0];
+    assert_eq!((&note["code"], &note["before"]), (&json!("damaged-content"), &Value::Null));
+    assert_eq!(note["after"].as_array().unwrap().len(), 1, "{note}");
+    assert!(note["text"].as_str().unwrap().contains("after:"), "{note}");
 }

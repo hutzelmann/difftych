@@ -54,6 +54,23 @@ impl Known {
         &self.to_read
     }
 
+    /// The equal pages that are not read, unless told otherwise.
+    pub fn all_equal(&self) -> Vec<(usize, usize)> {
+        let named = self.named.iter().filter(|(i, j)| self.are_equal(*i, *j));
+        self.equal.iter().chain(named).copied().collect()
+    }
+
+    /// Adds pages to those that are read.
+    pub fn also_read(&mut self, pairs: &[(usize, usize)]) {
+        let add = |pages: &mut Vec<usize>, more: Vec<usize>| {
+            pages.extend(more);
+            pages.sort_unstable();
+            pages.dedup();
+        };
+        add(&mut self.to_read.before, pairs.iter().map(|(i, _)| *i).collect());
+        add(&mut self.to_read.after, pairs.iter().map(|(_, j)| *j).collect());
+    }
+
     pub fn are_equal(&self, before: usize, after: usize) -> bool {
         self.digests.before[before].is_some() && self.digests.before[before] == self.digests.after[after]
     }

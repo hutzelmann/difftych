@@ -6,8 +6,11 @@ use difftych_model::Point;
 
 use super::items::{Side, same_look};
 use super::wording::Wording;
-use crate::look::Letters;
+use crate::look::{self, Letters};
 use crate::result::Sides;
+
+/// Other digits have other widths, so a number that stays at its place may move by so much, in em.
+const SAME_PLACE: f32 = 0.1;
 
 /// The partner of an item in the other document.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -95,6 +98,37 @@ impl<'s, 'a> Links<'s, 'a> {
         let by = self.way(before, after);
         self.before[before] = Some(Link { item: after, by, same });
         self.after[after] = Some(Link { item: before, by, same });
+    }
+
+    /// Whether two words that say something else are written in the same way.
+    pub fn same_writing(&self, before: usize, after: usize, is_loose: bool) -> bool {
+        let (old, new) = (self.sides.before, self.sides.after);
+        let (Some(a), Some(b)) = (old.word(before), new.word(after)) else { return false };
+        let drawings = (&old.page(before).drawing, &new.page(after).drawing);
+        look::same_writing((drawings.0, &a.elements), (drawings.1, &b.elements), &self.letters, is_loose)
+    }
+
+    /// Makes words partners that say something else and mean the same. A number that got wider may have
+    /// kept its end and not its start.
+    pub fn join_numbers(&mut self, before: &[usize], after: &[usize]) {
+        let (Some(first), Some(last)) = (before.first().zip(after.first()), before.last().zip(after.last()))
+        else {
+            return;
+        };
+        before.iter().for_each(|item| self.part_before(*item));
+        after.iter().for_each(|item| self.part_after(*item));
+        let start = self.way(*first.0, *first.1);
+        let ends = (self.sides.before.word(*last.0), self.sides.after.word(*last.1));
+        let end = ends.0.zip(ends.1).map_or(start, |(old, new)| apart(old.end, new.end));
+        let by = if far(end) < far(start) { end } else { start };
+        let size = self.sides.before.word(*first.0).map_or(0.0, |word| word.size);
+        let by = if far(by) < SAME_PLACE * size { [0.0, 0.0] } else { by };
+        for (n, item) in before.iter().enumerate() {
+            self.before[*item] = Some(Link { item: after[n.min(after.len() - 1)], by, same: true });
+        }
+        for (n, item) in after.iter().enumerate() {
+            self.after[*item] = Some(Link { item: before[n.min(before.len() - 1)], by, same: true });
+        }
     }
 
     /// Joins the pieces of a line that looks the same as a whole, each to one that covers it. Several

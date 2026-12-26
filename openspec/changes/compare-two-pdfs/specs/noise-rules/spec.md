@@ -79,15 +79,23 @@ caller switches them off.
 stands at the same place on the pages and counts with them. `citations` SHALL cover numbers in
 square brackets that point to the list of references, and the numbers in that list, but no citation
 that gains or loses an entry. `references` SHALL cover "??" that became a number, or the other way
-round, with the words that go with it.
+round, with the words that go with it, and "[?]" in the same way.
 
 #### Scenario: Page labels printed in the text
 - **WHEN** an inserted slide raises the printed labels of the later slides, such as 1:05 to 1:06
 - **THEN** those slides are unchanged and a note names the numbers
 
+#### Scenario: Numbers of tasks count up
+- **WHEN** each page has the title "Task" with a number, and a new task raises the later ones
+- **THEN** the numbers of the later tasks are changed
+
 #### Scenario: A page number without a label
 - **WHEN** the PDF has no page labels and a number at the same place counts with the pages
 - **THEN** the number counts as a page number
+
+#### Scenario: A citation names another work
+- **WHEN** "[3]" becomes "[2]" and the list of references stays
+- **THEN** the number is changed
 
 #### Scenario: A citation is added
 - **WHEN** "[41]" becomes "[41, 42]", and elsewhere a sentence with "[12]" is added
@@ -101,6 +109,23 @@ round, with the words that go with it.
 - **WHEN** "??" becomes the number it stands for
 - **THEN** the number is unchanged and a note names it
 
+#### Scenario: A reference is resolved together with its name
+- **WHEN** "??" becomes "Section 2.4"
+- **THEN** both words are unchanged and a note names them
+
 #### Scenario: Plain numbers count
 - **WHEN** "2 apples" becomes "5 apples"
 - **THEN** the number is changed
+
+### Requirement: Numbers that stand for other pages
+`page-numbers` SHALL also cover a number that is the label of another page: when the label is more
+than a mere number, as "3:07", or when a link at the number, or at the title beside it, leads to that
+page before and after. It SHALL cover the number of all pages beside a page number.
+
+#### Scenario: Page numbers in a table of contents
+- **WHEN** a new chapter raises the page numbers of the later ones, and their titles are links
+- **THEN** these numbers are only shifted and a note names them
+
+#### Scenario: The number of pages beside the page number
+- **WHEN** a page is added at the end and "Page 1 of 4" becomes "Page 1 of 5" on every page
+- **THEN** every page that was there before is unchanged and a note names the numbers

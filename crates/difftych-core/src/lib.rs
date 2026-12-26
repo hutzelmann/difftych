@@ -4,6 +4,7 @@
 //! [`Plan`] says which pages have to be read, since equal ones need not be; then it compares them.
 
 mod compare;
+mod facts;
 mod levels;
 mod listing;
 mod look;

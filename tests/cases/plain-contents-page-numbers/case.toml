@@ -1,0 +1,27 @@
+id = "plain-contents-page-numbers"
+spec = "noise-rules"
+scenario = "Page numbers in a table of contents"
+source = ["before.tex", "after.tex"]
+
+# The titles are links to their pages, the numbers beside them are not.
+[document]
+links = [{ status = "added", text = "Soil", page = 1, after = "page 3" }]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", text = "3 → 4, 4 → 5" }]
+
+[page.expect.before]
+shifted = ["Light", "3", "Winter", "4"]
+# Title and number stand far apart, so each has a spot.
+spots = [[17, 43, 25, 58], [290, 43, 297, 58]]
+
+[page.expect.after]
+changed = ["Soil", "3"]
+shifted = ["Light", "4", "Winter", "5"]
+
+[[page]]
+after = 3
+status = "added"

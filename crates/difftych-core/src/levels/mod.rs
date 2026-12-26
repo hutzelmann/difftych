@@ -8,35 +8,48 @@
 //! 4. `partners`: partners on pages that belong together, by what stands around each thing,
 //! 5. `travel`: partners on other pages, for text and figures that are free so far,
 //! 6. `gaps`: single words between words that have a partner,
-//! 7. `rules`, `borders`: the lines of tables, by the rows and columns they belong to,
-//! 8. `marks`, `bars`, `order`: frames and lines that grew, lines under words, what came to lie on top,
-//! 9. `spots`, `regions`, `notes`, `causes`: what the reader gets.
+//! 7. `noise`: numbers that only counted on, by the rules `page_numbers`, `citations`, `references`
+//!    and the `slots` they stand in,
+//! 8. `rules`, `borders`: the lines of tables, by the rows and columns they belong to,
+//! 9. `marks`, `bars`, `order`: frames and lines that grew, lines under words, what came to lie on top,
+//! 10. `spots`, `regions`, `notes`, `causes`: what the reader gets.
 
 mod align;
 mod bars;
 mod borders;
 mod causes;
+mod citations;
 mod gaps;
 mod items;
 mod lines;
 mod links;
 mod marks;
+mod noise;
 mod notes;
 mod objects;
 mod order;
+mod page_numbers;
 mod partners;
+mod references;
 mod regions;
 mod rows;
 mod rules;
+mod slots;
 mod spots;
 mod travel;
 mod wording;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use difftych_model::Document;
+
+pub use align::align;
+pub use citations::need_more;
 use items::{Keys, Side};
 use links::{Link, Links, far};
 use marks::Marks;
+pub use noise::Quiet;
+use noise::{Facts, Ruled};
 use notes::Noted;
 use partners::Search;
 use regions::Mark;
@@ -59,11 +72,13 @@ pub struct Findings {
 }
 
 /// Compares pairs of pages that differ, from 0, and gives notes for all of them together. Pages in
-/// `alone` have no partner; text may have come from them or gone there.
+/// `alone` have no partner; text may have come from them or gone there. `partners` are all pages that
+/// belong together, also those that look the same.
 pub fn compare(
     pairs: &[(usize, usize)],
     alone: &Sides<Vec<usize>>,
     (before, after): (&Pages, &Pages),
+    (documents, partners): (Sides<&Document>, &BTreeSet<(usize, usize)>),
     settings: &Settings,
 ) -> (Vec<Findings>, Vec<Note>) {
     if pairs.is_empty() {
@@ -84,11 +99,14 @@ pub fn compare(
     travel::find(&mut links, &search, &named);
     search.rest(&mut links);
     gaps::fill(&mut links);
+    let facts = Facts { documents, partners, running: &running };
+    let ruled = noise::ignore(&mut links, &facts, pairs, settings);
     let borders = borders::settle(&mut links);
     marks::join_resized(&mut links, &borders, pairs);
     let marks = Marks::new(&links, &borders, pairs);
     let limit = settings.shift_limit - ROUNDING;
-    let levels = Levels { links: &links, marks: &marks, limit, pairs: pairs.iter().copied().collect() };
+    let of_pages = pairs.iter().copied().collect();
+    let levels = Levels { links: &links, marks: &marks, limit, pairs: of_pages, ruled: &ruled };
     (pairs.iter().map(|(i, j)| levels.findings(*i, *j)).collect(), causes::notes(&links))
 }
 
@@ -120,6 +138,7 @@ struct Levels<'s, 'l, 'a> {
     marks: &'l Marks,
     limit: f32,
     pairs: BTreeSet<(usize, usize)>,
+    ruled: &'l [Ruled],
 }
 
 impl Levels<'_, '_, '_> {
@@ -168,7 +187,9 @@ impl Levels<'_, '_, '_> {
             }
         }
         let noted = Noted { links: self.links, marks: self.marks, limit: self.limit };
-        Findings { notes: noted.notes(i, j, &regions), regions }
+        let mut notes = noise::notes(self.ruled, (i, j), &self.pairs);
+        notes.extend(noted.notes(i, j, &regions));
+        Findings { notes, regions }
     }
 
     fn mark(

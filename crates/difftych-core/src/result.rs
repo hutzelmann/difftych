@@ -5,6 +5,7 @@ use difftych_model::Rect;
 use serde::{Serialize, Serializer};
 
 use crate::Level;
+use crate::compare::Rule;
 
 /// The result without what only the files can tell, such as their checksums.
 #[derive(Debug, Clone, PartialEq, Default, Serialize)]
@@ -109,6 +110,9 @@ pub struct Note {
     /// How many words stayed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub words: Option<Words>,
+    /// The rule that took the difference for noise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rule: Option<Rule>,
 }
 
 /// An old or a new value in a note.
@@ -121,6 +125,8 @@ pub enum Value {
     Length(#[serde(serialize_with = "length")] f32),
     /// Width and height, in pt.
     Size(#[serde(serialize_with = "size")] [f32; 2]),
+    /// Several texts, such as the numbers that counted on.
+    List(Vec<String>),
 }
 
 /// Words of the earlier page: how many there are, and how many of them stayed.

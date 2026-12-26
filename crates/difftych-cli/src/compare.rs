@@ -62,8 +62,11 @@ pub fn run(arguments: &Compare) -> Result<(), Failure> {
     let settings = settings(arguments, &before, &after)?;
     let plan = Plan::new(&before.overview, &after.overview, &settings);
     let to_read = plan.to_read();
-    let old = before.read(&to_read.before)?;
-    let new = after.read(&to_read.after)?;
+    let mut old = before.read(&to_read.before)?;
+    let mut new = after.read(&to_read.after)?;
+    let more = plan.also_to_read(&old, &new);
+    old.extend(before.read(&more.before)?);
+    new.extend(after.read(&more.after)?);
     let comparison = plan.compare(&old, &new);
     let answer = Answer {
         format: "difftych-result",

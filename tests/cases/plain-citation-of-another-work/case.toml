@@ -1,0 +1,20 @@
+id = "plain-citation-of-another-work"
+spec = "noise-rules"
+scenario = "A citation names another work"
+source = ["before.tex", "after.tex"]
+
+# The list of references stays as it is, so [2] is another book.
+[document]
+notes = []
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["[3]."]
+
+[page.expect.after]
+changed = ["[2]."]

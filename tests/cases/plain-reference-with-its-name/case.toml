@@ -1,0 +1,18 @@
+id = "plain-reference-with-its-name"
+spec = "noise-rules"
+scenario = "A reference is resolved together with its name"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = [{ code = "reference-resolved", text = "?? → Section 2.4, ?? → 12" }]
+
+[page.expect.before]
+shifted = ["and page"]
+not_changed = ["??."]
+
+[page.expect.after]
+shifted = ["and page"]
+not_changed = ["12."]

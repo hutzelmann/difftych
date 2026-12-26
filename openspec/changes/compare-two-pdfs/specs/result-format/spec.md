@@ -131,6 +131,10 @@ each code:
 - `page-size`, `frame-grown`: `before` and `after` as `[width, height]`
 - `font-size`: `before` and `after` as numbers, and `pages`
 - `recoloured`: `before` and `after` as colours, and `pages`
+- `renumbered`, `reference-resolved`: `rule`, and `before` and `after` as lists of texts
+- `hidden-text`, `text-outside-page`: `before` and `after` as texts
+- `damaged-content`: `before` and `after` as lists of problems
+- `producer`: `before` and `after` as names
 - `reflowed`: none
 
 #### Scenario: Values stand in fields
@@ -145,6 +149,12 @@ be the size of its box. A colour SHALL be "#rrggbb", with two more digits for th
 not opaque. `other_pages` SHALL list, for `before` and `after`, the pages of the other document the
 content went to or came from, `pages` the later pages with the cause, and `words` how many words the
 earlier page has in `all` and how many of them `stayed`.
+
+#### Scenario: Numbers stand in lists
+- **WHEN** several citations of a page have other numbers
+- **THEN** the note has `rule` "citations", and each number in `before` has its new one at the same place
+  in `after`
+- **TEST** `crates/difftych-cli/tests/result.rs::numbers_of_a_rule_stand_in_lists`
 
 #### Scenario: A colour that is not opaque
 - **WHEN** words change their colour and the new one is half transparent
@@ -190,6 +200,27 @@ A note of a page pair about a difference that has no mark of its own SHALL have 
 - **WHEN** a numerator gets longer and the bar of the fraction with it
 - **THEN** the page has one note with the code `frame-grown` that speaks of a line and gives both
   lengths, and no region for the line
+
+### Requirement: Pages that could not be read in full
+When some content of a page is damaged or cannot be understood, its pair SHALL have a note with the
+code `damaged-content` that names the side and the problem, since more may differ than is marked. The
+same SHALL hold for an added or removed page.
+
+#### Scenario: Damaged content on one side
+- **WHEN** the later version of a page holds an instruction that does not exist
+- **THEN** the pair has a note `damaged-content` with the problem in `after` and nothing in `before`
+- **TEST** `crates/difftych-cli/tests/result.rs::damaged_content_is_told_with_its_side`
+
+### Requirement: Pages on which only numbers moved on
+A pair on which nothing differs but numbers that a rule takes for noise SHALL stand in `unchanged`.
+One note of the whole result for each rule SHALL name the rule, the later `pages` and all numbers,
+with the code `renumbered` or `reference-resolved`. A pair that is listed for another reason SHALL
+have the note itself and SHALL NOT be among these `pages`.
+
+#### Scenario: Many pages with new numbers
+- **WHEN** a page is put in and the printed numbers of all later pages go up
+- **THEN** the later pages stand in runs, and one note of the whole result names them and the numbers
+- **TEST** `crates/difftych-cli/tests/result.rs::pages_with_other_numbers_alone_stand_in_runs`
 
 ### Requirement: Codes for the whole result
 A note of the whole result SHALL have the code `recoloured` or `font-size`, for one cause on many

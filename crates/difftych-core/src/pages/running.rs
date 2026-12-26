@@ -24,7 +24,7 @@ const LARGE_ROMAN: char = 'Ⅰ';
 
 /// A place near an edge: how far it is from that edge, in pt.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-enum Height {
+pub enum Height {
     BelowUpper(i32),
     AboveLower(i32),
 }
@@ -95,10 +95,45 @@ impl Running {
         words.filter(|(index, word)| !word.hidden && !running.contains(index)).map(|(_, word)| word).collect()
     }
 
+    /// The printed page numbers of a page, and the numbers beside them that are the same on all pages,
+    /// among them how many pages there are.
+    pub fn numbers(&self, page: &Page) -> Vec<Number> {
+        let words = edge_words(page);
+        let counts =
+            |word: &EdgeWord<'_>| self.numbers.contains(&(word.pattern.clone(), word.height, word.rank));
+        let heights: BTreeSet<Height> =
+            words.iter().filter(|word| counts(word)).map(|word| word.height).collect();
+        let found = words.iter().filter(|word| !word.values.is_empty()).filter_map(|word| {
+            let counts = counts(word);
+            let is_total = heights.contains(&word.height)
+                && !has_letters(&word.pattern)
+                && self.words.contains(&(word.text.to_owned(), word.height));
+            (counts || is_total).then(|| Number {
+                word: word.index,
+                counts,
+                values: word.values.clone(),
+                place: (any_kind(&word.pattern), word.height, word.rank),
+            })
+        });
+        found.collect()
+    }
+
     /// Whether something drawn stands on most pages at this place.
     pub fn holds(&self, key: Digest, area: &Rect, frame: &Rect) -> bool {
         height(area.top, area.bottom, frame).is_some_and(|height| self.drawings.contains(&(key.0, height)))
     }
+}
+
+/// A number in a header or footer.
+#[derive(Debug, Clone)]
+pub struct Number {
+    /// An index into the words of the page.
+    pub word: usize,
+    /// It counts with the pages. Else it is the same on all of them.
+    pub counts: bool,
+    pub values: Vec<u64>,
+    /// Equal for the same number on two pages.
+    pub place: (String, Height, usize),
 }
 
 /// A word near the upper or lower edge.

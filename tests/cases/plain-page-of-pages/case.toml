@@ -1,0 +1,11 @@
+id = "plain-page-of-pages"
+spec = "noise-rules"
+scenario = "The number of pages beside the page number"
+source = ["before.tex", "after.tex"]
+
+[document]
+notes = [{ code = "renumbered", text = "4 → 5" }]
+
+[[page]]
+after = 5
+status = "added"
