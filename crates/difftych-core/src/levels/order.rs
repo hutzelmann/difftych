@@ -1,5 +1,7 @@
 //! Things that lie on each other and changed which one is on top.
 
+use std::collections::HashSet;
+
 use difftych_model::{Content, Drawing, Element, Mode, Rect};
 
 use super::links::Links;
@@ -12,8 +14,9 @@ const THIN: f32 = 3.0;
 const SHARED: f32 = 0.1;
 
 /// Pairs of an earlier and a later item that look the same but came to lie above or below another
-/// thing. Of two such things the smaller one is named.
-pub fn turned(links: &Links<'_, '_>, (i, j): (usize, usize)) -> Vec<(usize, usize)> {
+/// thing. Of two such things the smaller one is named. `loose` are drawings that may lie above or below
+/// a word as it comes.
+pub fn turned(links: &Links<'_, '_>, (i, j): (usize, usize), loose: &HashSet<usize>) -> Vec<(usize, usize)> {
     let (before, after) = (links.sides.before, links.sides.after);
     let stayed: Vec<(usize, usize)> = before
         .on(i)
@@ -34,7 +37,7 @@ pub fn turned(links: &Links<'_, '_>, (i, j): (usize, usize)) -> Vec<(usize, usiz
         for (other, [other_old, other_new]) in stayed.iter().zip(&spans) {
             let changed =
                 old.1 < other_old.0 && other_new.1 < new.0 || other_old.1 < old.0 && new.1 < other_new.0;
-            if !changed {
+            if !changed || loose.contains(&one.0) && before.items[other.0].is_word() {
                 continue;
             }
             let (pages, areas) = (

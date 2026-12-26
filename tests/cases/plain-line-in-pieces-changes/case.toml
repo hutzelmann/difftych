@@ -1,0 +1,88 @@
+id = "plain-line-in-pieces-changes"
+spec = "levels"
+scenario = "A line in pieces changes"
+source = ["before.tex", "after.tex"]
+
+# The pieces meet at other places, so another piece lies on each comma. Nobody sees that.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["Beds"]
+shifted = [
+  { text = "by crop, soil, sun, and size for now.", by = [34.28, 0] },
+  { box = [43.8, 31.3, 159.4, 31.7], by = [34.28, 0] },
+]
+
+[page.expect.after]
+changed = ["Garden beds"]
+shifted = [
+  { text = "by crop, soil, sun, and size for now.", by = [34.28, 0] },
+  { box = [77.7, 31.3, 193.3, 31.7], by = [34.28, 0] },
+]
+
+# The words lose the line under them and keep the one through them, which looks the same.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["the garden", [37.9, 31.3, 83.7, 31.7]]
+
+[page.expect.after]
+changed = ["the garden"]
+
+# The line loses six pieces under the end of the word. Where the first of them began cannot be told.
+# Two boxes, since each must be covered for the most part.
+[[page]]
+before = 3
+after = 3
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = [[69.7, 31.3, 74.7, 31.7], [74.7, 31.3, 79.7, 31.7]]
+
+[page.expect.after]
+
+# The pieces under the new word have no mark of their own: one region for the word is all.
+[[page]]
+before = 4
+after = 4
+status = "changed"
+notes = [{ code = "frame-grown", text = "a line changed its length with its words: 97.6 → 125.5 pt" }]
+
+[page.expect.before]
+shifted = [
+  { text = "garden now.", by = [28.23, 0] },
+  { box = [103.6, 31.3, 135.5, 31.7], by = [28.23, 0] },
+]
+spots = [[100, 18, 107, 33]]
+
+[page.expect.after]
+changed = ["whole"]
+shifted = [
+  { text = "garden now.", by = [28.23, 0] },
+  { box = [131.5, 31.3, 163.4, 31.7], by = [28.23, 0] },
+]
+boxes_at_most = 3
+
+# The words break elsewhere, and a short line that looks like one of the pieces is new.
+[[page]]
+before = 5
+after = 5
+status = "changed"
+notes = ["reflowed"]
+
+[page.expect.before]
+changed = ["early"]
+rest = "not_changed"
+
+[page.expect.after]
+changed = [[19.9, 65.4, 21.9, 65.8]]
+spots = [[84, 18, 92, 33]]
+rest = "not_changed"

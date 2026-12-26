@@ -1,0 +1,61 @@
+id = "plain-underline-breaks-elsewhere"
+spec = "levels"
+scenario = "Underlined words break elsewhere"
+source = ["before.tex", "after.tex"]
+
+# The line under the words is drawn in pieces, one more after than before. Each goes with its words.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["reflowed"]
+
+[page.expect.before]
+changed = ["early"]
+shifted = [
+  { text = "and then read more in", by = [-24.66, 0] },
+  { text = "the", nth = 2, by = [-24.66, 0] },
+  { box = [215.2, 31.2, 229.1, 31.7], by = [-24.66, 0] },
+  { text = "plan of", by = [188.04, -11.96] },
+  { box = [19.9, 43.2, 51.7, 43.6], by = [188.04, -11.96] },
+  { text = "the garden today.", by = [-33.48, 0] },
+  { box = [51.7, 43.2, 99.6, 43.6], by = [-33.48, 0] },
+]
+
+[page.expect.after]
+spots = [[84, 18, 92, 33]]
+shifted = [
+  { text = "and then read more in", by = [-24.66, 0] },
+  { text = "the", nth = 2, by = [-24.66, 0] },
+  { box = [191.2, 31.2, 206.0, 31.7], by = [-24.66, 0] },
+  { text = "plan of", by = [188.04, -11.96] },
+  { box = [208.0, 31.2, 239.1, 31.7], by = [188.04, -11.96] },
+  { text = "the garden today.", by = [-33.48, 0] },
+  { box = [19.9, 43.2, 65.8, 43.6], by = [-33.48, 0] },
+]
+
+# One line becomes two, one for each row of words.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = ["reflowed"]
+
+[page.expect.before]
+changed = ["early"]
+shifted = [
+  { text = "and then read more in", by = [-24.66, 0] },
+  { text = "the plan", by = [170.9, -11.96] },
+  { text = "of the garden today.", by = [-39.3, 0] },
+  { box = [19.9, 45.0, 117.1, 45.4] }, # goes partly up with "the plan" and partly left
+]
+
+[page.expect.after]
+spots = [[84, 18, 92, 33]]
+shifted = [
+  { text = "and then read more in", by = [-24.66, 0] },
+  { text = "the plan", by = [170.9, -11.96] },
+  { box = [190.8, 33.0, 226.8, 33.4], by = [170.9, -11.96] },
+  { text = "of the garden today.", by = [-39.3, 0] },
+  { box = [19.9, 45.0, 77.8, 45.4], by = [-39.3, 0] },
+]

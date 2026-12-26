@@ -1,0 +1,25 @@
+\documentclass{article}
+\usepackage[paperwidth=260pt, paperheight=120pt, margin=20pt]{geometry}
+\usepackage[normalem]{ulem}
+\usepackage{xcolor}
+% Lines in pieces of 2 pt, under words and through them.
+\newcommand\pieces{\bgroup\markoverwith{\textcolor{gray}{\rule[-1.8pt]{2pt}{0.4pt}}}\ULon}
+\newcommand\strike{\bgroup\markoverwith{\textcolor{gray}{\rule[2.5pt]{2pt}{0.4pt}}}\ULon}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\raggedright
+Beds \pieces{by crop, soil, sun, and size} for now.
+
+\newpage
+See \strike{\pieces{the garden}} now.
+
+\newpage
+See \pieces{gardening} now.
+
+\newpage
+See \pieces{the plan of the garden} now.
+
+\newpage
+Water the beds early and then read more in \pieces{the plan of the garden} today.
+\end{document}

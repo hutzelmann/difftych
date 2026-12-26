@@ -1,0 +1,20 @@
+\documentclass{article}
+\usepackage[paperwidth=260pt, paperheight=140pt, margin=20pt]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\begin{tabular}{ll}
+Bed & Crop \\ \hline
+North & oats \\
+South & peas \\
+West & beans \\ \hline
+\end{tabular}
+
+\newpage
+% The words stay and the second column gets wider all the same.
+\begin{tabular}{lp{50pt}}
+Bed & Crop \\ \hline
+North & oats \\
+South & peas \\ \hline
+\end{tabular}
+\end{document}

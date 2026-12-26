@@ -127,6 +127,10 @@ start difftych, read its answer and show it in their own way.
   goes through the rows above and below it. Parts of one table on other pages are found by equal
   columns, before and after. Four lines around a small table are its borders and not one frame, if
   another line goes through them from edge to edge.
+- **Lines under words by the words above them.** A line in pieces may have one piece more or less when
+  its words break elsewhere, and all pieces look alike. So each goes with its word. Whether a piece
+  across the end of a word is painted before or after that word depends on where the pieces meet and
+  says nothing.
 - **Words that change places.** One or two single words that go elsewhere in their line are changed,
   since the line says something else. Phrases, lines and columns are only shifted.
 

@@ -1,0 +1,16 @@
+\documentclass{article}
+\usepackage[paperwidth=260pt, paperheight=120pt, margin=20pt]{geometry}
+\usepackage[normalem]{ulem}
+% The line under the words is drawn in pieces of 2 pt.
+\newcommand\pieces{\bgroup\markoverwith{\rule[-1.8pt]{2pt}{0.4pt}}\ULon}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\raggedright
+Water the beds early and then read more in \pieces{the plan of the garden} today.
+
+\newpage
+% A browser draws one line for each row of words.
+Water the beds early and then read more in
+\underline{the plan of the garden} today.
+\end{document}

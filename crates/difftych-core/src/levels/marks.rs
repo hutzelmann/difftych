@@ -13,6 +13,7 @@ use super::items::Side;
 use super::links::{Link, Links, alike, far};
 use super::order;
 use super::stripes::Stripes;
+use super::underlines::Underlines;
 use crate::look;
 use crate::result::Sides;
 
@@ -51,6 +52,8 @@ pub struct Marks {
     pub quiet: Sides<Vec<bool>>,
     /// Frames and lines that grew with their content, before and after.
     pub grown: Vec<(usize, usize)>,
+    /// Lines at words that got longer or shorter with them and broke elsewhere or are drawn in pieces.
+    pub lines: Vec<((usize, usize), Sides<Rect>)>,
     /// Tables that grew with their content: their pages, and the boxes around them.
     pub tables: Vec<((usize, usize), Sides<Rect>)>,
     /// Pages with a striped table whose rows got the other ground.
@@ -60,13 +63,19 @@ pub struct Marks {
 }
 
 impl Marks {
-    pub fn new(links: &Links<'_, '_>, borders: &Borders, stripes: Stripes, pairs: &[(usize, usize)]) -> Self {
+    pub fn new(
+        links: &Links<'_, '_>,
+        borders: &Borders,
+        (stripes, lines): (Stripes, Underlines),
+        pairs: &[(usize, usize)],
+    ) -> Self {
         let changed =
             |links: &[Option<Link>]| links.iter().map(|link| link.is_none_or(|link| !link.same)).collect();
         let mut marks = Self {
             changed: Sides { before: changed(&links.before), after: changed(&links.after) },
             quiet: Sides { before: vec![false; links.before.len()], after: vec![false; links.after.len()] },
             grown: Vec::new(),
+            lines: lines.grown,
             tables: Vec::new(),
             alternate: stripes.alternate,
             cells: stripes.cells,
@@ -74,15 +83,15 @@ impl Marks {
         borders.grown.iter().for_each(|grown| marks.table(links, grown));
         marks.tables.extend(stripes.grown);
         marks.hush_all(&borders.continued);
-        for item in stripes.quiet.before {
+        for item in stripes.quiet.before.into_iter().chain(lines.quiet.before) {
             (marks.quiet.before[item], marks.changed.before[item]) = (true, false);
         }
-        for item in stripes.quiet.after {
+        for item in stripes.quiet.after.into_iter().chain(lines.quiet.after) {
             (marks.quiet.after[item], marks.changed.after[item]) = (true, false);
         }
         for pair in pairs {
             marks.stretched(links, borders, *pair);
-            for (before, after) in order::turned(links, *pair) {
+            for (before, after) in order::turned(links, *pair, &lines.at_ends) {
                 (marks.changed.before[before], marks.changed.after[after]) = (true, true);
             }
         }

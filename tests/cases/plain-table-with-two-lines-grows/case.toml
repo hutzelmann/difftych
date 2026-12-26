@@ -1,0 +1,30 @@
+id = "plain-table-with-two-lines-grows"
+spec = "levels"
+scenario = "A table with two lines gets wider with its head"
+source = ["before.tex", "after.tex"]
+
+# The longer head stands above both lines. They have no mark: they lie in no box of the lists below.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "frame-grown", text = "74.4" }]
+
+[page.expect.before]
+spots = [[82, 18, 91, 33]]
+
+[page.expect.after]
+changed = ["of this year"]
+
+# No word changed, so nothing explains why the lines got longer.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = [[19.9, 31.9, 119.4, 32.3], [19.9, 56.2, 119.4, 56.6]]
+
+[page.expect.after]
+changed = [[19.9, 31.9, 159.3, 32.3], [19.9, 56.2, 159.3, 56.6]]

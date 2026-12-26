@@ -113,6 +113,8 @@ impl Noted<'_, '_, '_> {
                 notes.push(frame_grown(&table.before, &table.after));
             }
         }
+        let lines = self.marks.lines.iter().filter(|(pages, _)| *pages == (i, j));
+        notes.extend(lines.map(|(_, line)| line_grown(&line.before, &line.after)));
         for (a, b) in &self.marks.grown {
             let (old, new) = (&before.items[*a], &after.items[*b]);
             if (old.page, new.page) != (i, j) {

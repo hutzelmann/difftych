@@ -14,7 +14,8 @@
 //!    and the `slots` they stand in,
 //! 9. `rules`, `borders`, `heads`, `parts`: the lines of tables, by the rows and columns they belong to,
 //!    also a single line below a head and the lines on the next page,
-//! 10. `stripes`: the grounds of rows, which alternate when a row was added,
+//! 10. `stripes`, `underlines`: the grounds of rows, which alternate when a row was added, and lines
+//!     under words that broke elsewhere, piece by piece with their words,
 //! 11. `marks`, `dress`, `bars`, `highlights`, `order`: frames and lines that grew, words that got or
 //!     lost a line or a bar, what came to lie on top,
 //! 12. `spots`, `regions`, `notes`, `causes`: what the reader gets.
@@ -49,6 +50,7 @@ mod spots;
 mod stays;
 mod stripes;
 mod travel;
+mod underlines;
 mod wording;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -118,8 +120,9 @@ pub fn compare(
     let rules = Sides { before: Rules::new(&old), after: Rules::new(&new) };
     let mut borders = borders::settle(&mut links, &rules);
     let stripes = stripes::settle(&mut links, &rules, &mut borders);
+    let lines = underlines::settle(&mut links, pairs);
     marks::join_resized(&mut links, &borders, pairs);
-    let marks = Marks::new(&links, &borders, stripes, pairs);
+    let marks = Marks::new(&links, &borders, (stripes, lines), pairs);
     let limit = settings.shift_limit - ROUNDING;
     let of_pages = pairs.iter().copied().collect();
     let levels = Levels { links: &links, marks: &marks, limit, pairs: of_pages, ruled: &ruled };

@@ -407,6 +407,21 @@ because these words changed. If it changed in any other way, it SHALL be changed
 - **WHEN** such a line gets another colour or thickness, or gets longer while its words stay
 - **THEN** the line is changed on both sides
 
+### Requirement: Lines under words that break elsewhere
+A line under or through words SHALL go with its words, also when it is drawn in pieces and when these
+words stand in other rows than before. A piece SHALL have the level that the shift of the word above it
+gives. Pieces that are there only because of a changed word SHALL get no mark but a note.
+
+#### Scenario: Underlined words break elsewhere
+- **WHEN** underlined words stay and break into rows at another place, so that their line is cut there or
+  has one piece more or less
+- **THEN** no piece of the line is changed, and each is shifted as the words above it
+
+#### Scenario: A line in pieces changes
+- **WHEN** a line in pieces goes away under words or under a part of a word, a word is added above it, or
+  a new line is drawn elsewhere that looks like one of its pieces
+- **THEN** what went away and what is new is changed, and the other pieces have the shift of their words
+
 ### Requirement: Borders of tables
 The borders of a table SHALL go with the rows and columns they stand at: a level line belongs to the
 row above it, an upright one to the column to its left, and the first line of a table stays its first.
@@ -434,6 +449,12 @@ note, as a frame does.
 #### Scenario: A table gets wider with its words
 - **WHEN** words are added in a cell and all lines between the rows get longer with it
 - **THEN** the new words are changed, the lines get no mark, and one note names both sizes of the table
+
+#### Scenario: A table with two lines gets wider with its head
+- **WHEN** words are added in the head of a table that has a line below its head and one below its last
+  row, and both lines get longer with it
+- **THEN** the new words are changed and neither line is, but there is a note; when no word changed, both
+  lines are changed
 
 ### Requirement: A single line at the head of a table
 A single line in a table without other lines SHALL be treated like the borders of a table. A space

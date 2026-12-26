@@ -17,7 +17,7 @@ use crate::look;
 use crate::result::Sides;
 
 /// The parts of a line under words have gaps up to this, in pt.
-const DASH: f32 = 4.0;
+pub const DASH: f32 = 4.0;
 /// Where a line under or through a word may stand, in em below its baseline.
 const LINED: [f32; 2] = [-0.55, 0.4];
 /// How far such a line may reach beyond the words, in em. The lines of a table go further.
@@ -34,10 +34,10 @@ const SAME: f32 = 0.5;
 const MOST: usize = 2000;
 
 /// A bar, or a line with all its strokes.
-struct Highlight {
-    items: Vec<usize>,
-    area: Rect,
-    is_line: bool,
+pub struct Highlight {
+    pub items: Vec<usize>,
+    pub area: Rect,
+    pub is_line: bool,
     /// Whether it differs only because of a change elsewhere, as the stripes of a table.
     is_quiet: bool,
 }
@@ -90,7 +90,7 @@ fn of_changed(side: &Side<'_>, changed: &[bool]) -> Vec<usize> {
     found
 }
 
-fn words(side: &Side<'_>, page: usize) -> Vec<usize> {
+pub fn words(side: &Side<'_>, page: usize) -> Vec<usize> {
     side.on(page).filter(|i| side.items[*i].is_word()).collect()
 }
 
@@ -174,7 +174,7 @@ fn same_ends(a: &Rect, b: &Rect) -> bool {
 }
 
 /// The lines and bars among drawings, with short strokes in a row as one line.
-fn highlights(side: &Side<'_>, drawn: &[usize]) -> Vec<Highlight> {
+pub fn highlights(side: &Side<'_>, drawn: &[usize]) -> Vec<Highlight> {
     let area = |i: &usize| side.items[*i].area;
     let mut thin: Vec<usize> = drawn.iter().copied().filter(|i| is_level(&area(i))).collect();
     thin.sort_by(|a, b| {
@@ -210,7 +210,7 @@ fn is_filled(side: &Side<'_>, item: usize) -> bool {
 }
 
 /// The words a line or a bar belongs to.
-fn at(side: &Side<'_>, words: &[usize], one: &Highlight) -> Vec<usize> {
+pub fn at(side: &Side<'_>, words: &[usize], one: &Highlight) -> Vec<usize> {
     let size = |i: &usize| side.word(*i).map_or(0.0, |word| word.size);
     let mut found: Vec<usize> = words.iter().copied().filter(|i| is_at(side, *i, one, COVERED)).collect();
     if !one.is_line {
