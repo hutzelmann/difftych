@@ -8,7 +8,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use difftych_model::{Document, Target};
 
-use super::items::Side;
+use super::frames::Sheets;
+use super::items::{Keys, Side};
 use super::links::Links;
 use super::noise::{Facts, Ruled, join, target, text};
 use super::slots::Slots;
@@ -61,7 +62,7 @@ pub fn ignore(links: &mut Links<'_, '_>, facts: &Facts<'_>, slots: &Slots, found
         let (before, after) = (&sides.before.all[*old], &sides.after.all[*new]);
         let same_writing = || links.same_writing(before.words[0], after.words[0], false);
         let is_same = before.numbers == after.numbers;
-        if !is_same && same_writing() && numbering.allows(links.sides, facts, (before, after)) {
+        if !is_same && same_writing() && numbering.allows(&sides, links.sides, facts, (*old, *new)) {
             join(links, Rule::Citations, (&before.words, &after.words), found);
         }
     }
@@ -71,25 +72,46 @@ fn fits(old: &Citation, new: &Citation) -> bool {
     old.around == new.around && old.numbers.len() == new.numbers.len()
 }
 
-/// Which new number each old one got in the list of references, or by the links to it.
+/// Which new number each old one got in the lists of references, or by the links to them.
 struct Numbering {
-    listed: BTreeMap<u32, u32>,
-    /// The old and the new numbers that have an entry in a list that was read.
-    entries: Sides<BTreeSet<u32>>,
+    /// Entries of the same work, by their place in [`Found::all`].
+    partners: BTreeMap<usize, usize>,
+    origins: BTreeMap<usize, usize>,
+    /// What the links say about works without such entries.
+    linked: BTreeMap<u32, u32>,
+    lists: Sides<Vec<List>>,
+}
+
+/// One list of references.
+struct List {
+    /// Where its last entry stands.
+    end: Place,
+    /// The entries by their numbers.
+    entries: BTreeMap<u32, Entry>,
+}
+
+/// A page and a place in [`Found::all`].
+type Place = (usize, usize);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Entry {
+    /// A place in [`Found::all`].
+    Compared(usize),
+    /// On a page that looks the same in both documents, so its number stays.
+    Same,
 }
 
 impl Numbering {
     fn new(found: &Sides<Found>, pairs: &[(usize, usize)], links: &Links<'_, '_>, facts: &Facts<'_>) -> Self {
-        let numbers = |found: &Found| found.entries.iter().map(|one| found.all[*one].numbers[0]).collect();
         let (before, after) = (&found.before, &found.after);
-        let mut listed = BTreeMap::new();
+        let mut linked = BTreeMap::new();
         // A link to the work also tells the number of an entry that stands alone on its page.
         for (old, new) in pairs {
             let (old, new) = (&before.all[*old], &after.all[*new]);
             let name = work(facts.documents.before, links.sides.before, old);
             let is_sure = name.is_some() && name == work(facts.documents.after, links.sides.after, new);
             if is_sure && old.words.len() == old.numbers.len() {
-                listed.extend(old.numbers.iter().copied().zip(new.numbers.iter().copied()));
+                linked.extend(old.numbers.iter().copied().zip(new.numbers.iter().copied()));
             }
         }
         // A list of one entry only shows as a list on the side where it has more.
@@ -98,7 +120,6 @@ impl Numbering {
                 && before.starts.contains(old)
                 && after.starts.contains(new)
         };
-        let number = |(old, new): &(usize, usize)| (before.all[*old].numbers[0], after.all[*new].numbers[0]);
         // The words behind the number say which work it is. They matter where an entry was taken out,
         // since the next one then stands in its place.
         let has_its_words = |(old, new): &&(usize, usize)| {
@@ -108,43 +129,109 @@ impl Numbering {
                 links.sides.after.items[word].place.previous == Some(after.all[*new].words[0])
             })
         };
-        let (sure, others): (Vec<_>, Vec<_>) = pairs.iter().filter(is_entry).partition(has_its_words);
-        listed.extend(sure.into_iter().map(number));
-        for (from, to) in others.into_iter().map(number) {
-            if !listed.values().any(|one| *one == to) {
-                listed.entry(from).or_insert(to);
+        let entries: Vec<(usize, usize)> = pairs.iter().filter(is_entry).copied().collect();
+        let (sure, others): (Vec<_>, Vec<_>) = entries.iter().partition(has_its_words);
+        let (mut partners, mut origins) = (BTreeMap::new(), BTreeMap::new());
+        for (old, new) in sure.into_iter().chain(others) {
+            if !partners.contains_key(&old) && !origins.contains_key(&new) {
+                partners.insert(old, new);
+                origins.insert(new, old);
             }
         }
-        Self { listed, entries: Sides { before: numbers(before), after: numbers(after) } }
+        let same = same_pages(links, facts);
+        let lists = Sides {
+            before: before.lists(links.sides.before, entries.iter().map(|pair| pair.0), same.before),
+            after: after.lists(links.sides.after, entries.iter().map(|pair| pair.1), same.after),
+        };
+        Self { partners, origins, linked, lists }
     }
 
-    fn allows(&self, sides: Sides<&Side<'_>>, facts: &Facts<'_>, (old, new): (&Citation, &Citation)) -> bool {
+    /// Whether two citations, by their places in [`Found::all`], name the same works.
+    fn allows(
+        &self,
+        found: &Sides<Found>,
+        sides: Sides<&Side<'_>>,
+        facts: &Facts<'_>,
+        at: (usize, usize),
+    ) -> bool {
+        let (old, new) = (&found.before.all[at.0], &found.after.all[at.1]);
         let names =
             (work(facts.documents.before, sides.before, old), work(facts.documents.after, sides.after, new));
         if let (Some(from), Some(to)) = names {
             return from == to;
         }
-        old.numbers.iter().zip(&new.numbers).all(|(from, to)| match self.listed.get(from) {
-            Some(listed) => listed == to,
-            // The entry may stand on a page that looks the same and was not read.
-            None => from == to && !self.entries.before.contains(from) && !self.entries.after.contains(to),
+        old.numbers.iter().zip(&new.numbers).all(|(from, to)| {
+            let place = |side: &Side<'_>, one: &Citation, at| (side.items[one.words[0]].page, at);
+            let entries = (
+                entry(&self.lists.before, place(sides.before, old, at.0), *from),
+                entry(&self.lists.after, place(sides.after, new, at.1), *to),
+            );
+            // Whether the entry has the other number in the other document, as far as that is known.
+            let is_number =
+                |entry, partners: &BTreeMap<usize, usize>, there: &Found, number: &u32| match entry {
+                    Some(Entry::Compared(entry)) => {
+                        partners.get(&entry).map(|other| there.all[*other].numbers[0] == *number)
+                    }
+                    Some(Entry::Same) => Some(from == to),
+                    None => None,
+                };
+            let is_now = is_number(entries.0, &self.partners, &found.after, to);
+            let was_once = is_number(entries.1, &self.origins, &found.before, from);
+            match (is_now, was_once, self.linked.get(from)) {
+                (None, None, Some(linked)) => linked == to,
+                // The entry may stand on a page that looks the same, where no list was found.
+                (None, None, None) => from == to && entries == (None, None),
+                // The two lists must not say different things.
+                _ => is_now != Some(false) && was_once != Some(false),
+            }
         })
+    }
+}
+
+/// The entry a citation leads to: that of the next list behind it that has the number, or of the last
+/// list if none follows. Each chapter may have a list of its own.
+fn entry(lists: &[List], at: Place, number: u32) -> Option<Entry> {
+    let mut having = lists.iter().filter(|list| list.entries.contains_key(&number));
+    let list = having.clone().find(|list| list.end >= at).or_else(|| having.next_back())?;
+    list.entries.get(&number).copied()
+}
+
+/// The entries on pages that look the same, each with its page and its number, as far as they were read.
+fn same_pages(links: &Links<'_, '_>, facts: &Facts<'_>) -> Sides<Vec<(usize, u32)>> {
+    let entries = |side: &Side<'_>, pages: BTreeSet<usize>| {
+        let is_other = |page: &usize| side.on(*page).is_empty();
+        let groups = pages.into_iter().filter(is_other).map(|page| (page, 0)).collect();
+        let same = Side::new(side.pages, &groups, Sheets::default(), facts.running, &mut Keys::default());
+        let found = Found::new(&same);
+        let entry = |index: &usize| {
+            let citation = &found.all[*index];
+            (same.items[citation.words[0]].page, citation.numbers[0])
+        };
+        found.entries.iter().map(entry).collect()
+    };
+    Sides {
+        before: entries(links.sides.before, facts.partners.iter().map(|pair| pair.0).collect()),
+        after: entries(links.sides.after, facts.partners.iter().map(|pair| pair.1).collect()),
     }
 }
 
 /// The names of the works a citation leads to, as BibTeX keys in the names of the places.
 fn work<'d>(document: &'d Document, side: &Side<'_>, citation: &Citation) -> Option<Vec<&'d str>> {
-    let name = |word: &usize| match target(document, side, *word)? {
+    citation.words.iter().map(|word| cited(target(document, side, *word)?)).collect()
+}
+
+fn cited(target: &Target) -> Option<&str> {
+    match target {
         // Other names may hold the number itself.
-        Target::Page { name: Some(name), .. } if name.starts_with("cite.") => Some(name.as_str()),
+        Target::Page { name: Some(name), .. } if name.starts_with("cite.") => Some(name),
         _ => None,
-    };
-    citation.words.iter().map(name).collect()
+    }
 }
 
 /// Whether equal pages have to be read as well: citations differ, and the list of references that tells
-/// whether they name the same works is on none of the pages that were read.
-pub fn need_more(before: &Pages, after: &Pages) -> bool {
+/// whether they name the same works is on none of the pages that were read. Without links to the works
+/// another list may stand on the other pages, nearer to the citation.
+pub fn need_more(documents: Sides<&Document>, before: &Pages, after: &Pages) -> bool {
     let words = |pages: &'_ Pages| -> Vec<(i32, u32, bool)> {
         let words = pages.values().flat_map(|page| &page.words).filter(|word| !word.hidden);
         let numbers = words.filter_map(|word| {
@@ -163,7 +250,11 @@ pub fn need_more(before: &Pages, after: &Pages) -> bool {
         numbers
     };
     let (old, new) = (words(before), words(after));
-    sorted(&old) != sorted(&new) && !(has_list(&old) && has_list(&new))
+    let has_links = |document: &Document| {
+        document.pages.iter().flat_map(|page| &page.links).any(|link| cited(&link.target).is_some())
+    };
+    let is_enough = has_list(&old) && has_list(&new);
+    sorted(&old) != sorted(&new) && !(is_enough && has_links(documents.before) && has_links(documents.after))
 }
 
 impl Found {
@@ -206,6 +297,39 @@ impl Found {
             }
         }
         entries
+    }
+
+    /// The lists of references: what [`Found::entries`] found, `more`, and the entries on pages that
+    /// look the `same`. A number that does not count on starts another list.
+    fn lists(
+        &self,
+        side: &Side<'_>,
+        more: impl Iterator<Item = usize>,
+        same: Vec<(usize, u32)>,
+    ) -> Vec<List> {
+        let own: BTreeSet<usize> = self.entries.iter().copied().chain(more).collect();
+        let own = own.into_iter().map(|index| {
+            let citation = &self.all[index];
+            let place = (side.items[citation.words[0]].page, index);
+            (place, citation.numbers[0], Entry::Compared(index))
+        });
+        let same = same.into_iter().map(|(page, number)| ((page, 0), number, Entry::Same));
+        let mut entries: Vec<(Place, u32, Entry)> = own.chain(same).collect();
+        // Those of one page stay in their order.
+        entries.sort_by_key(|entry| entry.0);
+        let mut lists: Vec<List> = Vec::new();
+        for (end, number, entry) in entries {
+            let goes_on =
+                |list: &&mut List| list.entries.keys().next_back().is_some_and(|last| *last < number);
+            match lists.last_mut().filter(goes_on) {
+                Some(list) => {
+                    list.end = end;
+                    list.entries.insert(number, entry);
+                }
+                None => lists.push(List { end, entries: BTreeMap::from([(number, entry)]) }),
+            }
+        }
+        lists
     }
 }
 

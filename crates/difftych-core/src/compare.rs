@@ -71,7 +71,8 @@ impl<'a> Plan<'a> {
     /// known. Seldom any.
     pub fn also_to_read(&self, before: &Pages, after: &Pages) -> Sides<Vec<usize>> {
         let mut more = Sides::default();
-        if self.settings.without.contains(&Rule::Citations) || !levels::need_more(before, after) {
+        let documents = Sides { before: &self.sides.before.document, after: &self.sides.after.document };
+        if self.settings.without.contains(&Rule::Citations) || !levels::need_more(documents, before, after) {
             return more;
         }
         for (i, j) in self.known.all_equal() {

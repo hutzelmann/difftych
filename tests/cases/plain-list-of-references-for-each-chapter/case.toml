@@ -1,0 +1,41 @@
+id = "plain-list-of-references-for-each-chapter"
+spec = "noise-rules"
+scenario = "Each chapter has its own list of references"
+source = ["before.tex", "after.tex"]
+
+# The list of this chapter, on page 4, stays the same. So "[3]" was kale and "[2]" is peas.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = [{ text = "[3].", nth = 1 }]
+
+[page.expect.after]
+changed = ["[2]."]
+
+# Pages 7 and 9 differ only in numbers that follow the second list. No list stands behind page 9.
+[[page]]
+before = 8
+after = 8
+status = "changed"
+notes = [{ code = "renumbered", rule = "citations", before = ["[2]", "[3]"], after = ["[1]", "[2]"] }]
+
+[page.expect.before]
+changed = ["[1] A. Writer, On beans"]
+shifted = [
+  { text = "[2] E. Farmer, On leek", by = [0, -11.96] },
+  { text = "[3] F. Gardener, On plums", by = [0, -11.96] },
+]
+
+[page.expect.after]
+shifted = [
+  { text = "[1] E. Farmer, On leek", by = [0, -11.96] },
+  { text = "[2] F. Gardener, On plums", by = [0, -11.96] },
+]
+spots = [[17, 19, 23, 36]]
+
+[document]
+notes = [{ code = "renumbered", rule = "citations", pages = [7, 9], before = ["[2]", "[3]"], after = ["[1]", "[2]"] }]

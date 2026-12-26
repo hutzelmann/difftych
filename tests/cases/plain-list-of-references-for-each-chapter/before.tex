@@ -1,0 +1,39 @@
+% Pages 2 to 6 look the same in both PDFs, down to the letters in the font. Only the middle one of so
+% many has the list, so that it is not read at first.
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=220pt, margin=20pt]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+Beans climb high, see [1].
+
+Peas are sweet, see [3].
+
+Kale is green, see [3].
+\newpage
+Beans need sun.
+\newpage
+Peas need water.
+\newpage
+[1] A. Author, On beans
+
+[2] B. Writer, On peas
+
+[3] C. Reader, On kale
+\newpage
+Leek needs earth.
+\newpage
+Plums need years.
+\newpage
+Leek is long, see [2].
+
+Plums are blue, see [3].
+\newpage
+[1] A. Writer, On beans
+
+[2] E. Farmer, On leek
+
+[3] F. Gardener, On plums
+\newpage
+Plums again, see [3].
+\end{document}

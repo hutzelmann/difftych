@@ -65,7 +65,11 @@ start difftych, read its answer and show it in their own way.
   renumbered, and so does "key [5]", which is no citation. So the list of references decides, or the
   name of the work behind the link; a number with neither is changed. If the list is on pages that
   look equal, they are read after all, which is seldom needed. An entry that stands alone on its page
-  belongs to a list that ends on the page before it, or to the work that a link names.
+  belongs to a list that ends on the page before it, or to the work that a link names. If there are
+  several lists, the next one behind the citation that has its number decides. Without links another
+  list may stand on any page, so if citations differ all pages are read.
+  Known limit: steps written as "[1]" and "[2]" below each other look like such a list, so without links
+  a renumbered citation before them is marked.
 - **A number beside a word is no page number**, as in "Task 3" on page 3, unless the word is one such
   as "page" or "of". Another word before the number of a footer makes it count as changed.
 - **A number that equals the page label must stand where page numbers do.** Else a cell or the number of

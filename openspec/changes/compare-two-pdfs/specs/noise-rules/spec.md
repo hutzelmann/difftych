@@ -147,6 +147,11 @@ SHALL cover "??" that became a number, or the other way round, with the words th
   "[1]" and "[1,3]" becomes "[1,2]"
 - **THEN** both are changed, since they name other works than before
 
+#### Scenario: Each chapter has its own list of references
+- **WHEN** the list of chapter 2 loses its first entry, and in chapter 1, whose list stays, one "[3]"
+  becomes "[2]"
+- **THEN** the number in chapter 1 is changed, and the citations in chapter 2 are unchanged
+
 #### Scenario: A citation leads to another work
 - **WHEN** "[3]" becomes "[2]" and its link leads to another entry of the list
 - **THEN** the number is changed
