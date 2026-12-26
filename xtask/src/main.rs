@@ -8,6 +8,7 @@ mod imports;
 mod limits;
 mod lints;
 mod pdf;
+mod poppler;
 mod private;
 mod speed;
 

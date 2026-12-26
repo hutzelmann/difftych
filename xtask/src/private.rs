@@ -3,11 +3,11 @@
 //! openspec/local.md, which git ignores.
 
 use std::io::Write;
-use std::path::Path;
 use std::process::{Command, Stdio};
 
 use regex::bytes::Regex;
 
+use crate::poppler::{Poppler, Text};
 use crate::{files, pdf, report};
 
 const LIST: &str = "openspec/local.md";
@@ -29,8 +29,14 @@ pub fn run() -> Result<(), String> {
     {
         return Err(format!("{LIST} must be ignored by git"));
     }
-    let mut violations = search_files(&words)?;
-    violations.extend(search_history(&words, author)?);
+    let mut poppler = Poppler::find();
+    if !poppler.is_complete() {
+        println!(
+            "private words: text of PDFs read in part only, pdftotext and pdfinfo (Poppler) are missing"
+        );
+    }
+    let mut violations = search_files(&words, &mut poppler)?;
+    violations.extend(search_history(&words, author, ".git", &poppler)?);
     violations.extend(search_refs(&words, author)?);
     violations.sort();
     violations.dedup();
@@ -66,37 +72,22 @@ fn pattern(item: &str) -> Result<Regex, String> {
     Regex::new(&pattern).map_err(|error| error.to_string())
 }
 
-fn search_files(words: &[Regex]) -> Result<Vec<String>, String> {
-    let readers = ["pdftotext", "pdfinfo"].map(|program| (program, files::is_installed(program, "-v")));
+fn search_files(words: &[Regex], poppler: &mut Poppler) -> Result<Vec<String>, String> {
     let mut violations = Vec::new();
     for path in files::of_repository()? {
         let name = path.display().to_string();
         let bytes = std::fs::read(&path).map_err(|error| format!("{name}: {error}"))?;
         violations.extend(search(words, &format!("name of {name}"), name.as_bytes()));
         violations.extend(search(words, &name, &bytes));
-        if bytes.starts_with(b"%PDF") {
-            for (program, _) in readers.iter().filter(|(_, installed)| *installed) {
-                violations.extend(search_with(program, &path, words));
-            }
-        }
-    }
-    if readers.iter().any(|(_, installed)| !installed) {
-        println!(
-            "private words: text of PDFs read in part only, pdftotext and pdfinfo (Poppler) are missing"
-        );
+        violations.extend(search_texts(words, &name, &poppler.read_file(&path, &bytes)));
     }
     Ok(violations)
 }
 
-/// The words of a PDF as an outside program reads them; a broken PDF has none.
-fn search_with(program: &str, path: &Path, words: &[Regex]) -> Vec<String> {
-    let mut command = Command::new(program);
-    command.arg(path);
-    if program == "pdftotext" {
-        command.arg("-");
-    }
-    let text = command.output().map(|output| output.stdout).unwrap_or_default();
-    search(words, &format!("{} ({program})", path.display()), &text)
+fn search_texts(words: &[Regex], place: &str, texts: &[Text]) -> Vec<String> {
+    let found =
+        texts.iter().flat_map(|text| search(words, &format!("{place} ({})", text.program), &text.bytes));
+    found.collect()
 }
 
 /// A commit: its name, author, committer and message, each from a new line.
@@ -139,15 +130,20 @@ fn search_refs(words: &[Regex], author: Option<&str>) -> Result<Vec<String>, Str
     Ok(refs.split(|byte| *byte == 0).flat_map(|one| search_ref(words, author, one)).collect())
 }
 
-/// All versions of all files in all branches, and all commits.
-fn search_history(words: &[Regex], author: Option<&str>) -> Result<Vec<String>, String> {
+/// All versions of all files in all branches, and all commits. `folder` is the one of git.
+fn search_history(
+    words: &[Regex],
+    author: Option<&str>,
+    folder: &str,
+    poppler: &Poppler,
+) -> Result<Vec<String>, String> {
     let format = "--format=%h%n%an <%ae>%n%cn <%ce>%n%B%x00";
-    let commits = files::output("git", &["log", "--all", format])?;
+    let commits = files::output("git", &["--git-dir", folder, "log", "--all", format])?;
     let mut violations: Vec<String> =
         commits.split(|byte| *byte == 0).flat_map(|commit| search_commit(words, author, commit)).collect();
-    let objects = files::output("git", &["rev-list", "--objects", "--all"])?;
+    let objects = files::output("git", &["--git-dir", folder, "rev-list", "--objects", "--all"])?;
     let mut reader = Command::new("git")
-        .args(["cat-file", "--batch"])
+        .args(["--git-dir", folder, "cat-file", "--batch"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -164,6 +160,7 @@ fn search_history(words: &[Regex], author: Option<&str>) -> Result<Vec<String>, 
             let place = format!("{path} in the history ({})", &id[..id.len().min(10)]);
             violations.extend(search(words, &format!("name of {place}"), path.as_bytes()));
             violations.extend(search(words, &place, &bytes));
+            violations.extend(search_texts(words, &place, &poppler.read_bytes(&bytes)?));
         }
     }
     drop(to);
@@ -228,8 +225,11 @@ fn search_plain(words: &[Regex], place: &str, bytes: &[u8]) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse, public_author, search, search_commit, search_ref};
+    use super::{parse, public_author, search, search_commit, search_history, search_ref};
+    use crate::poppler::Poppler;
     use std::io::Write;
+    use std::path::Path;
+    use std::process::Command;
 
     const LIST: &str = "# Local\n- not this\n\n## Private words\n\n- Secret Course\n- /Z\\d{4}-\\d+/\n\n## More\n- nor this\n";
 
@@ -319,5 +319,71 @@ mod tests {
         ] {
             assert_eq!(found(&pdf(dictionary, &data)), 0, "{dictionary}");
         }
+    }
+
+    fn page(text: &str, author: &str) -> Vec<u8> {
+        let content = format!("BT /F 12 Tf 20 50 Td {text} TJ ET");
+        let length = content.len();
+        format!(
+            "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n\
+             2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n\
+             3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R\n\
+             /Resources << /Font << /F 5 0 R >> >> >>\nendobj\n\
+             4 0 obj\n<< /Length {length} >>\nstream\n{content}\nendstream\nendobj\n\
+             5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n\
+             6 0 obj\n<< /Author ({author}) >>\nendobj\n\
+             trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\n%%EOF\n"
+        )
+        .into_bytes()
+    }
+
+    /// Runs git in a folder, free of the settings of the user and of a hook that runs the tests.
+    fn git(folder: &Path, arguments: &[&str]) {
+        let mut command = Command::new("git");
+        for (name, _) in std::env::vars_os() {
+            if name.to_string_lossy().starts_with("GIT_") {
+                command.env_remove(name);
+            }
+        }
+        command.env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_SYSTEM", "/dev/null");
+        command.args(["-c", "user.name=A", "-c", "user.email=a@example.org"]);
+        let output = command.current_dir(folder).args(arguments).output().unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    }
+
+    #[test]
+    fn a_word_only_poppler_reads_is_found_in_a_replaced_pdf() {
+        let mut poppler = Poppler::find();
+        if !poppler.is_complete() {
+            println!("not tested, pdftotext and pdfinfo (Poppler) are missing");
+            return;
+        }
+        let kerned = page("[(Sec) 20 (ret Co) -15 (urse)]", "A");
+        let escaped = page("[(One)]", r"Secret\040C\157urse");
+        let clean = page("[(Two)]", "A");
+        for pdf in [&kerned, &escaped, &clean] {
+            assert_eq!(found(pdf), 0, "the bytes alone must not show the word");
+        }
+        let folder = std::env::temp_dir().join(format!("difftych-history-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        git(&folder, &["init", "--quiet"]);
+        for (text, info) in [(&kerned, &escaped), (&clean, &clean)] {
+            std::fs::write(folder.join("text.pdf"), text).unwrap();
+            std::fs::write(folder.join("info.pdf"), info).unwrap();
+            git(&folder, &["add", "."]);
+            git(&folder, &["commit", "--quiet", "-m", "test: a"]);
+        }
+        let words = parse(LIST).unwrap();
+        let place = folder.join(".git").display().to_string();
+        let mut hits = search_history(&words, None, &place, &poppler).unwrap();
+        hits.sort();
+        // What was read as a file is not read again.
+        poppler.read_file(&folder.join("text.pdf"), &kerned);
+        let rest = search_history(&words, None, &place, &poppler).unwrap();
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(hits.len(), 2, "{hits:?}");
+        assert!(hits[0].starts_with("info.pdf in the history (") && hits[0].contains("(pdfinfo)"));
+        assert!(hits[1].starts_with("text.pdf in the history (") && hits[1].contains("(pdftotext)"));
+        assert_eq!(rest, hits[..1]);
     }
 }

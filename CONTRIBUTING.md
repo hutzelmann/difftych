@@ -47,8 +47,9 @@ the list below the heading `## Private words`:
 It also reads author and committer of every commit. The one name and address below
 `## Public author`, if given, may stand there, and only there.
 
-In a PDF it searches the file, its packed streams and the text Poppler reads from it. It leaves out
-the binary data of embedded fonts and images, where a short word turns up by chance.
+In a PDF, earlier versions included, it searches the file, its packed streams and the text Poppler
+reads from it. It leaves out the binary data of embedded fonts and images, where a short word turns
+up by chance.
 
 Without that file the check says so and passes. It sees a commit message only after the commit, so
 run it again before pushing.
