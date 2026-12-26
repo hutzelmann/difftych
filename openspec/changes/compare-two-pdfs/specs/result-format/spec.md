@@ -131,10 +131,6 @@ each code:
 - `page-size`, `frame-grown`: `before` and `after` as `[width, height]`
 - `font-size`: `before` and `after` as numbers, and `pages`
 - `recoloured`: `before` and `after` as colours, and `pages`
-- `renumbered`, `reference-resolved`: `rule`, and `before` and `after` as lists of texts
-- `hidden-text`, `text-outside-page`: `before` and `after` as texts
-- `damaged-content`: `before` and `after` as lists of problems
-- `producer`: `before` and `after` as names
 - `reflowed`: none
 
 #### Scenario: Values stand in fields
@@ -143,18 +139,26 @@ each code:
 - **THEN** a program finds each of these values without reading the text
 - **TEST** `crates/difftych-cli/tests/result.rs::the_values_of_notes_stand_in_fields`
 
-### Requirement: Fields of a note
-`before` and `after` SHALL be the old and the new value, lengths in pt. For a line that grew they SHALL
-be the size of its box. A colour SHALL be "#rrggbb", with two more digits for the opacity when it is
-not opaque. `other_pages` SHALL list, for `before` and `after`, the pages of the other document the
-content went to or came from, `pages` the later pages with the cause, and `words` how many words the
-earlier page has in `all` and how many of them `stayed`.
+### Requirement: Values of a note about text and numbers
+Notes about text, numbers and problems SHALL have these fields, `before` or `after` only where that
+side has a value:
+
+- `renumbered`, `reference-resolved`: `rule`, and `before` and `after` as lists of texts
+- `hidden-text`, `text-outside-page`, `producer`: `before` and `after` as texts
+- `damaged-content`: `before` and `after` as lists of problems
 
 #### Scenario: Numbers stand in lists
 - **WHEN** several citations of a page have other numbers
 - **THEN** the note has `rule` "citations", and each number in `before` has its new one at the same place
   in `after`
 - **TEST** `crates/difftych-cli/tests/result.rs::numbers_of_a_rule_stand_in_lists`
+
+### Requirement: Fields of a note
+`before` and `after` SHALL be the old and the new value, lengths in pt. For a line that grew they SHALL
+be the size of its box. A colour SHALL be "#rrggbb", with two more digits for the opacity when it is
+not opaque. `other_pages` SHALL list, for `before` and `after`, the pages of the other document the
+content went to or came from, `pages` the later pages with the cause, and `words` how many words the
+earlier page has in `all` and how many of them `stayed`.
 
 #### Scenario: A colour that is not opaque
 - **WHEN** words change their colour and the new one is half transparent
