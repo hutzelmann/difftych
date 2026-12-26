@@ -1,0 +1,28 @@
+id = "plain-row-changes-between-rows-that-swap"
+spec = "levels"
+scenario = "A new row stands where another one stood"
+source = ["before.tex", "after.tex"]
+
+# The rows above and below change places, so only its own place says that the row in the middle is still
+# the same one. Its other cells look as before.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+unchanged = [[82, 33, 177, 41]]
+changed = ["birch"]
+shifted = [
+  { text = "apple 10 kg ok", by = [0, 23.91] },
+  { text = "cedar 10 kg ok", by = [0, -23.91] },
+]
+
+[page.expect.after]
+unchanged = [[82, 33, 177, 41]]
+changed = ["zinnia"]
+shifted = [
+  { text = "apple 10 kg ok", by = [0, 23.91] },
+  { text = "cedar 10 kg ok", by = [0, -23.91] },
+]

@@ -1,0 +1,18 @@
+id = "plain-line-gets-longer-than-its-words"
+spec = "levels"
+scenario = "A line at words changes in another way"
+source = ["before.tex", "after.tex"]
+
+# The words above the line stay, so it did not grow with them. It still ends near enough to them to be
+# their line, and so they look different too.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["Go out", [19.9, 31.5, 50.4, 31.9]]
+
+[page.expect.after]
+changed = ["Go out", [19.9, 31.5, 53.9, 31.9]]
