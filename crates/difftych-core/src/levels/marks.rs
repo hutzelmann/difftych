@@ -73,6 +73,7 @@ impl Marks {
         };
         borders.grown.iter().for_each(|grown| marks.table(links, grown));
         marks.tables.extend(stripes.grown);
+        marks.hush_all(&borders.continued);
         for item in stripes.quiet.before {
             (marks.quiet.before[item], marks.changed.before[item]) = (true, false);
         }
@@ -135,19 +136,30 @@ impl Marks {
         }
     }
 
-    /// The borders of a table that grew with changed words get no mark, but the table gets a note.
+    /// The borders of a table that grew with changed words, or with rows that came or went, get no mark,
+    /// but the table gets a note.
     fn table(&mut self, links: &Links<'_, '_>, grown: &Grown) {
-        let (sides, (i, j)) = (links.sides, grown.pages);
-        if self.holds_change(sides.before, i, &self.changed.before, &grown.tables.before)
-            || self.holds_change(sides.after, j, &self.changed.after, &grown.tables.after)
+        let sides = links.sides;
+        let holds = |side: &Side<'_>, changed: &[bool], parts: &[(usize, Rect)]| {
+            parts.iter().any(|(page, area)| self.holds_change(side, *page, changed, area))
+        };
+        let (before, after) = ((grown.pages.0, &grown.tables.before), (grown.pages.1, &grown.tables.after));
+        if holds(sides.before, &self.changed.before, &grown.parts.before)
+            || holds(sides.after, &self.changed.after, &grown.parts.after)
+            || is_elsewhere((sides.before, &links.before, before), (sides.after, after))
+            || is_elsewhere((sides.after, &links.after, after), (sides.before, before))
         {
-            for piece in &grown.pieces.before {
-                (self.quiet.before[*piece], self.changed.before[*piece]) = (true, false);
-            }
-            for piece in &grown.pieces.after {
-                (self.quiet.after[*piece], self.changed.after[*piece]) = (true, false);
-            }
+            self.hush_all(&grown.pieces);
             self.tables.push((grown.pages, grown.tables));
+        }
+    }
+
+    fn hush_all(&mut self, items: &Sides<Vec<usize>>) {
+        for item in &items.before {
+            (self.quiet.before[*item], self.changed.before[*item]) = (true, false);
+        }
+        for item in &items.after {
+            (self.quiet.after[*item], self.changed.after[*item]) = (true, false);
         }
     }
 
@@ -164,6 +176,17 @@ impl Marks {
         side.on(page)
             .any(|i| side.items[i].is_word() && changed[i] && area.contains(&side.items[i].area, 1.0))
     }
+}
+
+/// Whether a word of a table here stands outside the same table there.
+fn is_elsewhere(
+    (here, links, (page, table)): (&Side<'_>, &[Option<Link>], (usize, &Rect)),
+    (there, (other_page, other)): (&Side<'_>, (usize, &Rect)),
+) -> bool {
+    here.on(page)
+        .filter(|i| here.items[*i].is_word() && table.contains(&here.items[*i].area, 1.0))
+        .filter_map(|i| links[i].map(|link| &there.items[link.item]))
+        .any(|item| item.page != other_page || !other.contains(&item.area, 1.0))
 }
 
 /// Joins drawings that only became a little larger or smaller.

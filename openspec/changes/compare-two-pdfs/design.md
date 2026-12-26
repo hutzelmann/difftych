@@ -119,6 +119,10 @@ start difftych, read its answer and show it in their own way.
 - **A line that grew with its words**, such as the bar of a fraction, is treated in the same way. With
   another colour or thickness, or without changed words, it is changed.
 - **A table that grew with its words** is a frame too: its borders get no mark, and it gets one note.
+  A single line below a head belongs to a table when a space of 0.36 em, more than between two words,
+  goes through the rows above and below it. Parts of one table on other pages are found by equal
+  columns, before and after. Four lines around a small table are its borders and not one frame, if
+  another line goes through them from edge to edge.
 - **Words that change places.** One or two single words that go elsewhere in their line are changed,
   since the line says something else. Phrases, lines and columns are only shifted.
 

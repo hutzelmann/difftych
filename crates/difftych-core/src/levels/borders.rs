@@ -11,7 +11,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use difftych_model::Rect;
 
+use super::heads;
 use super::links::{Links, alike};
+use super::parts;
 use super::rules::{Rule, Rules, paint};
 use crate::result::Sides;
 
@@ -24,11 +26,14 @@ const UNSEEN: f32 = 1.0;
 /// The same for how thick it is.
 const THICK: f32 = 0.1;
 
-/// The borders of a table that grew: the pieces, and the boxes around the table.
+/// The borders of one table that grew.
 pub struct Grown {
     pub pages: (usize, usize),
     pub pieces: Sides<Vec<usize>>,
+    /// The boxes around the table, or only its line if it has a single one.
     pub tables: Sides<Rect>,
+    /// Where changed words tell why it grew: its pages and boxes, those of this page first.
+    pub parts: Sides<Vec<(usize, Rect)>>,
 }
 
 /// What is known of the borders beside their partners.
@@ -38,6 +43,8 @@ pub struct Borders {
     /// them is still another line.
     pub own: Sides<HashSet<usize>>,
     pub grown: Vec<Grown>,
+    /// Lines that are only there because a table goes over the end of a page on one side.
+    pub continued: Sides<Vec<usize>>,
 }
 
 /// A line before and one after that stand at the same words.
@@ -55,6 +62,10 @@ struct Tables<'k, 's, 'a> {
     after: &'k Rules,
     /// How far each line went that has its partner.
     settled: Sides<BTreeMap<usize, [f32; 2]>>,
+    /// The partners of these lines, also of those that grew.
+    joined: Vec<(usize, usize)>,
+    /// The place of each pair of tables among those that grew.
+    grown: HashMap<(usize, usize), usize>,
     /// The lines behind the pieces after.
     rule_of: HashMap<usize, usize>,
 }
@@ -67,7 +78,15 @@ pub fn settle(links: &mut Links<'_, '_>, rules: &Sides<Rules>) -> Borders {
     }
     let of = |(n, rule): (usize, &Rule)| rule.pieces.iter().map(move |piece| (*piece, n)).collect::<Vec<_>>();
     let rule_of = after.all.iter().enumerate().flat_map(of).collect();
-    let mut tables = Tables { links, before, after, settled: Sides::default(), rule_of };
+    let mut tables = Tables {
+        links,
+        before,
+        after,
+        settled: Sides::default(),
+        joined: Vec::new(),
+        grown: HashMap::new(),
+        rule_of,
+    };
     let mut borders = Borders::default();
     for pair in tables.pairs() {
         tables.join(&pair, &mut borders);
@@ -76,6 +95,7 @@ pub fn settle(links: &mut Links<'_, '_>, rules: &Sides<Rules>) -> Borders {
     tables.go_along();
     tables.restore(old);
     tables.own(&mut borders);
+    borders.continued = parts::continued(tables.links, rules, &tables.joined);
     borders
 }
 
@@ -174,24 +194,44 @@ impl Tables<'_, '_, '_> {
         let (a, b) = (&self.before.all[i], &self.after.all[j]);
         if is_as_long(a, b) {
             self.link(i, j);
-        } else if self.before.is_table(i) && self.after.is_table(j) {
+        } else if let Some(n) = self.grown_table(i, j, borders) {
             a.pieces.iter().for_each(|piece| self.links.part_before(*piece));
             b.pieces.iter().for_each(|piece| self.links.part_after(*piece));
-            borders.grown.push(Grown {
-                pages: (a.page, b.page),
-                pieces: Sides { before: a.pieces.clone(), after: b.pieces.clone() },
-                tables: Sides { before: self.before.table(i).area, after: self.after.table(j).area },
-            });
-            let way = way(a, b);
-            self.settled.before.insert(i, way);
-            self.settled.after.insert(j, way);
+            borders.grown[n].pieces.before.extend(&a.pieces);
+            borders.grown[n].pieces.after.extend(&b.pieces);
+            self.settle(i, j, way(a, b));
         }
+    }
+
+    /// The number of the table that two lines of other lengths belong to, if they belong to one.
+    fn grown_table(&mut self, i: usize, j: usize, borders: &mut Borders) -> Option<usize> {
+        let (a, b) = (&self.before.all[i], &self.after.all[j]);
+        if let Some(known) = self.grown.get(&(a.table, b.table)) {
+            return Some(*known);
+        }
+        let (tables, parts) = if self.before.is_table(i) && self.after.is_table(j) {
+            let tables = Sides { before: self.before.table(i).area, after: self.after.table(j).area };
+            (tables, parts::parts((self.before, a.table), (self.after, b.table)))
+        } else {
+            let old = heads::rows_at(self.links.sides.before, a)?;
+            let new = heads::rows_at(self.links.sides.after, b)?;
+            let parts = Sides { before: vec![(a.page, old)], after: vec![(b.page, new)] };
+            (Sides { before: a.area, after: b.area }, parts)
+        };
+        self.grown.insert((a.table, b.table), borders.grown.len());
+        borders.grown.push(Grown { pages: (a.page, b.page), pieces: Sides::default(), tables, parts });
+        Some(borders.grown.len() - 1)
+    }
+
+    fn settle(&mut self, i: usize, j: usize, by: [f32; 2]) {
+        self.settled.before.insert(i, by);
+        self.settled.after.insert(j, by);
+        self.joined.push((i, j));
     }
 
     fn link(&mut self, i: usize, j: usize) {
         let by = link_pieces(self.links, &self.before.all[i], &self.after.all[j]);
-        self.settled.before.insert(i, by);
-        self.settled.after.insert(j, by);
+        self.settle(i, j, by);
     }
 
     /// Takes the partners of the other lines in tables that have settled ones, and gives them back.

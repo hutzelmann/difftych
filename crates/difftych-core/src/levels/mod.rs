@@ -12,7 +12,8 @@
 //!    stretched with their line,
 //! 8. `noise`: numbers that only counted on, by the rules `page_numbers`, `citations`, `references`
 //!    and the `slots` they stand in,
-//! 9. `rules`, `borders`: the lines of tables, by the rows and columns they belong to,
+//! 9. `rules`, `borders`, `heads`, `parts`: the lines of tables, by the rows and columns they belong to,
+//!    also a single line below a head and the lines on the next page,
 //! 10. `stripes`: the grounds of rows, which alternate when a row was added,
 //! 11. `marks`, `dress`, `bars`, `highlights`, `order`: frames and lines that grew, words that got or
 //!     lost a line or a bar, what came to lie on top,
@@ -25,6 +26,7 @@ mod causes;
 mod citations;
 mod dress;
 mod gaps;
+mod heads;
 mod highlights;
 mod items;
 mod lines;
@@ -36,6 +38,7 @@ mod objects;
 mod order;
 mod page_numbers;
 mod partners;
+mod parts;
 mod references;
 mod regions;
 mod rows;

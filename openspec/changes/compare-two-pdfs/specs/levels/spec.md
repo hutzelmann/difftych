@@ -435,10 +435,19 @@ note, as a frame does.
 - **WHEN** words are added in a cell and all lines between the rows get longer with it
 - **THEN** the new words are changed, the lines get no mark, and one note names both sizes of the table
 
+### Requirement: A single line at the head of a table
+A single line in a table without other lines SHALL be treated like the borders of a table. A space
+between columns that goes through the rows above and below it tells it from an underline.
+
 #### Scenario: A column in the middle of a table in large type gets wider
 - **WHEN** words are added in the middle column of a table in large type whose only line is below its
   head
 - **THEN** the new words are changed, and neither that line nor a word of the head is
+
+### Requirement: Tables that go over the end of a page
+A table that goes over the end of a page or column SHALL be one table. Changed words in one part explain
+the width of all parts. Lines that are there only because rows came from or went to another part SHALL
+get no mark.
 
 #### Scenario: A table with borders goes over the end of a page
 - **WHEN** a line is added above a table with borders, and its last row on the page goes to the next one

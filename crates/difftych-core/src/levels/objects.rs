@@ -102,7 +102,8 @@ fn is_twin(a: &Element, b: &Element) -> bool {
 }
 
 /// Makes one object of four thin lines that meet at their ends, as LaTeX draws a frame. The cells of a
-/// table have such lines too, but they go on in those of the next cell.
+/// table have such lines too, but they go on in those of the next cell, and a table as a whole has lines
+/// from edge to edge in it.
 fn frames(drawing: &Drawing, objects: Vec<Object>) -> Vec<Object> {
     let mut taken = vec![false; objects.len()];
     let mut found = Vec::new();
@@ -111,7 +112,7 @@ fn frames(drawing: &Drawing, objects: Vec<Object>) -> Vec<Object> {
             continue;
         }
         let Some(four) = frame_from(drawing, &objects, &taken, i) else { continue };
-        if goes_on(drawing, &objects, &four) {
+        if goes_on(drawing, &objects, &four) || is_divided(drawing, &objects, &four) {
             continue;
         }
         four.iter().for_each(|part| taken[*part] = true);
@@ -152,6 +153,28 @@ fn goes_on(drawing: &Drawing, objects: &[Object], four: &[usize; 4]) -> bool {
     others.filter(|(_, other)| paint(other) == paint(&objects[four[0]])).any(|(_, other)| {
         four.iter().enumerate().any(|(n, line)| follows(&objects[*line].ink, &other.ink, n < 2))
     })
+}
+
+/// Whether another line goes through a frame from edge to edge, as between the rows and columns of a
+/// small table. `four` are its top, bottom, left and right line.
+fn is_divided(drawing: &Drawing, objects: &[Object], four: &[usize; 4]) -> bool {
+    let paint = |object: &Object| &drawing.elements[object.elements[0]].paint;
+    let [top, bottom, left, right] = four.map(|i| objects[i].ink);
+    let near = |a: f32, b: f32| (a - b).abs() <= MEET + THIN;
+    let is_within = |at: f32, from: f32, to: f32| from + THIN < at && at < to - THIN;
+    let divides = |line: &Rect| {
+        let across = line.height() <= THIN
+            && near(line.left, left.left)
+            && near(line.right, right.right)
+            && is_within(line.middle().y, top.bottom, bottom.top);
+        let down = line.width() <= THIN
+            && near(line.top, top.top)
+            && near(line.bottom, bottom.bottom)
+            && is_within(line.middle().x, left.right, right.left);
+        across || down
+    };
+    let mut others = objects.iter().enumerate().filter(|(i, _)| !four.contains(i));
+    others.any(|(_, other)| divides(&other.ink) && paint(other) == paint(&objects[four[0]]))
 }
 
 /// The top, bottom, left and right line of a frame whose first line is `first`.

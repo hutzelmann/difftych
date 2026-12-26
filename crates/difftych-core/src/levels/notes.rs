@@ -126,15 +126,8 @@ impl Noted<'_, '_, '_> {
             if is_cell && tables.iter().any(holds) {
                 continue;
             }
-            let [before, after] =
-                [old, new].map(|item| Some(Value::Size([item.area.width(), item.area.height()])));
             if is_level(&old.area) && is_level(&new.area) {
-                let text = format!(
-                    "a line changed its length with its words: {:.1} → {:.1} pt",
-                    old.area.width(),
-                    new.area.width()
-                );
-                notes.push(Note { code: "frame-grown", text, before, after, ..Note::default() });
+                notes.push(line_grown(&old.area, &new.area));
                 continue;
             }
             let one = |other: &Rect| {
@@ -151,9 +144,22 @@ impl Noted<'_, '_, '_> {
     }
 }
 
+fn line_grown(old: &Rect, new: &Rect) -> Note {
+    let text =
+        format!("a line changed its length with its words: {:.1} → {:.1} pt", old.width(), new.width());
+    note_grown(text, old, new)
+}
+
 fn frame_grown(old: &Rect, new: &Rect) -> Note {
+    if is_level(old) && is_level(new) {
+        return line_grown(old, new);
+    }
     let size = |area: &Rect| format!("{:.1} × {:.1} pt", area.width(), area.height());
     let text = format!("a frame changed its size with its content: {} → {}", size(old), size(new));
+    note_grown(text, old, new)
+}
+
+fn note_grown(text: String, old: &Rect, new: &Rect) -> Note {
     let [before, after] = [old, new].map(|area| Some(Value::Size([area.width(), area.height()])));
     Note { code: "frame-grown", text, before, after, ..Note::default() }
 }

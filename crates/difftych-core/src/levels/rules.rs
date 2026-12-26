@@ -70,9 +70,15 @@ impl Rules {
 
     /// Whether a line is the upper or the left edge of its table.
     pub fn is_first(&self, rule: usize) -> bool {
-        let (one, table) = (&self.all[rule], self.table(rule).area);
-        let ahead = if one.is_level { one.area.top - table.top } else { one.area.left - table.left };
-        self.is_table(rule) && one.beside[0].is_empty() && ahead <= THIN
+        self.is_table(rule) && self.all[rule].beside[0].is_empty() && self.is_edge(rule)
+    }
+
+    /// The same whatever stands before it, and also for the two lines around a single row.
+    pub fn is_edge(&self, rule: usize) -> bool {
+        let (one, table) = (&self.all[rule], self.table(rule));
+        let ahead =
+            if one.is_level { one.area.top - table.area.top } else { one.area.left - table.area.left };
+        table.rules.len() > 1 && ahead <= THIN
     }
 
     /// Whether two lines meet, as the borders of a cell do.
@@ -249,7 +255,7 @@ pub fn paint<'a>(side: &Side<'a>, item: usize) -> Option<&'a Paint> {
     element?.paint.as_ref()
 }
 
-fn size(side: &Side<'_>, word: usize) -> f32 {
+pub fn size(side: &Side<'_>, word: usize) -> f32 {
     side.word(word).map_or(0.0, |word| word.size)
 }
 
