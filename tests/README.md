@@ -120,7 +120,7 @@ left of the visible page. Pages count from 1.
 | `status` | `unchanged`, `shifted`, `changed`, `added`, `removed` |
 | `moved` | whether the page stands at another place in the document: `false` (default), `true`, `"any"` (not checked), or `{ one_of = "a name" }`: exactly one of the pairs with this name is moved, see below |
 | `follows` | for a removed page: the later page it would follow, 0 for the start |
-| `notes` | exactly these notes, in any order: a code, or `{ code = "…", text = "a part of it", by = [x, y] }`. Not checked when left out |
+| `notes` | exactly these notes, in any order: a code, or `{ code = "…", text = "a part of it", by = [x, y] }`. Not checked when left out. For a note on numbers also `rule`, `pages` (the later ones), and `before` and `after` as lists; each must match exactly |
 | `expect.before`, `expect.after` | the levels on each side. Both are required for `shifted` and `changed`; an empty table means that nothing is marked. An `unchanged` page must have no mark. An added or removed page never has one, so nothing can be expected there |
 
 ### Levels on one side

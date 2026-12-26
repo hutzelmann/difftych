@@ -19,6 +19,12 @@ pub struct NoteTable {
     /// A part of the note's text.
     pub text: Option<String>,
     pub by: Option<[f64; 2]>,
+    pub rule: Option<String>,
+    /// Exactly these later pages, in order.
+    pub pages: Option<Vec<usize>>,
+    /// Exactly these texts, in order, for a note that has lists.
+    pub before: Option<Vec<String>>,
+    pub after: Option<Vec<String>>,
 }
 
 /// A link, bookmark or metadata entry that differs. What a case leaves out is not compared.
@@ -82,9 +88,17 @@ pub fn check_notes(wanted: &[NoteWanted], got: &[Note], tolerance: f64) -> Vec<S
             table.code == note.code
                 && table.text.as_ref().is_none_or(|text| note.text.contains(text))
                 && table.by.is_none_or(|by| same_shift(by, note.by, tolerance))
+                && (table.rule.is_none() || table.rule == note.rule)
+                && table.pages.as_ref().is_none_or(|pages| *pages == note.pages)
+                && same_list(table.before.as_ref(), note.before.as_ref())
+                && same_list(table.after.as_ref(), note.after.as_ref())
         }
     };
     check_list("note", wanted, got, fits)
+}
+
+fn same_list(wanted: Option<&Vec<String>>, got: Option<&serde_json::Value>) -> bool {
+    wanted.is_none_or(|wanted| got.is_some_and(|got| *got == serde_json::json!(wanted)))
 }
 
 /// Compares links, bookmarks or metadata in the same way.

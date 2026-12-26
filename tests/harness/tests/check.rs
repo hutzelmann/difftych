@@ -93,3 +93,26 @@ fn an_answer_of_another_kind_is_refused() {
     wrong("M19", LINE, r#""version": 1"#, r#""version": 2"#, "not difftych-result 1");
     assert!(answer("M19", "no JSON").is_err());
 }
+
+/// A right result for the case N2-citations.
+const NUMBERS: &str = r#"{
+  "format": "difftych-result", "version": 1, "before": {"pages": 1}, "after": {"pages": 1},
+  "unchanged": [{"before": 1, "after": 1, "count": 1}],
+  "notes": [{"code": "renumbered", "text": "other numbers", "rule": "citations", "pages": [1],
+    "before": ["[41]", "[42, 43]"], "after": ["[42]", "[43, 44]"]}]
+}"#;
+
+#[test]
+fn a_number_that_is_missing_in_a_note_is_found() {
+    assert_eq!(answer("N2-citations", NUMBERS), Ok(()));
+    let parts = [
+        (r#"["[41]", "[42, 43]"]"#, r#"["[41]"]"#),
+        (r#"["[42]", "[43, 44]"]"#, r#"["[43, 44]", "[42]"]"#),
+        (r#""before": ["[41]", "[42, 43]"], "#, ""),
+        (r#""pages": [1]"#, r#""pages": [1, 2]"#),
+        (r#""rule": "citations""#, r#""rule": "page-numbers""#),
+    ];
+    for (part, by) in parts {
+        wrong("N2-citations", NUMBERS, part, by, "no note fits");
+    }
+}

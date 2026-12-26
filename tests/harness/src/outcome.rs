@@ -103,6 +103,12 @@ pub struct Note {
     #[serde(default)]
     pub text: String,
     pub by: Option<[f64; 2]>,
+    pub rule: Option<String>,
+    #[serde(default)]
+    pub pages: Vec<usize>,
+    /// Of another kind for each code.
+    pub before: Option<serde_json::Value>,
+    pub after: Option<serde_json::Value>,
 }
 
 /// A link, bookmark or metadata entry that differs.
