@@ -77,9 +77,9 @@ caller switches them off.
 ### Requirement: What each rule covers
 `page-numbers` SHALL take a number for a page number only if it is the label of its own page, or
 stands at the same place on the pages and counts with them. `citations` SHALL cover numbers in
-square brackets that point to the list of references, and the numbers in that list, but no citation
-that gains or loses an entry. `references` SHALL cover "??" that became a number, or the other way
-round, with the words that go with it, and "[?]" in the same way.
+square brackets that have an entry in the list of references or a link to it, and the numbers in
+that list, but no citation that gains or loses an entry. `references` SHALL cover "??" that became
+a number, or the other way round, with the words that go with it, and "[?]" in the same way.
 
 #### Scenario: Page labels printed in the text
 - **WHEN** an inserted slide raises the printed labels of the later slides, such as 1:05 to 1:06
@@ -104,6 +104,15 @@ round, with the words that go with it, and "[?]" in the same way.
 #### Scenario: Numbers in brackets that are no citations
 - **WHEN** "key[0]" becomes "key[1]"
 - **THEN** the word is changed
+
+#### Scenario: Numbers in brackets without a list of references
+- **WHEN** "Press key [1]" becomes "Press key [5]" in a PDF without a list of references
+- **THEN** the number is changed
+
+#### Scenario: A number in brackets that the list does not have
+- **WHEN** a new entry raises the citation numbers, and beside them "step [7]", which has no entry,
+  becomes "step [8]"
+- **THEN** the citations are unchanged and the number of the step is changed
 
 #### Scenario: A reference is resolved
 - **WHEN** "??" becomes the number it stands for

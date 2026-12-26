@@ -96,10 +96,21 @@ fn an_answer_of_another_kind_is_refused() {
 
 /// A right result for the case N2-citations.
 const NUMBERS: &str = r#"{
-  "format": "difftych-result", "version": 1, "before": {"pages": 1}, "after": {"pages": 1},
+  "format": "difftych-result", "version": 1, "before": {"pages": 2}, "after": {"pages": 2},
   "unchanged": [{"before": 1, "after": 1, "count": 1}],
   "notes": [{"code": "renumbered", "text": "other numbers", "rule": "citations", "pages": [1],
-    "before": ["[41]", "[42, 43]"], "after": ["[42]", "[43, 44]"]}]
+    "before": ["[41]", "[42, 43]"], "after": ["[42]", "[43, 44]"]}],
+  "pages": [{"before": 2, "after": 2, "status": "changed", "regions": {
+    "before": [
+      {"box": [19.2, 22.4, 20.7, 31.9], "level": "changed"},
+      {"box": [19.9, 22.4, 140, 56], "level": "shifted", "by": [0, 11.96]}
+    ],
+    "after": [
+      {"box": [19.9, 22.4, 130, 32.4], "level": "changed"},
+      {"box": [19.9, 34.4, 140, 68], "level": "shifted", "by": [0, 11.96]}
+    ]},
+    "notes": [{"code": "renumbered", "text": "other numbers", "rule": "citations",
+      "before": ["[41]", "[42]", "[43]"], "after": ["[42]", "[43]", "[44]"]}]}]
 }"#;
 
 #[test]

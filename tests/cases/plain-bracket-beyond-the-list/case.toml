@@ -1,0 +1,37 @@
+id = "plain-bracket-beyond-the-list"
+spec = "noise-rules"
+scenario = "A number in brackets that the list does not have"
+source = ["before.tex", "after.tex"]
+
+# The citation on the same page has its entry in the list, the step has none.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "citations", before = ["[1]"], after = ["[2]"] }]
+
+[page.expect.before]
+changed = ["[7]"]
+
+[page.expect.after]
+changed = ["[8]"]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = [{ code = "renumbered", rule = "citations", before = ["[1]", "[2]"], after = ["[2]", "[3]"] }]
+
+[page.expect.before]
+spots = [[17, 19, 23, 36]]
+shifted = [
+  { text = "[1] A. Author, On bread", by = [0, 11.96] },
+  { text = "[2] B. Writer, On butter", by = [0, 11.96] },
+]
+
+[page.expect.after]
+changed = ["[1] D. Baker, On flour"]
+shifted = [
+  { text = "[2] A. Author, On bread", by = [0, 11.96] },
+  { text = "[3] B. Writer, On butter", by = [0, 11.96] },
+]

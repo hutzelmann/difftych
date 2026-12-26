@@ -61,10 +61,11 @@ start difftych, read its answer and show it in their own way.
   the place of a word: between the partners of its neighbours, beside the same word in its row, or at
   the same spot. If the two mean the same, they become partners that look alike. So nothing is hidden:
   a number in another colour, or one that went elsewhere, keeps its mark.
-- **A citation needs one new number throughout.** One that names another work looks the same as one
-  that was renumbered. So the list of references decides, or the name of the work behind the link,
-  or else all other places with the same number. If the list is on pages that look equal, they are
-  read after all, which is seldom needed.
+- **A citation needs an entry or a link.** One that names another work looks the same as one that was
+  renumbered, and so does "key [5]", which is no citation. So the list of references decides, or the
+  name of the work behind the link; a number with neither is changed. If the list is on pages that
+  look equal, they are read after all, which is seldom needed. An entry that stands alone on its page
+  belongs to a list that ends on the page before it, or to the work that a link names.
 - **A number beside a word is no page number**, as in "Task 3" on page 3, unless the word is one such
   as "page" or "of". Another word before the number of a footer makes it count as changed.
 - **Drawings are compared as drawings.** The same shape may be written down in another way, a pen may

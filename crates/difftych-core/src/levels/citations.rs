@@ -1,7 +1,8 @@
 //! The rule for citations: numbers in square brackets, in the text and in the list of references.
 //!
-//! A citation that names another work looks just like one whose work got another number. So each old
-//! number must have one new number throughout, that which its work has in the list or behind the link.
+//! A citation that names another work looks just like one whose work got another number, and a number
+//! in brackets may be no citation at all. So the new number must be that which the work has in the list
+//! or behind the link.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -33,6 +34,8 @@ struct Found {
     all: Vec<Citation>,
     /// For each word the citation it belongs to.
     of_word: HashMap<usize, usize>,
+    /// Those that stand alone at the start of a line, as an entry of the list of references does.
+    starts: BTreeSet<usize>,
     /// Those that start an entry of the list of references.
     entries: BTreeSet<usize>,
 }
@@ -53,7 +56,7 @@ pub fn ignore(links: &mut Links<'_, '_>, facts: &Facts<'_>, slots: &Slots, found
     if pairs.iter().all(|(old, new)| sides.before.all[*old].numbers == sides.after.all[*new].numbers) {
         return;
     }
-    let numbering = Numbering::new(&sides, &pairs, links.sides, facts);
+    let numbering = Numbering::new(&sides, &pairs, links, facts);
     for (old, new) in &pairs {
         let (before, after) = (&sides.before.all[*old], &sides.after.all[*new]);
         let same_writing = || links.same_writing(before.words[0], after.words[0], false);
@@ -68,55 +71,51 @@ fn fits(old: &Citation, new: &Citation) -> bool {
     old.around == new.around && old.numbers.len() == new.numbers.len()
 }
 
-/// Which new number each old one got.
+/// Which new number each old one got in the list of references, or by the links to it.
 struct Numbering {
-    /// By the list of references.
     listed: BTreeMap<u32, u32>,
     /// The old and the new numbers that have an entry in a list that was read.
     entries: Sides<BTreeSet<u32>>,
-    /// By the text.
-    used: BTreeMap<u32, BTreeSet<u32>>,
 }
 
 impl Numbering {
-    fn new(
-        found: &Sides<Found>,
-        pairs: &[(usize, usize)],
-        sides: Sides<&Side<'_>>,
-        facts: &Facts<'_>,
-    ) -> Self {
+    fn new(found: &Sides<Found>, pairs: &[(usize, usize)], links: &Links<'_, '_>, facts: &Facts<'_>) -> Self {
         let numbers = |found: &Found| found.entries.iter().map(|one| found.all[*one].numbers[0]).collect();
-        let mut numbering = Self {
-            listed: BTreeMap::new(),
-            entries: Sides { before: numbers(&found.before), after: numbers(&found.after) },
-            used: BTreeMap::new(),
-        };
+        let (before, after) = (&found.before, &found.after);
+        let mut listed = BTreeMap::new();
+        // A link to the work also tells the number of an entry that stands alone on its page.
         for (old, new) in pairs {
-            let is_entry = found.before.entries.contains(old) && found.after.entries.contains(new);
-            let (old, new) = (&found.before.all[*old], &found.after.all[*new]);
-            for (from, to) in old.numbers.iter().zip(&new.numbers) {
-                numbering.used.entry(*from).or_default().insert(*to);
-                if is_entry {
-                    numbering.listed.insert(*from, *to);
-                }
+            let (old, new) = (&before.all[*old], &after.all[*new]);
+            let name = work(facts.documents.before, links.sides.before, old);
+            let is_sure = name.is_some() && name == work(facts.documents.after, links.sides.after, new);
+            if is_sure && old.words.len() == old.numbers.len() {
+                listed.extend(old.numbers.iter().copied().zip(new.numbers.iter().copied()));
             }
         }
-        // Pages that look the same are in no pair here, and their numbers stayed.
-        for (_, page) in facts
-            .partners
-            .iter()
-            .filter(|(i, j)| sides.before.on(*i).is_empty() && sides.after.on(*j).is_empty())
-        {
-            let Some(page) = sides.after.pages.get(page) else { continue };
-            for word in page.words.iter().filter(|word| !word.hidden) {
-                if let Some((_, numbers)) = read(&word.text) {
-                    for one in numbers {
-                        numbering.used.entry(one).or_default().insert(one);
-                    }
-                }
+        // A list of one entry only shows as a list on the side where it has more.
+        let is_entry = |(old, new): &&(usize, usize)| {
+            (before.entries.contains(old) || after.entries.contains(new))
+                && before.starts.contains(old)
+                && after.starts.contains(new)
+        };
+        let number = |(old, new): &(usize, usize)| (before.all[*old].numbers[0], after.all[*new].numbers[0]);
+        // The words behind the number say which work it is. They matter where an entry was taken out,
+        // since the next one then stands in its place.
+        let has_its_words = |(old, new): &&(usize, usize)| {
+            let next = links.sides.before.items[before.all[*old].words[0]].place.next;
+            let partner = next.and_then(|word| links.before[word]).map(|link| link.item);
+            partner.is_some_and(|word| {
+                links.sides.after.items[word].place.previous == Some(after.all[*new].words[0])
+            })
+        };
+        let (sure, others): (Vec<_>, Vec<_>) = pairs.iter().filter(is_entry).partition(has_its_words);
+        listed.extend(sure.into_iter().map(number));
+        for (from, to) in others.into_iter().map(number) {
+            if !listed.values().any(|one| *one == to) {
+                listed.entry(from).or_insert(to);
             }
         }
-        numbering
+        Self { listed, entries: Sides { before: numbers(before), after: numbers(after) } }
     }
 
     fn allows(&self, sides: Sides<&Side<'_>>, facts: &Facts<'_>, (old, new): (&Citation, &Citation)) -> bool {
@@ -125,20 +124,10 @@ impl Numbering {
         if let (Some(from), Some(to)) = names {
             return from == to;
         }
-        // "[1, 25]" and "[1, n]" may be intervals as well, if there is no list.
-        let has_list = !self.entries.before.is_empty() && !self.entries.after.is_empty();
-        let is_doubtful = old.around.contains(char::is_alphabetic)
-            || old.numbers.iter().zip(&new.numbers).any(|(from, to)| from == to);
-        if !has_list && is_doubtful {
-            return false;
-        }
         old.numbers.iter().zip(&new.numbers).all(|(from, to)| match self.listed.get(from) {
             Some(listed) => listed == to,
-            None => {
-                let is_known =
-                    self.entries.before.contains(from) || self.listed.values().any(|one| one == to);
-                !is_known && self.used.get(from).is_none_or(|all| all.len() == 1)
-            }
+            // The entry may stand on a page that looks the same and was not read.
+            None => from == to && !self.entries.before.contains(from) && !self.entries.after.contains(to),
         })
     }
 }
@@ -179,7 +168,8 @@ pub fn need_more(before: &Pages, after: &Pages) -> bool {
 
 impl Found {
     fn new(side: &Side<'_>) -> Self {
-        let mut found = Self { all: Vec::new(), of_word: HashMap::new(), entries: BTreeSet::new() };
+        let (starts, entries) = (BTreeSet::new(), BTreeSet::new());
+        let mut found = Self { all: Vec::new(), of_word: HashMap::new(), starts, entries };
         for item in (0..side.items.len()).filter(|item| side.items[*item].is_word()) {
             if found.of_word.contains_key(&item) || !text(side, item).contains('[') || is_formula(side, item)
             {
@@ -190,33 +180,39 @@ impl Found {
                 found.all.push(citation);
             }
         }
+        found.starts = (0..found.all.len()).filter(|index| found.all[*index].starts_entry(side)).collect();
         found.entries = found.entries(side);
         found
     }
 
-    /// Two numbers or more below each other, each one with text behind it, and the lower ones greater.
+    /// Two numbers or more below each other, each the next one. The list may go on in another column or
+    /// on the next page.
     fn entries(&self, side: &Side<'_>) -> BTreeSet<usize> {
-        let place = |index: usize| side.items[self.all[index].words[0]].at;
-        let starts = |index: &usize| {
-            let citation = &self.all[*index];
-            let word = &side.items[citation.words[0]];
-            let is_bare = citation.words.len() == 1 && citation.around == "[]" && citation.numbers.len() == 1;
-            is_bare && word.place.starts_line
-        };
-        let mut starts: Vec<usize> = (0..self.all.len()).filter(starts).collect();
-        let page = |index: usize| side.items[self.all[index].words[0]].page;
-        starts.sort_by(|a, b| (page(*a), *a).cmp(&(page(*b), *b)).then(place(*a).y.total_cmp(&place(*b).y)));
+        let word = |index: usize| &side.items[self.all[index].words[0]];
+        let mut starts: Vec<usize> = self.starts.iter().copied().collect();
+        starts.sort_by(|a, b| {
+            (word(*a).page, *a).cmp(&(word(*b).page, *b)).then(word(*a).at.y.total_cmp(&word(*b).at.y))
+        });
         let mut entries = BTreeSet::new();
         for two in starts.windows(2) {
-            let is_list = page(two[0]) == page(two[1])
-                && (place(two[0]).x - place(two[1]).x).abs()
-                    < NEAR + side.items[self.all[two[0]].words[0]].area.width()
-                && self.all[two[0]].numbers[0] + 1 == self.all[two[1]].numbers[0];
-            if is_list {
+            let (upper, lower) = (word(two[0]), word(two[1]));
+            let is_below =
+                upper.page == lower.page && (upper.at.x - lower.at.x).abs() < NEAR + upper.area.width();
+            let goes_on = entries.contains(&two[0])
+                && (upper.page + 1 == lower.page || upper.page == lower.page && lower.at.y < upper.at.y);
+            let counts = self.all[two[0]].numbers[0] + 1 == self.all[two[1]].numbers[0];
+            if counts && (is_below || goes_on) {
                 entries.extend(two);
             }
         }
         entries
+    }
+}
+
+impl Citation {
+    fn starts_entry(&self, side: &Side<'_>) -> bool {
+        let is_bare = self.words.len() == 1 && self.around == "[]" && self.numbers.len() == 1;
+        is_bare && side.items[self.words[0]].place.starts_line
     }
 }
 

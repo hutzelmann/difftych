@@ -4,6 +4,9 @@ scenario = "Rule switched off"
 source = ["../D14-forms-of-citations/before.tex", "../D14-forms-of-citations/after.tex"]
 files = { before = "../D14-forms-of-citations/before.pdf", after = "../D14-forms-of-citations/after.pdf" }
 args = ["--without-rule", "citations"]
+# Without the rule the list on page 2 can be read in two ways: a number stays and its text moves, or
+# the whole entry moves and has another number.
+other_pages = "any"
 
 [[page]]
 before = 1

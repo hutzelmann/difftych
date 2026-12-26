@@ -102,9 +102,9 @@ in the [README](README.md).
 | D11 | Slides hold no text | `D11-blank-pages`, `D11-only-a-footer`, `D11-pictures-only` |
 | D12 | Page labels printed in the text move on | `D12-printed-labels` |
 | D13 | Plain numbers are no page numbers | `D13-plain-numbers` |
-| D14 | Citations have other numbers | `D14-forms-of-citations`, `D14-rule-off` |
+| D14 | Citations have other numbers | `D14-forms-of-citations`, `D14-rule-off`, `plain-list-goes-on-over-the-page`, `plain-lone-entry-behind-a-link` |
 | D15 | A citation is added | `D15-citation-added` |
-| D16 | Numbers in brackets are no citations | `D16-other-brackets` |
+| D16 | Numbers in brackets are no citations | `D16-other-brackets`, `plain-brackets-without-a-list`, `plain-bracket-beyond-the-list` |
 | D17 | Two builds differ in their metadata only | `D17-rebuilt-deck` |
 | D18 | The same file twice, or a file without pages | `D18-no-pages-after`, `D18-no-pages-before`, `D18-same-file` |
 | D19 | A drawing is added and the text stays | `D19-drawing-added` |

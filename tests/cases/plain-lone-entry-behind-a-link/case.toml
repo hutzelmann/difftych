@@ -1,0 +1,24 @@
+id = "plain-lone-entry-behind-a-link"
+spec = "noise-rules"
+scenario = "Citations renumbered"
+source = ["before.tex", "after.tex"]
+
+# The list has one entry, so only the link shows that it is one. It is named as LaTeX does it.
+[[document.notes]]
+code = "renumbered"
+rule = "citations"
+pages = [2]
+before = ["[3]"]
+after = ["[4]"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "citations", before = ["[3]"], after = ["[4]"] }]
+
+[page.expect.before]
+changed = ["[6]"]
+
+[page.expect.after]
+changed = ["[7]"]

@@ -16,3 +16,25 @@ before = 1
 after = 1
 status = "unchanged"
 notes = []
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = [{ code = "renumbered", rule = "citations", before = ["[41]", "[42]", "[43]"], after = ["[42]", "[43]", "[44]"] }]
+
+[page.expect.before]
+spots = [[17, 19, 23, 36]]
+shifted = [
+  { text = "[41] A. Author, On bread", by = [0, 11.96] },
+  { text = "[42] B. Writer, On butter", by = [0, 11.96] },
+  { text = "[43] C. Reader, On jam", by = [0, 11.96] },
+]
+
+[page.expect.after]
+changed = ["[41] D. Baker, On flour"]
+shifted = [
+  { text = "[42] A. Author, On bread", by = [0, 11.96] },
+  { text = "[43] B. Writer, On butter", by = [0, 11.96] },
+  { text = "[44] C. Reader, On jam", by = [0, 11.96] },
+]

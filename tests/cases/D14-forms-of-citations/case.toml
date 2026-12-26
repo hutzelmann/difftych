@@ -12,3 +12,41 @@ notes = [
   { code = "renumbered", rule = "citations", before = ["[3, 4]", "[7–9]", "[41]", "[40]", "[42]"], after = ["[5, 6]", "[8–10]", "[42]", "[39]", "[43]"] },
   { code = "small-shift", by = [4.98, 0] },
 ]
+
+# The list behind the numbers of the first page. Two works left it and three are new.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[[page.notes]]
+code = "renumbered"
+rule = "citations"
+before = ["[3]", "[4]", "[6]", "[7]", "[8]", "[9]", "[40]"]
+after = ["[5]", "[6]", "[7]", "[8]", "[9]", "[10]", "[39]"]
+
+[page.expect.before]
+spots = [[17, 19, 23, 36], [17, 124, 23, 142]]
+changed = ["[5] E. Miller, On salt", "[39] J. Carter, On wheat"]
+shifted = [
+  { text = "[3] C. Reader, On jam", by = [0, 23.91] },
+  { text = "[4] D. Baker, On flour", by = [0, 23.91] },
+  { text = "[6] F. Cook, On yeast", by = [0, 11.96] },
+  { text = "[7] G. Farmer, On rye", by = [0, 11.96] },
+  { text = "[8] H. Grocer, On oats", by = [0, 11.96] },
+  { text = "[9]", by = [0, 11.96] },
+  { text = "I. Brewer, On malt", by = [4.98, 11.96] },
+]
+
+[page.expect.after]
+spots = [[17, 56, 23, 82], [17, 104, 23, 130]]
+changed = ["[3] P. Potter, On bowls", "[4] Q. Weaver, On cloth", "[40] R. Smith, On knives"]
+shifted = [
+  { text = "[5] C. Reader, On jam", by = [0, 23.91] },
+  { text = "[6] D. Baker, On flour", by = [0, 23.91] },
+  { text = "[7] F. Cook, On yeast", by = [0, 11.96] },
+  { text = "[8] G. Farmer, On rye", by = [0, 11.96] },
+  { text = "[9] H. Grocer, On oats", by = [0, 11.96] },
+  { text = "[10]", by = [0, 11.96] },
+  { text = "I. Brewer, On malt", by = [4.98, 11.96] },
+]
