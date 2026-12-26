@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use difftych_model::{
-    Blend, Cap, Content, Digest, Drawing, Element, Glyph, Group, Hasher, Image, Mask, MaskKind, Mode,
+    Blend, Cap, Coarse, Content, Digest, Drawing, Element, Glyph, Group, Hasher, Image, Mask, MaskKind, Mode,
     Outline, Paint, Point, Rect, Tiling,
 };
 use hayro_interpret::font::{self, GlyphRun, PositionedGlyph};
@@ -14,7 +14,7 @@ use hayro_interpret::kurbo::{self, Affine, BezPath, Shape as _};
 use hayro_interpret::pattern::Pattern;
 use hayro_interpret::shading::ShadingType;
 use hayro_interpret::{
-    self as hayro, BlendMode, CacheKey, ClipPath, Device, DrawMode, DrawProps, ImageDrawProps,
+    self as hayro, BlendMode, CacheKey, ClipPath, Device, DrawMode, DrawProps, ImageData, ImageDrawProps,
     InterpreterCache, MaskType, SoftMask,
 };
 
@@ -58,6 +58,7 @@ pub(crate) struct Recorder<'c, 'a> {
     /// In a glyph: hayro hands on the mask and the blend mode of the text, but these belong to the
     /// place of the text and are written down there.
     in_glyph: bool,
+    in_mask: bool,
 }
 
 /// What a thing is painted with.
@@ -69,7 +70,14 @@ struct Look {
 
 impl<'c, 'a> Recorder<'c, 'a> {
     pub(crate) fn new(caches: &'c mut Caches<'a>, frame: Rect) -> Self {
-        Self { caches, drawing: Drawing::new(frame), clips: Vec::new(), groups: Vec::new(), in_glyph: false }
+        Self {
+            caches,
+            drawing: Drawing::new(frame),
+            clips: Vec::new(),
+            groups: Vec::new(),
+            in_glyph: false,
+            in_mask: false,
+        }
     }
 
     pub(crate) fn inside_glyph(caches: &'c mut Caches<'a>) -> Self {
@@ -139,7 +147,7 @@ impl<'c, 'a> Recorder<'c, 'a> {
         if let Some(known) = self.caches.masks.get(&key) {
             return Arc::clone(known);
         }
-        let mut content = Recorder::new(&mut *self.caches, Rect::EVERYWHERE);
+        let mut content = Recorder { in_mask: true, ..Recorder::new(&mut *self.caches, Rect::EVERYWHERE) };
         mask.interpret(&mut content);
         let transfer = mask.transfer_function().map(|function| {
             let mut values: Vec<u8> = (0..=255).collect();
@@ -198,6 +206,41 @@ fn modes(mode: &DrawMode, transform: Affine) -> Vec<Mode> {
         DrawMode::FillAndStroke(rule, props) => vec![fill(rule), stroke(props)],
         DrawMode::Invisible => vec![Mode::Invisible],
     }
+}
+
+/// `None` for an image that hayro cannot read.
+fn coarse(image: &hayro::Image<'_, '_>) -> Option<Arc<Coarse>> {
+    let mut found = None;
+    match image {
+        hayro::Image::Raster(image) => image.with_rgba(
+            |image, alpha| {
+                let size = [image.width() as usize, image.height() as usize];
+                let (data, parts) = match &image {
+                    ImageData::Rgb(image) => (&image.data, 3),
+                    ImageData::Luma(image) => (&image.data, 1),
+                };
+                let alpha = alpha.filter(|alpha| alpha.data.len() == size[0] * size[1]);
+                if size[0] * size[1] > 0 && data.len() == size[0] * size[1] * parts {
+                    found = Some(Coarse::new(size, |pixel| {
+                        let light: usize =
+                            data[pixel * parts..][..parts].iter().map(|one| usize::from(*one)).sum();
+                        [(light / parts) as u8, alpha.as_ref().map_or(255, |alpha| alpha.data[pixel])]
+                    }));
+                }
+            },
+            None,
+        ),
+        hayro::Image::Stencil(image) => image.with_stencil(
+            |stencil, _| {
+                let size = [stencil.width as usize, stencil.height as usize];
+                if size[0] * size[1] > 0 && stencil.data.len() == size[0] * size[1] {
+                    found = Some(Coarse::new(size, |pixel| [255, stencil.data[pixel]]));
+                }
+            },
+            None,
+        ),
+    }
+    found.map(Arc::new)
 }
 
 /// The box around a glyph. One without ink has its stretch of the baseline.
@@ -271,7 +314,8 @@ impl<'a> Device<'a> for Recorder<'_, 'a> {
             blend: convert::blend(props.blend_mode),
             mask: props.soft_mask.as_ref().map(|mask| self.mask(mask)),
         };
-        let image = Image { digest, size, matrix, origin };
+        let coarse = if self.in_mask { coarse(&image) } else { None };
+        let image = Image { digest, size, matrix, origin, coarse };
         self.push(Content::Image(image), &look, convert::rect(ink));
     }
 

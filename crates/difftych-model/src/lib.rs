@@ -4,6 +4,7 @@
 //! box as a viewer shows it, after rotation, y downwards. This crate knows no PDF library, so that
 //! the comparison can be tested without one.
 
+mod coarse;
 mod digest;
 mod document;
 mod drawing;
@@ -12,6 +13,7 @@ mod shape;
 mod spacing;
 mod words;
 
+pub use coarse::Coarse;
 pub use digest::{Digest, Hasher};
 pub use document::{Bookmark, Document, Link, Metadata, Page, PageInfo, Picture, Problem, Rotation, Target};
 pub use drawing::{

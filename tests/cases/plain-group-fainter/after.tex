@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=200pt, margin=20pt]{geometry}
+\usepackage{tikz}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+A box that lets the paper through.
+
+\begin{tikzpicture}[x=1pt, y=1pt]
+  \begin{scope}[transparency group, opacity=0.4]
+    \fill[red] (0,0) rectangle (120,50);
+  \end{scope}
+\end{tikzpicture}
+\end{document}

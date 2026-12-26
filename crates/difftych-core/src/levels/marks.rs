@@ -7,6 +7,7 @@ use difftych_model::{Content, Mode, Point, Rect, Segment};
 
 use super::bars::Bars;
 use super::borders::{Borders, Grown};
+use super::dress::{self, Way};
 use super::highlights;
 use super::items::Side;
 use super::links::{Link, Links, alike, far};
@@ -213,7 +214,11 @@ fn stretch(before: (&Side<'_>, usize), after: (&Side<'_>, usize)) -> Option<Stre
         });
         even.then_some([first, last])
     };
-    Some(Stretch { across: axis(|point| point.x)?, down: axis(|point| point.y)? })
+    let stretch = Stretch { across: axis(|point| point.x)?, down: axis(|point| point.y)? };
+    let way = Way([stretch.across, stretch.down]);
+    let (old, new) = (&before.0.page(before.1).drawing, &after.0.page(after.1).drawing);
+    let pairs = before.0.elements(before.1).into_iter().zip(after.0.elements(after.1));
+    pairs.into_iter().all(|(a, b)| dress::goes_along((old, a), (new, b), way)).then_some(stretch)
 }
 
 /// The points of two drawings with the same parts, side by side.
@@ -228,22 +233,10 @@ fn points(before: (&Side<'_>, usize), after: (&Side<'_>, usize)) -> Option<Vec<(
         else {
             return None;
         };
-        if x.0.len() != y.0.len() || !look::same_style(a, b) {
+        if !look::same_style(a, b) {
             return None;
         }
-        for pair in x.0.iter().zip(&y.0) {
-            match pair {
-                (Segment::Move(a), Segment::Move(b)) | (Segment::Line(a), Segment::Line(b)) => {
-                    points.push((*a, *b));
-                }
-                (Segment::Quad(a, b), Segment::Quad(c, d)) => points.extend([(*a, *c), (*b, *d)]),
-                (Segment::Cubic(a, b, c), Segment::Cubic(d, e, f)) => {
-                    points.extend([(*a, *d), (*b, *e), (*c, *f)]);
-                }
-                (Segment::Close, Segment::Close) => {}
-                _ => return None,
-            }
-        }
+        points.extend(dress::points(x, y)?);
     }
     Some(points)
 }

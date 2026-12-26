@@ -1,0 +1,16 @@
+id = "plain-group-fainter"
+spec = "levels"
+scenario = "A drawing lets more through"
+source = ["before.tex", "after.tex"]
+
+# Only the group around the box has another opacity, not the box itself.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [[19.9, 32.8, 139.5, 82.6]]
+
+[page.expect.after]
+changed = [[19.9, 32.8, 139.5, 82.6]]

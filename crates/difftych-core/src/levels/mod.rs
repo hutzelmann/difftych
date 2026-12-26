@@ -12,8 +12,8 @@
 //!    and the `slots` they stand in,
 //! 8. `rules`, `borders`: the lines of tables, by the rows and columns they belong to,
 //! 9. `stripes`: the grounds of rows, which alternate when a row was added,
-//! 10. `marks`, `bars`, `highlights`, `order`: frames and lines that grew, words that got or lost a line
-//!     or a bar, what came to lie on top,
+//! 10. `marks`, `dress`, `bars`, `highlights`, `order`: frames and lines that grew, words that got or
+//!     lost a line or a bar, what came to lie on top,
 //! 11. `spots`, `regions`, `notes`, `causes`: what the reader gets.
 
 mod align;
@@ -21,6 +21,7 @@ mod bars;
 mod borders;
 mod causes;
 mod citations;
+mod dress;
 mod gaps;
 mod highlights;
 mod items;

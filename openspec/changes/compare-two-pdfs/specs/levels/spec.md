@@ -320,6 +320,40 @@ changed without changed content inside SHALL be changed as a whole.
 - **THEN** the new words are changed, the words pushed on by them are only shifted, and the frame,
   the words before them and the text outside get no mark
 
+### Requirement: What lies on a drawing
+A drawing whose opacity as part of a group, whose mask or whose clip changed SHALL be changed, also when
+it only grew with changed content otherwise. When these only went along with the drawing, they SHALL not
+count. An image in a mask that was drawn anew and looks the same SHALL not count either.
+
+#### Scenario: A drawing lets more through
+- **WHEN** the group around a box gets another opacity and nothing else changes
+- **THEN** the box is changed on both sides
+
+#### Scenario: A drawing fades out in another way
+- **WHEN** a box fades out to nothing where it stayed half visible before
+- **THEN** the box is changed on both sides
+
+#### Scenario: A drawing is cut out in another shape
+- **WHEN** a circle is cut out of a square that was shown as a whole, its corners get rounder, or only a
+  part of it stays
+- **THEN** the drawing is changed on both sides
+
+#### Scenario: A see-through box and a word in it change
+- **WHEN** a see-through box with words gets another word and another opacity
+- **THEN** the box and all words in it are changed on both sides
+
+#### Scenario: See-through boxes grow with their words
+- **WHEN** a word is added in boxes that are see-through, fade out or are cut out, and they grow with it
+- **THEN** the word is changed, and each box gets a note and no mark
+
+#### Scenario: A soft shadow moves with its box
+- **WHEN** a line is added above a box with a soft shadow
+- **THEN** the line is changed, and the box and its shadow are only shifted
+
+#### Scenario: A soft shadow gets a sharper edge
+- **WHEN** the edge of a soft shadow gets sharper and the shadow reaches as far as before
+- **THEN** the shadow is changed on both sides
+
 ### Requirement: Lines that are as long as their words
 A level line that is as long as the words directly above or below it, such as the bar of a fraction
 or a root or a line over or under words, SHALL get no mark but a note when it got longer or shorter

@@ -55,6 +55,12 @@ impl Shape {
         (upright(a, b, c, d) || upright(b, c, d, a)).then(|| Rect::around([a, c])).flatten()
     }
 
+    /// The box around the part of the outline that lies in `rect`.
+    pub fn bounds_in(&self, rect: &Rect) -> Option<Rect> {
+        let parts = self.edges().into_iter().filter_map(|(from, to)| part_in(from, to, rect));
+        Rect::around(parts.flat_map(|(from, to)| [from, to]))
+    }
+
     /// Whether the whole of `rect` is inside, so that this shape as a clip leaves it alone.
     pub fn contains(&self, rule: FillRule, rect: &Rect) -> bool {
         if let Some(own) = self.as_rect() {
@@ -86,6 +92,26 @@ impl Shape {
             && a.len() * b.len() <= MOST_EDGES
             && follows(&a, &b, near)
             && follows(&b, &a, near)
+    }
+
+    /// Whether the part of this outline in the first box is the part of the other outline in the second
+    /// one, after `carry` took it there. `back` is the way back.
+    pub fn runs_along_in(
+        &self,
+        other: &Self,
+        [here, there]: [&Rect; 2],
+        [carry, back]: [&dyn Fn(Point) -> Point; 2],
+        near: f32,
+    ) -> bool {
+        let (a, b) = (self.edges(), other.edges());
+        let inside = |edges: &[(Point, Point)], rect: &Rect, way: &dyn Fn(Point) -> Point| -> Vec<_> {
+            let parts = edges.iter().filter_map(|(from, to)| part_in(*from, *to, rect));
+            parts.flat_map(|(from, to)| [(way(from), way(from)), (way(from), way(to))]).collect()
+        };
+        let (old, new) = (inside(&a, here, carry), inside(&b, there, back));
+        old.len().max(new.len()) * a.len().max(b.len()) <= MOST_EDGES
+            && follows(&old, &b, near)
+            && follows(&new, &a, near)
     }
 
     /// Straight edges, with every part closed.
@@ -149,8 +175,13 @@ fn curve(edges: &mut Vec<(Point, Point)>, [a, b, c, d]: [Point; 4]) {
     }
 }
 
-/// Whether the straight line touches the box: it is cut to the box side by side (Liang and Barsky).
+/// Whether the straight line touches the box.
 fn crosses(from: Point, to: Point, rect: &Rect) -> bool {
+    part_in(from, to, rect).is_some()
+}
+
+/// The part of a straight line in a box: it is cut to the box side by side (Liang and Barsky).
+fn part_in(from: Point, to: Point, rect: &Rect) -> Option<(Point, Point)> {
     let (dx, dy) = (to.x - from.x, to.y - from.y);
     let (mut enter, mut leave) = (0f32, 1f32);
     for (step, room) in [
@@ -161,7 +192,7 @@ fn crosses(from: Point, to: Point, rect: &Rect) -> bool {
     ] {
         if step == 0.0 {
             if room < 0.0 {
-                return false;
+                return None;
             }
         } else if step < 0.0 {
             enter = enter.max(room / step);
@@ -169,7 +200,8 @@ fn crosses(from: Point, to: Point, rect: &Rect) -> bool {
             leave = leave.min(room / step);
         }
     }
-    enter <= leave
+    let at = |share: f32| Point::new(from.x + share * dx, from.y + share * dy);
+    (enter <= leave).then(|| (at(enter), at(leave)))
 }
 
 /// How often the edges run around the point.
@@ -241,6 +273,27 @@ mod tests {
         assert!(!inside(Rect::new(200.0, 40.0, 210.0, 60.0)), "lies outside");
         assert!(!inside(Rect::new(-5.0, -5.0, 105.0, 105.0)), "lies around it");
         assert!(inside(Rect::new(30.0, 50.0, 60.0, 50.0)), "a line without a height");
+    }
+
+    #[test]
+    fn outlines_are_compared_in_a_box_alone() {
+        let mut taller = rounded();
+        for segment in &mut taller.0[3..7] {
+            match segment {
+                Segment::Line(a) => a.y += 30.0,
+                Segment::Quad(a, b) => (a.y, b.y) = (a.y + 30.0, b.y + 30.0),
+                Segment::Cubic(a, b, c) => (a.y, b.y, c.y) = (a.y + 30.0, b.y + 30.0, c.y + 30.0),
+                _ => {}
+            }
+        }
+        let stays = |at: Point| at;
+        let same_in = |rect: Rect| {
+            rounded().runs_along_in(&taller, [&rect, &rect], [&stays, &stays], 0.1)
+                && taller.runs_along_in(&rounded(), [&rect, &rect], [&stays, &stays], 0.1)
+        };
+        assert!(same_in(Rect::new(0.0, 0.0, 100.0, 30.0)), "the upper corners are the same");
+        assert!(!same_in(Rect::new(0.0, 60.0, 100.0, 100.0)), "the lower ones are not");
+        assert!(!same_in(Rect::new(40.0, 60.0, 60.0, 110.0)), "an edge that only one of them has there");
     }
 
     #[test]

@@ -1,0 +1,39 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=200pt, margin=20pt]{geometry}
+\usepackage{tikz}
+\usetikzlibrary{fadings}
+\tikzfading[name=out, left color=transparent!0, right color=transparent!60]
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\newcommand\words{Water the beds}
+\begin{tikzpicture}
+  \begin{scope}[transparency group, opacity=0.5]
+    \node[fill=orange, inner sep=10pt] {\words};
+  \end{scope}
+\end{tikzpicture}
+
+\bigskip
+\begin{tikzpicture}
+  \node[fill=orange, path fading=out, inner sep=10pt] {\words};
+\end{tikzpicture}
+
+\bigskip
+\begin{tikzpicture}
+  \node[inner sep=10pt] (box) {\phantom{\words}};
+  \begin{scope}
+    \clip[rounded corners=8pt] (box.south west) rectangle (box.north east);
+    \fill[orange] (box.south west) rectangle (box.north east);
+  \end{scope}
+  \node {\words};
+\end{tikzpicture}
+
+\newpage
+\begin{tikzpicture}[x=1pt, y=1pt]
+  \clip[rounded corners=10pt] (0,0) rectangle (140,-45);
+  \fill[orange!30] (0,0) rectangle (140,-45);
+  \fill[orange] (0,0) rectangle (140,-20);
+  \node[right] at (5,-10) {Note};
+  \node[below right, align=left] at (5,-23) {Water the beds};
+\end{tikzpicture}
+\end{document}

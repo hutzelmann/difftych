@@ -1,0 +1,16 @@
+id = "plain-see-through-box-and-word"
+spec = "levels"
+scenario = "A see-through box and a word in it change"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [[19.9, 30.9, 106.6, 57.7], "Water the beds"]
+spots = [[56, 38, 60, 50]]
+
+[page.expect.after]
+changed = [[19.9, 30.9, 120.5, 57.7], "Water all the beds"]

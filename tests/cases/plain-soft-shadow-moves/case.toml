@@ -1,0 +1,65 @@
+id = "plain-soft-shadow-moves"
+spec = "levels"
+scenario = "A soft shadow moves with its box"
+source = ["before.md", "after.md"]
+also = [{ spec = "levels", scenario = "A soft shadow gets a sharper edge" }]
+build = "marp --pdf --html before.md && marp --pdf --html after.md"
+
+# The browser draws the shadow as an image, with other pixels at each place. The box covers the middle
+# of it.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+shifted = [
+  { text = "Beds", by = [0, -21.75] },
+  { box = [32.2, 244.3, 416.4, 361.7], by = [0, 22.5] },
+  { text = "Water the beds", by = [0, 22.5] },
+]
+spots = [[56, 250, 62, 280]]
+
+[page.expect.after]
+changed = ["This line is new"]
+shifted = [
+  { text = "Beds", by = [0, -21.75] },
+  { box = [32.2, 266.9, 416.4, 383.3], by = [0, 22.5] },
+  { text = "Water the beds", by = [0, 22.5] },
+]
+
+# Here the shadow gets a sharper edge and reaches as far as before.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+changed = [[32.2, 244.3, 416.4, 361.7]]
+any = ["Sweep the paths"]
+
+[page.expect.after]
+changed = [[32.2, 244.3, 416.4, 361.7]]
+any = ["Sweep the paths"]
+
+# The browser puts the box on whole pixels, but not the shape it is cut out in.
+[[page]]
+before = 3
+after = 3
+status = "changed"
+
+[page.expect.before]
+shifted = [
+  { text = "Tools", by = [0, -21.75] },
+  { box = [59.3, 271.5, 246.8, 334.5], by = [0, 22.5] },
+  { text = "Clean the tools", by = [0, 22.5] },
+]
+spots = [[56, 250, 62, 280]]
+
+[page.expect.after]
+changed = ["This line is new"]
+shifted = [
+  { text = "Tools", by = [0, -21.75] },
+  { box = [59.3, 294, 246.8, 356.3], by = [0, 22.5] },
+  { text = "Clean the tools", by = [0, 22.5] },
+]

@@ -1,0 +1,35 @@
+id = "plain-see-through-boxes-grow"
+spec = "levels"
+scenario = "See-through boxes grow with their words"
+source = ["before.tex", "after.tex"]
+
+# A group, a fading and a clip, each around a box that gets wider with its words.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [
+  { code = "frame-grown" },
+  { code = "frame-grown" },
+  { code = "frame-grown" },
+  { code = "small-shift" },
+]
+
+[page.expect.before]
+spots = [[95, 27, 100, 40], [95, 67, 100, 80], [95, 107, 100, 120]]
+
+[page.expect.after]
+changed = [{ text = "daily", nth = 1 }, { text = "daily", nth = 2 }, { text = "daily", nth = 3 }]
+
+# A frame with a title: the clip gets taller, the ground of the title below it stays.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = [{ code = "frame-grown" }]
+
+[page.expect.before]
+spots = [[26, 55, 32, 70]]
+
+[page.expect.after]
+changed = ["and the paths"]

@@ -1,0 +1,26 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=200pt, margin=20pt]{geometry}
+\usepackage{tikz}
+\usepackage{trimclip}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+A shape that is cut out.
+
+\begin{tikzpicture}[x=1pt, y=1pt]
+  \clip (30,30) circle (30);
+  \fill[blue] (0,0) rectangle (60,60);
+\end{tikzpicture}
+\newpage
+A shape with round corners.
+
+\begin{tikzpicture}[x=1pt, y=1pt]
+  \clip[rounded corners=25pt] (0,0) rectangle (120,60);
+  \fill[blue] (0,0) rectangle (120,60);
+\end{tikzpicture}
+
+\newpage
+A shape of which a part is left.
+
+\clipbox{0pt 0pt 60pt 0pt}{\textcolor{blue}{\rule{120pt}{60pt}}}
+\end{document}

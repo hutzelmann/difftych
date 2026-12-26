@@ -1,0 +1,40 @@
+id = "plain-clip-changes"
+spec = "levels"
+scenario = "A drawing is cut out in another shape"
+source = ["before.tex", "after.tex"]
+
+# The same square is painted on both sides, but a circle is cut out of it.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [[19.9, 32.8, 79.7, 92.6]]
+
+[page.expect.after]
+changed = [[19.9, 32.8, 79.7, 92.6]]
+
+# The corners get rounder.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+changed = [[19.9, 32.8, 139.5, 92.6]]
+
+[page.expect.after]
+changed = [[19.9, 32.8, 139.5, 92.6]]
+
+# Only the left half stays, cut by an upright box.
+[[page]]
+before = 3
+after = 3
+status = "changed"
+
+[page.expect.before]
+changed = [[19.9, 32.8, 139.5, 92.6]]
+
+[page.expect.after]
+changed = [[19.9, 32.8, 79.7, 92.6]]

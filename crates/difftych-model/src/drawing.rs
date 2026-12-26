@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use crate::{Digest, FillRule, Point, Rect, Shape};
+use crate::{Coarse, Digest, FillRule, Point, Rect, Shape};
 
 /// Red, green, blue and opacity as a screen shows them. A difference below one step cannot be seen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -150,6 +150,9 @@ pub struct Image {
     pub matrix: [f32; 4],
     /// Where the top left corner of the image comes to stand.
     pub origin: Point,
+    /// Only in a mask. A browser draws a soft shadow anew at each place, and then all pixels differ a
+    /// little while the shadow looks the same.
+    pub coarse: Option<Arc<Coarse>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

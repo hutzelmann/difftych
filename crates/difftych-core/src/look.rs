@@ -196,16 +196,34 @@ pub fn same_writing(
             .all(|j| old.iter().find(|i| of_one_letter(i, j)).or(old.first()).is_some_and(|i| same(i, j)))
 }
 
-/// Whether two shapes are painted in the same way, whatever their size.
+/// Whether two shapes are painted in the same way, whatever their size. Their groups, masks and clips are
+/// not looked at.
 pub fn same_style(before: &Element, after: &Element) -> bool {
-    let nothing = Drawing::new(Rect::EVERYWHERE);
-    let by = Point::new(0.0, 0.0);
-    let sides = Drawings { before: &nothing, after: &nothing, near: NEAR_MOVED, by };
-    let same_mode = match (&before.content, &after.content) {
-        (Content::Path { mode: a, .. }, Content::Path { mode: b, .. }) => sides.same_mode(a, b),
-        _ => false,
+    let (Content::Path { mode: a, .. }, Content::Path { mode: b, .. }) = (&before.content, &after.content)
+    else {
+        return false;
     };
-    same_mode && before.blend == after.blend && sides.same_paint(before.paint.as_ref(), after.paint.as_ref())
+    let nothing = Drawing::new(Rect::EVERYWHERE);
+    same_mode(a, b)
+        && before.blend == after.blend
+        && still(&nothing).same_paint(before.paint.as_ref(), after.paint.as_ref())
+}
+
+/// Whether two ways of painting are the same.
+pub fn same_mode(before: &Mode, after: &Mode) -> bool {
+    still(&Drawing::new(Rect::EVERYWHERE)).same_mode(before, after)
+}
+
+/// Whether two patterns look the same, wherever they start.
+pub fn same_pattern(before: &Tiling, after: &Tiling) -> bool {
+    let nothing = Drawing::new(Rect::EVERYWHERE);
+    let by = Point::new(NEAR_MOVED, 0.0);
+    Drawings { by, ..still(&nothing) }.same_tiling(before, after)
+}
+
+/// Compares what has no part in a drawing.
+fn still(nothing: &Drawing) -> Drawings<'_> {
+    Drawings { before: nothing, after: nothing, near: NEAR_MOVED, by: Point::new(0.0, 0.0) }
 }
 
 /// Whether two paints that cover the whole page look the same.

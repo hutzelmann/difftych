@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=200pt, margin=20pt]{geometry}
+\usepackage{tikz}
+\usetikzlibrary{fadings}
+\tikzfading[name=out, left color=transparent!0, right color=transparent!100]
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+A box that fades out.
+
+\begin{tikzpicture}[x=1pt, y=1pt]
+  \fill[red, path fading=out] (0,0) rectangle (120,50);
+\end{tikzpicture}
+\end{document}

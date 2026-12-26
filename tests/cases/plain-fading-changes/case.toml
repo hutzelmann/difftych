@@ -1,0 +1,15 @@
+id = "plain-fading-changes"
+spec = "levels"
+scenario = "A drawing fades out in another way"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [[19.9, 30.9, 139.5, 80.7]]
+
+[page.expect.after]
+changed = [[19.9, 30.9, 139.5, 80.7]]
