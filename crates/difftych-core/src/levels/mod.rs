@@ -6,16 +6,17 @@
 //! 2. `lines`: whole lines that stayed the same or nearly so, also over the end of a page,
 //! 3. `wording`: which rows of one wording are two rows and share cells by chance only,
 //! 4. `partners`: partners on pages that belong together, by what stands around each thing,
-//! 5. `travel`: partners on other pages, for text and figures that are free so far,
-//! 6. `gaps`, `signs`: single words between words that have a partner, and formulas whose spaces
+//! 5. `stays`: titles, logos and bars that stand where they stood, also on a second partner page,
+//! 6. `travel`: partners on other pages, for text and figures that are free so far,
+//! 7. `gaps`, `signs`: single words between words that have a partner, and formulas whose spaces
 //!    stretched with their line,
-//! 7. `noise`: numbers that only counted on, by the rules `page_numbers`, `citations`, `references`
+//! 8. `noise`: numbers that only counted on, by the rules `page_numbers`, `citations`, `references`
 //!    and the `slots` they stand in,
-//! 8. `rules`, `borders`: the lines of tables, by the rows and columns they belong to,
-//! 9. `stripes`: the grounds of rows, which alternate when a row was added,
-//! 10. `marks`, `dress`, `bars`, `highlights`, `order`: frames and lines that grew, words that got or
+//! 9. `rules`, `borders`: the lines of tables, by the rows and columns they belong to,
+//! 10. `stripes`: the grounds of rows, which alternate when a row was added,
+//! 11. `marks`, `dress`, `bars`, `highlights`, `order`: frames and lines that grew, words that got or
 //!     lost a line or a bar, what came to lie on top,
-//! 11. `spots`, `regions`, `notes`, `causes`: what the reader gets.
+//! 12. `spots`, `regions`, `notes`, `causes`: what the reader gets.
 
 mod align;
 mod bars;
@@ -42,6 +43,7 @@ mod rules;
 mod signs;
 mod slots;
 mod spots;
+mod stays;
 mod stripes;
 mod travel;
 mod wording;
@@ -104,6 +106,7 @@ pub fn compare(
     lines::join(&mut links, &named);
     let search = Search::new(&links);
     search.sure(&mut links);
+    stays::settle(&mut links, &search.index, pairs);
     travel::find(&mut links, &search, &named);
     search.rest(&mut links);
     gaps::fill(&mut links);

@@ -284,6 +284,23 @@ be changed, and so SHALL two single words that change places there: the line say
 - **THEN** the new words of the label are changed; its box, the words in it that stayed and the
   connector that got longer get no mark; the other boxes have the level that their own shift gives
 
+### Requirement: What stays on a page stays
+A title, a logo, a bar, a header or a footer that looks the same at the same place on both pages of a
+pair SHALL be unchanged there, also when the same thing stands on other pages. This SHALL hold for each
+pair of a page that is in several pairs. Text below the first line that differs SHALL NOT count as such
+on a further pair of a page, since the same words may stand at one place there by chance.
+
+#### Scenario: A slide with a logo and a bar is split in two
+- **WHEN** a slide with a title, a logo, a bar at its side and a page number is split into two
+- **THEN** none of these is marked on any of the pages; only what was added to the title, and new text,
+  is changed
+
+#### Scenario: A slide changes beside a new one with the same bar
+- **WHEN** the title of a slide and its first line change, and a new slide with the same logo and bar
+  is added before it
+- **THEN** logo and bar of the changed slide are unchanged, and nothing is said to have gone to the new
+  slide
+
 ### Requirement: Drawings
 A new drawing SHALL be changed on the later side only and a removed one on the earlier side only. A
 drawing with another shape, colour or content SHALL be changed on both sides, as one region with

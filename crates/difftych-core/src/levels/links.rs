@@ -93,6 +93,20 @@ impl<'s, 'a> Links<'s, 'a> {
         ask(&self.letters)
     }
 
+    /// Joins two items. One of them may have a partner on another page and keep it, which `keeps` tells.
+    pub fn join_copy(&mut self, before: usize, after: usize, keeps: Sides<bool>) {
+        let same = same_look((self.sides.before, before), (self.sides.after, after), &self.letters);
+        let by = self.way(before, after);
+        if !keeps.before {
+            self.part_before(before);
+            self.before[before] = Some(Link { item: after, by, same });
+        }
+        if !keeps.after {
+            self.part_after(after);
+            self.after[after] = Some(Link { item: before, by, same });
+        }
+    }
+
     /// Joins two items that nobody can tell apart.
     pub fn join_alike(&mut self, before: usize, after: usize) {
         self.join_as(before, after, true);
@@ -113,22 +127,26 @@ impl<'s, 'a> Links<'s, 'a> {
     }
 
     /// Makes words partners that say something else and mean the same. A number that got wider may have
-    /// kept its end and not its start.
-    pub fn join_numbers(&mut self, before: &[usize], after: &[usize]) {
+    /// kept its end and not its start. Those of one side may keep the partners they have elsewhere.
+    pub fn join_numbers(&mut self, before: &[usize], after: &[usize], keeps: Sides<bool>) {
         let (Some(first), Some(last)) = (before.first().zip(after.first()), before.last().zip(after.last()))
         else {
             return;
         };
-        before.iter().for_each(|item| self.part_before(*item));
-        after.iter().for_each(|item| self.part_after(*item));
         let start = self.way(*first.0, *first.1);
         let ends = (self.sides.before.word(*last.0), self.sides.after.word(*last.1));
         let end = ends.0.zip(ends.1).map_or(start, |(old, new)| apart(old.end, new.end));
         let by = if far(end) < far(start) { end } else { start };
-        for (n, item) in before.iter().enumerate() {
+        if !keeps.before {
+            before.iter().for_each(|item| self.part_before(*item));
+        }
+        if !keeps.after {
+            after.iter().for_each(|item| self.part_after(*item));
+        }
+        for (n, item) in before.iter().enumerate().filter(|_| !keeps.before) {
             self.before[*item] = Some(Link { item: after[n.min(after.len() - 1)], by, same: true });
         }
-        for (n, item) in after.iter().enumerate() {
+        for (n, item) in after.iter().enumerate().filter(|_| !keeps.after) {
             self.after[*item] = Some(Link { item: before[n.min(before.len() - 1)], by, same: true });
         }
     }

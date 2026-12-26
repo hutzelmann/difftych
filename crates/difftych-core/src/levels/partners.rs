@@ -122,7 +122,8 @@ pub fn follow(links: &mut Links<'_, '_>, search: &Search) {
 pub struct Search {
     /// For each earlier item the things around it, with what each one counts.
     around: Vec<Vec<(usize, f32)>>,
-    index: Index,
+    /// The later items by their look, from top to bottom.
+    pub index: Index,
     /// All that could belong together on pages of one group.
     pairs: Vec<(usize, usize)>,
 }

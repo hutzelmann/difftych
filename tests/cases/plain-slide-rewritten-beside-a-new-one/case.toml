@@ -1,0 +1,32 @@
+id = "plain-slide-rewritten-beside-a-new-one"
+spec = "levels"
+scenario = "A slide changes beside a new one with the same bar"
+source = ["before.tex", "after.tex"]
+
+# The bar and the logo of the old slide 3 also stand on the new slide "Compost" right before it. They
+# belong to those on its own later version.
+[[page]]
+after = 3
+status = "added"
+
+[[page]]
+before = 3
+after = 4
+status = "changed"
+notes = ["renumbered"]
+
+[page.expect.before]
+unchanged = [[0, 50, 10, 180], [279, 8, 305, 32]]
+changed = [{ text = "Water", nth = 1 }]
+shifted = [
+  { text = "Water the roots and not the leaves.", by = [0, 11.96] },
+  { text = "Evening is better than noon.", by = [0, 11.96] },
+]
+
+[page.expect.after]
+unchanged = [[0, 50, 10, 180], [279, 8, 305, 32]]
+changed = ["Watering", "Soak the ground once or twice each week."]
+shifted = [
+  { text = "Water the roots and not the leaves.", by = [0, 11.96] },
+  { text = "Evening is better than noon.", by = [0, 11.96] },
+]

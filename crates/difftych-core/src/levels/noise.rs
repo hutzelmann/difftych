@@ -63,10 +63,16 @@ pub fn ignore(
 }
 
 /// Joins some words and keeps what they say.
-pub fn join(
+pub fn join(links: &mut Links<'_, '_>, rule: Rule, words: (&[usize], &[usize]), found: &mut Vec<Ruled>) {
+    join_copy(links, rule, words, Sides::default(), found);
+}
+
+/// The same for words of which one side may keep the partners it has on another page.
+pub fn join_copy(
     links: &mut Links<'_, '_>,
     rule: Rule,
     (before, after): (&[usize], &[usize]),
+    keeps: Sides<bool>,
     found: &mut Vec<Ruled>,
 ) {
     let (old, new) = (links.sides.before, links.sides.after);
@@ -74,7 +80,7 @@ pub fn join(
     let said = trimmed(said(rule, old, before), said(rule, new, after));
     let pages = (old.items[*first].page, new.items[*other].page);
     found.push(Ruled { rule, pages, before: said.0, after: said.1 });
-    links.join_numbers(before, after);
+    links.join_numbers(before, after, keeps);
 }
 
 /// Leaves out a full stop or the like that stands behind both.

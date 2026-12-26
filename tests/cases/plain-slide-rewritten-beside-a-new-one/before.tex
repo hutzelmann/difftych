@@ -1,0 +1,35 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=200pt, left=36pt, right=60pt, top=36pt, bottom=20pt]{geometry}
+\usepackage{tikz}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+% Every slide has a bar at the side, a logo and a page number.
+\AddToHook{shipout/background}{%
+  \put(0,-180){\begin{tikzpicture}[x=1pt, y=1pt]
+    \fill[teal, rounded corners=4pt] (0,0) rectangle (10,130);
+  \end{tikzpicture}}%
+  \put(280,-32){\begin{tikzpicture}[x=1pt, y=1pt]
+    \fill[teal] (0,0) circle (7) (12,0) circle (7) (6,10) circle (7);
+  \end{tikzpicture}}%
+  \put(300,-190){\footnotesize\thepage}}
+\newcommand{\slide}[1]{\newpage\textbf{\large #1}\par\bigskip}
+\begin{document}
+\slide{Soil}
+Clay keeps the water, sand lets it go.
+\slide{Seeds}
+Beans need warm ground.
+
+Peas can stand some frost.
+
+Carrots want a deep bed.
+
+Lettuce sprouts in the light.
+\slide{Water}
+Water the roots and not the leaves.
+
+Evening is better than noon.
+\slide{Frost}
+The last frost comes in the middle of May.
+\slide{Tools}
+A sharp hoe saves half of the work.
+\end{document}

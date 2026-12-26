@@ -49,6 +49,10 @@ start difftych, read its answer and show it in their own way.
   pair is weighed by the things around it that went the same way and by the words before and behind.
   Pairs with much support come first, then runs of words and drawings that went to another page, then
   weaker pairs. A pair of pages the caller names is compared by itself, without other pages.
+- **What decorates a page stays.** A bar or a logo has nothing around it that could tell which of many
+  equal ones it is. So before anything is sought on other pages, a drawing at its old place belongs to
+  the one there, unless it belongs to words that went away. When a page has two partners, the copy on
+  the second one leads back to the same thing, though that thing leads to the first.
 - **Borders by the words beside them.** All borders of a table look alike, and an added row may put
   each one where another was. So once the words have their partners, a line gets the partner that stands
   at the same words. Marp draws a line between two rows in one piece for each column; such pieces are

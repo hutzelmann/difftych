@@ -7,8 +7,8 @@ use std::collections::HashMap;
 use difftych_model::{Document, Page, Target};
 
 use super::items::{Kind, Side};
-use super::links::Links;
-use super::noise::{Facts, Ruled, join, parts, target, text};
+use super::links::{Link, Links, far};
+use super::noise::{Facts, Ruled, join_copy, parts, target, text};
 use super::slots::Slots;
 use crate::compare::Rule;
 use crate::pages::Number;
@@ -46,6 +46,9 @@ const BESIDE: [&str; 28] = [
     "sida",
 ];
 
+/// A number that got wider may have moved by so much and still stand at its place, in pt.
+const STAYS: f32 = 5.0;
+
 /// The pages with each name.
 struct Names {
     pages: HashMap<String, Vec<usize>>,
@@ -68,10 +71,36 @@ pub fn ignore(
         let ends = slots.of(links, (item, item)).into_iter().flat_map(|slot| slot.ends());
         let partner = ends.into_iter().find(|other| is_named(links, facts, (&names, slots), (item, *other)));
         if let Some(other) = partner {
-            join(links, Rule::PageNumbers, (&[item], &[other]), found);
+            join_kept(links, pairs, (item, other), found);
         }
     }
     by_place(links, facts, pairs, found);
+}
+
+/// Joins two numbers. A page that was split has a number on both parts, so one that stayed at its place
+/// on another partner page keeps that partner.
+fn join_kept(
+    links: &mut Links<'_, '_>,
+    pairs: &[(usize, usize)],
+    (before, after): (usize, usize),
+    found: &mut Vec<Ruled>,
+) {
+    let (old, new) = (links.sides.before, links.sides.after);
+    let (i, j) = (old.items[before].page, new.items[after].page);
+    let stays = |link: Link| link.same && far(link.by) <= STAYS;
+    let keeps = Sides {
+        before: links.before[before].is_some_and(|link| {
+            let there = new.items[link.item].page;
+            stays(link) && there != j && pairs.contains(&(i, there))
+        }),
+        after: links.after[after].is_some_and(|link| {
+            let there = old.items[link.item].page;
+            stays(link) && there != i && pairs.contains(&(there, j))
+        }),
+    };
+    if !(keeps.before && keeps.after) {
+        join_copy(links, Rule::PageNumbers, (&[before], &[after]), keeps, found);
+    }
 }
 
 fn names(document: &Document) -> Names {
@@ -157,14 +186,15 @@ fn by_place(links: &mut Links<'_, '_>, facts: &Facts<'_>, pairs: &[(usize, usize
                 continue;
             };
             let is_new = said(before, &number) != said(after, other)
-                && links.before[a].is_none_or(|link| link.item != b);
+                && links.before[a].is_none_or(|link| link.item != b)
+                && links.after[b].is_none_or(|link| link.item != a);
             if counts
                 && is_new
                 && stands_free(old, a)
                 && stands_free(new, b)
                 && links.same_writing(a, b, false)
             {
-                join(links, Rule::PageNumbers, (&[a], &[b]), found);
+                join_kept(links, pairs, (a, b), found);
             }
         }
     }

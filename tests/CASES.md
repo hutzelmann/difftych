@@ -149,6 +149,8 @@ Those of the first table were wrong when they were found; `waiting.toml` lists t
 | The upright lines of a table light up when a row goes to the next page | `plain-table-goes-over-the-page` |
 | A whole table lights up since a row on the next page makes it wider | `plain-table-part-gets-wider` |
 | A small bullet lights up at an item that stayed and not at the new one | `plain-impress-bullet-added` |
+| Title, logo and side bar light up on the second half of a slide that was split | `plain-slide-split-in-two` |
+| The side bar of a changed slide goes to the new slide beside it | `plain-slide-rewritten-beside-a-new-one` |
 
 | What a program does in its own way | Proven by |
 | --- | --- |

@@ -1,0 +1,71 @@
+id = "plain-slide-split-in-two"
+spec = "levels"
+scenario = "A slide with a logo and a bar is split in two"
+source = ["before.tex", "after.tex"]
+
+# A slide "Plan" is new at the start, so all page numbers count on, also on both halves of slide 2. The
+# bar at the left edge, the band behind the title, the logo and the word "Germination" stand on both
+# halves where they stood. On slide 4 three lines are new. Something equal stood at their places before,
+# but by chance: the frame, the bullets, and the words "Peas can stand". So all of it is new.
+[[page]]
+after = 1
+status = "added"
+
+[[page]]
+before = 2
+after = 3
+status = "changed"
+notes = ["renumbered", "moved-to-page"]
+
+[page.expect.before]
+unchanged = ["Germination", [0, 50, 10, 180], [30, 32, 269, 52], [279, 8, 305, 32]]
+shifted = [
+  { text = "Carrots want a deep bed.", other_page = 4 },
+  { text = "Lettuce sprouts in the light.", other_page = 4 },
+  { box = [35.8, 94.4, 39.9, 110.5], other_page = 4 },
+]
+spots = [[40, 89, 46, 102]]
+
+[page.expect.after]
+unchanged = ["Germination", [0, 50, 10, 180], [30, 32, 269, 52], [279, 8, 305, 32]]
+changed = ["Radishes are ready first.", [35.8, 94.4, 39.9, 98.5]]
+
+[[page]]
+before = 2
+after = 4
+status = "changed"
+notes = ["renumbered"]
+
+[page.expect.before]
+unchanged = [
+  "Germination",
+  "Beans need warm ground.",
+  "Peas can stand some frost.",
+  [0, 50, 10, 180],
+  [30, 32, 269, 52],
+  [279, 8, 305, 32],
+]
+shifted = [
+  { text = "Carrots want a deep bed.", by = [0, 11.96] },
+  { text = "Lettuce sprouts in the light.", by = [0, 11.96] },
+  { box = [35.8, 94.4, 39.9, 110.5], by = [0, 11.96] },
+]
+# For "(2 / 2)" behind the title and for the new lines.
+spots = [[108, 34, 115, 50], [36, 63, 42, 78]]
+
+[page.expect.after]
+unchanged = ["Germination", [0, 50, 10, 180], [30, 32, 269, 52], [279, 8, 305, 32]]
+changed = [
+  "(2 / 2)",
+  "Onions grow from sets.",
+  "Peas can stand no shade.",
+  "Basil hates cold nights.",
+  [35.8, 62.9, 165.5, 76.7],
+  [35.8, 82.5, 39.9, 86.6],
+  [35.8, 94.4, 39.9, 98.5],
+]
+shifted = [
+  { text = "Carrots want a deep bed.", by = [0, 11.96] },
+  { text = "Lettuce sprouts in the light.", by = [0, 11.96] },
+  { box = [35.8, 106.4, 39.9, 122.4], by = [0, 11.96] },
+]
