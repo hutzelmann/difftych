@@ -51,6 +51,7 @@ mod slots;
 mod spots;
 mod stays;
 mod stripes;
+mod totals;
 mod travel;
 mod underlines;
 mod wording;

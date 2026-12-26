@@ -1,0 +1,41 @@
+id = "plain-year-in-one-word-with-the-page-number"
+spec = "noise-rules"
+scenario = "A year in one word with the page number"
+source = ["before.tex", "after.tex"]
+
+# The number before the stroke counts with the pages, the year does not.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["1/2024"]
+
+[page.expect.after]
+changed = ["1/2025"]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["2/2024"]
+
+[page.expect.after]
+changed = ["2/2025"]
+
+[[page]]
+before = 3
+after = 3
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["3/2024"]
+
+[page.expect.after]
+changed = ["3/2025"]

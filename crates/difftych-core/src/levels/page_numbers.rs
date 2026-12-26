@@ -10,12 +10,13 @@ use super::items::{Kind, Side};
 use super::links::{Link, Links, far};
 use super::noise::{Facts, Ruled, join_copy, parts, target, text};
 use super::slots::Slots;
+use super::totals::{Counted, is_linked, only_counts};
 use crate::compare::Rule;
-use crate::pages::{Number, Running, is_outermost};
+use crate::pages::{Number, Running, is_outermost, numbers_in};
 use crate::result::Sides;
 
 /// What may stand beside a mere number that is a page number, in the languages of most decks.
-const BESIDE: [&str; 28] = [
+const BESIDE: [&str; 29] = [
     "page",
     "pages",
     "p",
@@ -25,6 +26,7 @@ const BESIDE: [&str; 28] = [
     "frame",
     "sheet",
     "of",
+    "out",
     "seite",
     "seiten",
     "s",
@@ -60,6 +62,8 @@ struct Names {
     given: bool,
     /// Where the names are printed on many pages, wherever that is.
     spots: HashSet<Spot>,
+    /// What they have in common.
+    counted: Counted,
 }
 
 /// The baseline of a word and its left or right end, in whole pt. A number that gets wider keeps one.
@@ -125,7 +129,9 @@ fn names(document: &Document, side: &Side<'_>) -> Names {
         }
     }
     let spots = if given { printed(document, side) } else { HashSet::new() };
-    Names { pages, given, spots }
+    let labels = document.pages.iter().filter_map(|page| page.label.as_deref()).map(numbers_in);
+    let counted = Counted::new(&labels.collect::<Vec<_>>(), document.pages.len());
+    Names { pages, given, spots, counted }
 }
 
 /// Where many pages have their name.
@@ -183,6 +189,11 @@ fn is_named(
     // "3:07" can hardly be anything else.
     let is_plain = |name: &str| name.chars().all(char::is_alphanumeric);
     if !is_plain(a.1) || !is_plain(b.1) {
+        let ((pattern, from_values), (other, to_values)) = (numbers_in(a.1), numbers_in(b.1));
+        let counted = (&names.before.counted, &names.after.counted);
+        if pattern == other && !only_counts(counted, &pattern, (&from_values, &to_values)) {
+            return false;
+        }
         return is_own || from.iter().any(|i| to.iter().any(|j| facts.partners.contains(&(*i, *j))));
     }
     if is_own && names.before.given && names.after.given {
@@ -223,26 +234,36 @@ fn stands_free(side: &Side<'_>, item: usize) -> bool {
 /// Numbers in headers and footers.
 fn by_place(links: &mut Links<'_, '_>, facts: &Facts<'_>, pairs: &[(usize, usize)], found: &mut Vec<Ruled>) {
     let (old, new) = (links.sides.before, links.sides.after);
-    let most = Sides { before: most(facts, old), after: most(facts, new) };
-    let count =
-        Sides { before: facts.documents.before.pages.len(), after: facts.documents.after.pages.len() };
-    // The whole word, since the day of a date may be the number of pages too.
-    let is_total = |number: &Number, most: u64, count: usize| {
-        let [value] = number.values[..] else { return false };
-        value == most || value == count as u64
+    let counted = Sides {
+        before: counted(facts, facts.documents.before, old),
+        after: counted(facts, facts.documents.after, new),
     };
+    // The whole word, since the day of a date may be the number of pages too.
+    let is_total =
+        |number: &Number, counted: &Counted| matches!(number.values[..], [value] if counted.is_total(value));
     for (i, j) in pairs {
         let (Some(before), Some(after)) = (old.pages.get(i), new.pages.get(j)) else { continue };
-        let numbers = facts.running.numbers(after);
-        for number in facts.running.numbers(before) {
+        let (olds, numbers) = (facts.running.numbers(before), facts.running.numbers(after));
+        let counts_at = |side: &Side<'_>, numbers: &[Number], at: usize| {
+            let Kind::Word(word) = side.items[at].kind else { return false };
+            numbers.iter().any(|number| number.counts && number.word == word)
+        };
+        for number in &olds {
             let same = |other: &&Number| other.place == number.place && other.counts == number.counts;
             let Some(other) = numbers.iter().find(same) else { continue };
-            let counts = number.counts
-                || is_total(&number, most.before, count.before) && is_total(other, most.after, count.after);
             let (Some(a), Some(b)) = (item(old, *i, number.word), item(new, *j, other.word)) else {
                 continue;
             };
-            let is_new = said(before, &number) != said(after, other)
+            let counts = if number.counts {
+                let values = (&number.values[..], &other.values[..]);
+                only_counts((&counted.before, &counted.after), &number.place.0, values)
+            } else {
+                is_total(number, &counted.before)
+                    && is_total(other, &counted.after)
+                    && is_linked(old, a, |at| counts_at(old, &olds, at))
+                    && is_linked(new, b, |at| counts_at(new, &numbers, at))
+            };
+            let is_new = said(before, number) != said(after, other)
                 && links.before[a].is_none_or(|link| link.item != b)
                 && links.after[b].is_none_or(|link| link.item != a);
             if counts
@@ -261,14 +282,12 @@ fn said<'a>(page: &'a Page, number: &Number) -> &'a str {
     &page.words[number.word].text
 }
 
-/// The greatest page number that is printed.
-fn most(facts: &Facts<'_>, side: &Side<'_>) -> u64 {
+/// The printed page numbers.
+fn counted(facts: &Facts<'_>, document: &Document, side: &Side<'_>) -> Counted {
     let numbers = side.pages.values().flat_map(|page| facts.running.numbers(page));
-    numbers
-        .filter(|number| number.counts)
-        .filter_map(|number| number.values.last().copied())
-        .max()
-        .unwrap_or(0)
+    let words: Vec<_> =
+        numbers.filter(|number| number.counts).map(|number| (number.place.0, number.values)).collect();
+    Counted::new(&words, document.pages.len())
 }
 
 /// The item of a word, given as its place in the list of the page.

@@ -186,7 +186,9 @@ SHALL cover "??" that became a number, or the other way round, with the words th
 ### Requirement: Numbers that stand for other pages
 `page-numbers` SHALL also cover a number that is the label of another page: when the label is more
 than a mere number, as "3:07", or when a link at the number, or at the title beside it, leads to that
-page before and after. It SHALL cover the number of all pages beside a page number.
+page before and after. It SHALL cover the number of all pages behind a page number if a sign or a word
+such as "of" links the two. A part of a page number that is the same on all pages, such as a year or
+the number of a lecture, SHALL count as changed when it changes.
 
 #### Scenario: Page numbers in a table of contents
 - **WHEN** a new chapter raises the page numbers of the later ones, and their titles are links
@@ -204,3 +206,13 @@ page before and after. It SHALL cover the number of all pages beside a page numb
 - **WHEN** a page is added to four, and in the footer "2026-12-04" becomes "2026-12-05" and "Page 1 of 4"
   becomes "Page 1 of 5"
 - **THEN** the date is changed on every page, and a note names the number of pages
+
+#### Scenario: Other numbers that equal the number of pages
+- **WHEN** a page is added to four, and in the footer "Sheet 4", "Page 1 of 4" and "1 | 4%" become
+  "Sheet 5", "Page 1 of 5" and "1 | 5%"
+- **THEN** the numbers of the sheet and before "%" are changed on every page, and a note names the
+  number of pages
+
+#### Scenario: A year in one word with the page number
+- **WHEN** "1/2024", "2/2024" and so on become "1/2025", "2/2025" and so on
+- **THEN** these words are changed on every page

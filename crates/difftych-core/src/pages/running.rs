@@ -169,7 +169,7 @@ fn edge_words(page: &Page) -> Vec<EdgeWord<'_>> {
     let mut found: Vec<(f32, EdgeWord)> = Vec::new();
     for (index, word) in page.words.iter().enumerate().filter(|(_, word)| !word.hidden) {
         let Some(height) = height(word.origin.y, word.origin.y, &page.drawing.frame) else { continue };
-        let (pattern, values) = numbers_in(&word.text);
+        let (pattern, values) = read(&word.text);
         let (text, size, x) = (word.text.as_str(), word.size, word.origin.x);
         found
             .push((x, EdgeWord { index, text, height, size, pattern, values, rank: 0, may_be_title: false }));
@@ -237,7 +237,7 @@ fn usual_size(pages: &Pages) -> f32 {
 
 /// "3:07" is "#:#" with 3 and 7. A roman number is one only if no letter or digit touches it. It may
 /// still be a word, such as "I" or "mix"; whether it counts with the pages decides that.
-fn numbers_in(text: &str) -> (String, Vec<u64>) {
+fn read(text: &str) -> (String, Vec<u64>) {
     let (mut pattern, mut values) = (String::new(), Vec::new());
     let chars: Vec<char> = text.chars().collect();
     for part in chars.chunk_by(|a, b| a.is_alphanumeric() == b.is_alphanumeric()) {
@@ -259,6 +259,12 @@ fn numbers_in(text: &str) -> (String, Vec<u64>) {
         }
     }
     (pattern, values)
+}
+
+/// The numbers in a text, and the text with one sign in place of each.
+pub fn numbers_in(text: &str) -> (String, Vec<u64>) {
+    let (pattern, values) = read(text);
+    (any_kind(&pattern), values)
 }
 
 /// The pattern with one sign for all kinds of numbers.
@@ -331,11 +337,11 @@ fn counts_with_pages(found: &[Numbered]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::Height::{AboveLower, BelowUpper};
-    use super::{any_kind, counts_with_pages, edge_words, height, numbers_in};
+    use super::{any_kind, counts_with_pages, edge_words, height, read};
     use difftych_model::{Drawing, Page, Point, Rect, Word};
 
     fn counts(texts: &[(usize, &str)]) -> bool {
-        counts_with_pages(&texts.iter().map(|(page, text)| (*page, numbers_in(text).1)).collect::<Vec<_>>())
+        counts_with_pages(&texts.iter().map(|(page, text)| (*page, read(text).1)).collect::<Vec<_>>())
     }
 
     #[test]
@@ -353,20 +359,20 @@ mod tests {
 
     #[test]
     fn numbers_are_told_from_the_rest_of_a_word() {
-        assert_eq!(numbers_in("3:07"), ("#:#".to_owned(), vec![3, 7]));
-        assert_eq!(numbers_in("page12/40"), ("page#/#".to_owned(), vec![12, 40]));
-        assert_eq!(numbers_in("none"), ("none".to_owned(), vec![]));
-        assert_eq!(numbers_in("99999999999999999999999").1, [u64::MAX]);
+        assert_eq!(read("3:07"), ("#:#".to_owned(), vec![3, 7]));
+        assert_eq!(read("page12/40"), ("page#/#".to_owned(), vec![12, 40]));
+        assert_eq!(read("none"), ("none".to_owned(), vec![]));
+        assert_eq!(read("99999999999999999999999").1, [u64::MAX]);
     }
 
     #[test]
     fn roman_numbers_are_told_from_words() {
-        assert_eq!(numbers_in("xlviii"), ("ⅰ".to_owned(), vec![48]));
-        assert_eq!(numbers_in("MCMXCIV"), ("Ⅰ".to_owned(), vec![1994]));
-        assert_eq!(numbers_in("(iv/12)"), ("(ⅰ/#)".to_owned(), vec![4, 12]));
+        assert_eq!(read("xlviii"), ("ⅰ".to_owned(), vec![48]));
+        assert_eq!(read("MCMXCIV"), ("Ⅰ".to_owned(), vec![1994]));
+        assert_eq!(read("(iv/12)"), ("(ⅰ/#)".to_owned(), vec![4, 12]));
         assert_eq!(any_kind("(ⅰ/Ⅰ)"), any_kind("(#/#)"));
         for word in ["iiii", "ixi", "vx", "iix", "cmd", "dim", "Iv", "Mix", "v2", "in", "–", ""] {
-            assert!(numbers_in(word).1.iter().all(|value| *value == 2), "{word}");
+            assert!(read(word).1.iter().all(|value| *value == 2), "{word}");
         }
     }
 

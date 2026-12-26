@@ -72,6 +72,10 @@ start difftych, read its answer and show it in their own way.
   a formula that goes from 3 to 4 on the page that does the same would be hidden. That place is the one
   in header or footer that counts with the pages. If the page has none, it is a place that holds the
   label on at least 3 pages and half of all, or the outermost line near the upper or lower edge.
+- **The number of all pages must be linked to the page number**, as in "1 of 4", "1 / 4", "1 | 4" or
+  "1 (4)". It may lie between the greatest number printed and the pages of the PDF, since the steps of a
+  slide share one number. In "1/2024" the year is the same on all pages, so a new year is a change; so
+  is the number of a lecture in "4-1", but not that of a chapter that goes up within the document.
 - **Drawings are compared as drawings.** The same shape may be written down in another way, a pen may
   be turned over, a Type 3 letter may be drawn larger and shrunk again, and a profile may say no more
   than sRGB. None of this can be seen, so it is no change. An image with other pixels has changed as a
@@ -238,3 +242,7 @@ Open:
 - hayro is young → an outside program checks glyph positions in the tests, as a referee.
 - A frame that grew with its text gets no mark, so in the picture only its words tell of it → the note
   `frame-grown` does.
+- When a page is added, a number of all pages without a link to the page number is marked on every page:
+  "1   4", two numbers in boxes, with a drawn line between them or one above the other, or "4 pages" in
+  another corner. So is the total in "101/300" when the PDF is only a part of the document → a mark too
+  many does less harm than a hidden change.
