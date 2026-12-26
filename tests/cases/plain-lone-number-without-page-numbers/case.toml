@@ -1,0 +1,25 @@
+id = "plain-lone-number-without-page-numbers"
+spec = "noise-rules"
+scenario = "A lone number in a document without page numbers"
+source = ["before.tex", "after.tex"]
+
+# No page has its number printed. The number of rows goes up just as its page does.
+[document]
+notes = []
+
+[[page]]
+after = 3
+status = "added"
+
+# The last line of the page.
+[[page]]
+before = 4
+after = 5
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["3"]
+
+[page.expect.after]
+changed = ["4"]

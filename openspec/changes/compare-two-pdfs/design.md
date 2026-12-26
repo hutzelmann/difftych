@@ -71,7 +71,13 @@ start difftych, read its answer and show it in their own way.
 - **A number that equals the page label must stand where page numbers do.** Else a cell or the number of
   a formula that goes from 3 to 4 on the page that does the same would be hidden. That place is the one
   in header or footer that counts with the pages. If the page has none, it is a place that holds the
-  label on at least 3 pages and half of all, or the outermost line near the upper or lower edge.
+  label on at least 3 pages and half of all, or the outermost line near the upper or lower edge. The
+  outermost line counts only if another page of the PDF has its label where page numbers stand, so a
+  PDF that prints its number on one page alone gets a mark too many when that number moves on.
+  Equal pages tell this too, as far as they were read.
+  Known limit: if the other pages print their numbers and one does not, a lone number in the first or
+  last line of that page that goes from 3 to 4 with the page is hidden. It looks just like the number
+  on the first page of a chapter.
 - **The number of all pages must be linked to the page number**, as in "1 of 4", "1 / 4", "1 | 4" or
   "1 (4)". It may lie between the greatest number printed and the pages of the PDF, since the steps of a
   slide share one number. In "1/2024" the year is the same on all pages, so a new year is a change; so

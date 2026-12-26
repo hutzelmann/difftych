@@ -90,7 +90,7 @@ caller switches them off.
 `page-numbers` SHALL take a number for a page number only if it stands at the same place on the pages
 and counts with them, or is the label of its own page. A label that is a mere number SHALL count only
 where page numbers stand: at that same place, or at the upper or lower edge of a page that has none
-there.
+there, if another page of the same PDF has its label at one of these places.
 
 #### Scenario: Page labels printed in the text
 - **WHEN** an inserted slide raises the printed labels of the later slides, such as 1:05 to 1:06
@@ -118,6 +118,11 @@ there.
 - **WHEN** pages have their number at the upper edge and one has it at the lower edge, and a page is
   inserted before them
 - **THEN** all of them are unchanged and a note names the numbers
+
+#### Scenario: A lone number in a document without page numbers
+- **WHEN** no page has its number printed, a page goes from 3 to 4, and so does a number that is alone
+  in its first or last line
+- **THEN** the number is changed
 
 #### Scenario: A page number without a label
 - **WHEN** the PDF has no page labels and a number at the same place counts with the pages

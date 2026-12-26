@@ -2,13 +2,14 @@
 //! page numbers do, if it is the name of a page and leads there, or if it stands in the header or footer
 //! and counts with the pages. "Task 3", "3 apples" and "(3)" behind a formula are none, even on page 3.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use difftych_model::{Document, Page, Target};
 
 use super::items::{Kind, Side};
 use super::links::{Link, Links, far};
 use super::noise::{Facts, Ruled, join_copy, parts, target, text};
+use super::own_numbers::printing;
 use super::slots::Slots;
 use super::totals::{Counted, is_linked, only_counts};
 use crate::compare::Rule;
@@ -16,7 +17,7 @@ use crate::pages::{Number, Running, is_outermost, numbers_in};
 use crate::result::Sides;
 
 /// What may stand beside a mere number that is a page number, in the languages of most decks.
-const BESIDE: [&str; 29] = [
+pub const BESIDE: [&str; 29] = [
     "page",
     "pages",
     "p",
@@ -62,6 +63,8 @@ struct Names {
     given: bool,
     /// Where the names are printed on many pages, wherever that is.
     spots: HashSet<Spot>,
+    /// The pages that have their own name where page numbers stand.
+    printing: BTreeSet<usize>,
     /// What they have in common.
     counted: Counted,
 }
@@ -77,8 +80,8 @@ pub fn ignore(
     found: &mut Vec<Ruled>,
 ) {
     let names = Sides {
-        before: names(facts.documents.before, links.sides.before),
-        after: names(facts.documents.after, links.sides.after),
+        before: names(facts.documents.before, links.sides.before, facts.running),
+        after: names(facts.documents.after, links.sides.after, facts.running),
     };
     let has_digit =
         |item: &usize| text(links.sides.before, *item).contains(|sign: char| sign.is_ascii_digit());
@@ -119,7 +122,7 @@ fn join_kept(
     }
 }
 
-fn names(document: &Document, side: &Side<'_>) -> Names {
+fn names(document: &Document, side: &Side<'_>, running: &Running) -> Names {
     let given = document.pages.iter().any(|page| page.label.is_some());
     let mut pages: HashMap<String, Vec<usize>> = HashMap::new();
     for (number, page) in document.pages.iter().enumerate() {
@@ -131,7 +134,7 @@ fn names(document: &Document, side: &Side<'_>) -> Names {
     let spots = if given { printed(document, side) } else { HashSet::new() };
     let labels = document.pages.iter().filter_map(|page| page.label.as_deref()).map(numbers_in);
     let counted = Counted::new(&labels.collect::<Vec<_>>(), document.pages.len());
-    Names { pages, given, spots, counted }
+    Names { pages, given, spots, printing: printing(document, side.pages, running), counted }
 }
 
 /// Where many pages have their name.
@@ -158,15 +161,17 @@ fn spots(side: &Side<'_>, item: usize) -> [Spot; 2] {
 
 /// Whether a word stands where its page has its number. If one counts with the pages in the header or
 /// footer, it is that one. Else it may stand at a place that has the names of many pages, or at the very
-/// edge, as on the first page of a chapter.
+/// edge, as on the first page of a chapter. In a document that prints no page numbers a number at the edge
+/// is mere text, so another page must have its own.
 fn is_in_place(side: &Side<'_>, running: &Running, names: &Names, item: usize) -> bool {
-    let page = side.page(item);
+    let (own, page) = (side.items[item].page, side.page(item));
     let Kind::Word(word) = side.items[item].kind else { return false };
     let mut counting = running.numbers(page).into_iter().filter(|number| number.counts).peekable();
     if counting.peek().is_some() {
         return counting.any(|number| number.word == word);
     }
-    spots(side, item).iter().any(|spot| names.spots.contains(spot)) || is_outermost(page, word)
+    spots(side, item).iter().any(|spot| names.spots.contains(spot))
+        || names.printing.iter().any(|other| *other != own) && is_outermost(page, word)
 }
 
 /// Whether two words are the names of two versions of one page.

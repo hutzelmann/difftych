@@ -1,0 +1,17 @@
+id = "plain-page-number-where-only-one-page-differs"
+spec = "noise-rules"
+scenario = "The first page of a chapter has its number elsewhere"
+source = ["before.tex", "after.tex"]
+
+# The last page is the only one whose number moves on. It has it at the lower edge; that the document
+# prints page numbers shows on the pages before, which are equal.
+[[document.notes]]
+code = "renumbered"
+rule = "page-numbers"
+pages = [6]
+before = ["4"]
+after = ["5"]
+
+[[page]]
+after = 5
+status = "added"
