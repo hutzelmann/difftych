@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use difftych_core::{Comparison, Level, Region, Sides, Status};
-use difftych_light::Regions;
+use difftych_light::{Mask, Regions};
 use serde::Serialize;
 
 /// Pages from 1. A side is missing for an added or a removed page.
@@ -26,6 +26,8 @@ pub enum Light {
     NoMark,
     /// Changes light most of this page.
     MostlyLit,
+    /// Changes light most of its partner. A dim page beside one that is not would seem to say more.
+    OtherMostlyLit,
     /// The picture is without the levels.
     Plain,
 }
@@ -35,8 +37,26 @@ impl Drawn {
         Self { before: Some(before), after: Some(after), levels: None }
     }
 
+    /// The light on each page, or why it is not dimmed. Pages are in pt. Both pages of a pair are
+    /// dimmed or neither is.
+    pub fn masks(&self, sizes: Sides<[f32; 2]>) -> Sides<Result<Mask, Light>> {
+        let marks = match self.marks() {
+            Ok(marks) => marks,
+            Err(reason) => return Sides { before: Err(reason), after: Err(reason) },
+        };
+        match (Mask::new(&marks.before, sizes.before), Mask::new(&marks.after, sizes.after)) {
+            (Some(before), Some(after)) => Sides { before: Ok(before), after: Ok(after) },
+            (before, after) => {
+                let reason = |mask: Option<Mask>| {
+                    Err(if mask.is_some() { Light::OtherMostlyLit } else { Light::MostlyLit })
+                };
+                Sides { before: reason(before), after: reason(after) }
+            }
+        }
+    }
+
     /// The regions that dim the pages, or why neither page is dimmed.
-    pub fn marks(&self) -> Result<&Sides<Regions>, Light> {
+    fn marks(&self) -> Result<&Sides<Regions>, Light> {
         let levels = self.levels.as_ref().ok_or(Light::Plain)?;
         if self.before.is_none() {
             Err(Light::Added)
@@ -98,6 +118,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use difftych_core::{Comparison, Level, PagePair, Region, Sides, Status};
+    use difftych_light::Regions;
     use difftych_model::Rect;
 
     use super::{Drawn, Light, listed, named};
@@ -147,6 +168,24 @@ mod tests {
         assert_eq!(marks(Some(1), Some(1), none()), Err(Light::NoMark));
         assert_eq!(marks(None, Some(1), None), Err(Light::Plain));
         assert!(listed(&comparison())[0].marks().is_ok());
+    }
+
+    #[test]
+    fn a_page_that_is_mostly_lit_keeps_its_partner_from_being_dimmed() {
+        const PAGE: [f32; 2] = [200.0, 160.0];
+        let (some, most) = (AREA, Rect::new(30.0, 30.0, 170.0, 130.0));
+        let lights = |before: &[Rect], after: &[Rect]| {
+            let side = |changed: &[Rect]| Regions { changed: changed.to_vec(), shifted: Vec::new() };
+            let levels = Some(Sides { before: side(before), after: side(after) });
+            let masks = Drawn { levels, ..Drawn::plain(1, 1) }.masks(Sides { before: PAGE, after: PAGE });
+            [masks.before, masks.after].map(|mask| mask.err())
+        };
+        let (full, other) = (Some(Light::MostlyLit), Some(Light::OtherMostlyLit));
+        assert_eq!(lights(&[some], &[some]), [None, None]);
+        assert_eq!(lights(&[some], &[]), [None, None]);
+        assert_eq!(lights(&[some], &[most]), [other, full]);
+        assert_eq!(lights(&[most], &[]), [full, other]);
+        assert_eq!(lights(&[most], &[most]), [full, full]);
     }
 
     #[test]

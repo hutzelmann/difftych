@@ -136,6 +136,9 @@ start difftych, read its answer and show it in their own way.
   programs number the names anew.
 - **Dark pages.** The rest fades to grey, since less light can hardly be seen there. A page counts as
   dark below a brightness of 70 of 255: there fading starts to show more than dimming does.
+- **Both sides or neither.** When changes light so much of one page that it is not dimmed, its partner
+  is not dimmed or faded either. A dim page beside a bright one would look like a difference of its
+  own. The list of pictures says which side is full and which one follows it.
 - **A frame that grew with its text.** Only the new text is changed, and what it pushed on is only
   shifted. The frame, and a connector that got longer, get no mark; the frame gets a note. A frame
   that changed without changed content inside is changed as a whole.

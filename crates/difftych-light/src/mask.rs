@@ -35,7 +35,7 @@ pub(crate) struct Line<'a> {
 
 impl Mask {
     /// For a page of `size` in pt. `None` when changes light most of the page: then it is shown
-    /// as it is.
+    /// as it is, and so must be the other page of its pair.
     pub fn new(regions: &Regions, size: [f32; 2]) -> Option<Self> {
         let areas = regions.changed.iter().chain(&regions.shifted);
         Self::on(Grid::new(size, areas, CHANGED.reach), regions)

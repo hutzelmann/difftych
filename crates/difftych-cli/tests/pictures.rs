@@ -9,14 +9,20 @@ const WORD: &str = "plain-word";
 const WIDER: &str = "M22-wider-page";
 const ADDED: &str = "M16-page-added";
 const FILLS: &str = "plain-page-fills";
+const DARK_FILLS: &str = "plain-dark-page-fills";
 const REPLACED: &str = "D7-page-replaced";
 const INSERTED: &str = "plain-word-inserted";
 const CORNER: &str = "plain-word-in-the-corner";
 
 fn difftych(command: &str, case: &str, arguments: &[&str]) -> Output {
+    run(command, case, ["before.pdf", "after.pdf"], arguments)
+}
+
+fn run(command: &str, case: &str, files: [&str; 2], arguments: &[&str]) -> Output {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/cases").join(case);
     Command::new(env!("CARGO_BIN_EXE_difftych"))
-        .args([command, "before.pdf", "after.pdf"])
+        .arg(command)
+        .args(files)
         .args(arguments)
         .current_dir(folder)
         .output()
@@ -274,18 +280,36 @@ fn a_wrong_resolution_is_wrong_usage() {
     }
 }
 
+/// `before.pdf` has one line, `after.pdf` so many more that they light most of it. Each side must
+/// look like the page, in a picture of its own and in one with both, whichever side is full.
+fn neither_side_is_dimmed(case: &str, folder: &Path) {
+    let orders = [["before.pdf", "after.pdf"], ["after.pdf", "before.pdf"]];
+    for (files, lights) in
+        orders.iter().zip([["other-mostly-lit", "mostly-lit"], ["mostly-lit", "other-mostly-lit"]])
+    {
+        let draw = |kind: &str, layout: &str, more: &[&str]| {
+            let to = folder.join(files[0]).join(kind);
+            let to = ["--to", to.to_str().expect("a plain path"), "--format", "png", "--layout", layout];
+            json(&run("pictures", case, *files, &[&to, more].concat()))["pictures"][0]["light"].clone()
+        };
+        let light = serde_json::json!({ "before": lights[0], "after": lights[1] });
+        assert_eq!((draw("lit", "sides", &[]), draw("lit", "both", &[])), (light.clone(), light));
+        draw("plain", "all", &["--plain"]);
+        for name in ["1-1-before.png", "1-1-after.png", "1-1-both.png"] {
+            let read = |kind: &str| Picture::read(&folder.join(files[0]).join(kind).join(name)).pixels;
+            assert!(read("lit") == read("plain"), "{case}, {name}, {} first", files[0]);
+        }
+    }
+}
+
 #[test]
-fn a_side_that_is_mostly_lit_is_named_and_the_other_is_dimmed() {
-    let folder = folder("one-side");
-    let answer = pictures(FILLS, &folder.join("lit"), &[]);
-    let light = &answer["pictures"][0]["light"];
-    assert_eq!(*light, serde_json::json!({ "before": "dimmed", "after": "mostly-lit" }));
-    pictures(FILLS, &folder.join("plain"), &["--plain"]);
-    let same = |side: &str| {
-        let read = |kind: &str| Picture::read(&folder.join(kind).join(format!("1-1-{side}.png"))).pixels;
-        read("lit") == read("plain")
-    };
-    assert!(!same("before") && same("after"));
+fn neither_side_of_a_light_pair_is_dimmed_when_one_is_mostly_lit() {
+    neither_side_is_dimmed(FILLS, &folder("one-side"));
+}
+
+#[test]
+fn neither_side_of_a_dark_pair_is_faded_when_one_is_mostly_lit() {
+    neither_side_is_dimmed(DARK_FILLS, &folder("one-dark-side"));
 }
 
 #[test]

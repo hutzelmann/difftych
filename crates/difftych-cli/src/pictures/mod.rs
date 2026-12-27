@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 
 use difftych_core::{Comparison, Plan, Sides};
-use difftych_light::{Mask, Pixels, Regions, shine};
+use difftych_light::{Mask, Pixels, shine};
 use serde::Serialize;
 
 use crate::compare::{self, Side};
@@ -145,10 +145,11 @@ fn all<T: Send>(
 
 fn draw(pair: &Drawn, arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<Entry, String> {
     let scale = arguments.dpi / 72.0;
-    let marks = pair.marks();
-    fits(pair, arguments, sides)?;
-    let before = pair.before.map(|page| draw_page(page, sides.before, marks.map(|all| &all.before), scale));
-    let after = pair.after.map(|page| draw_page(page, sides.after, marks.map(|all| &all.after), scale));
+    let sizes = sizes(pair, sides);
+    fits(sizes, arguments)?;
+    let masks = pair.masks(sizes);
+    let before = pair.before.map(|page| draw_page(page, sides.before, masks.before, scale));
+    let after = pair.after.map(|page| draw_page(page, sides.after, masks.after, scale));
     let (before, after) = (before.transpose()?, after.transpose()?);
     let light = Lights {
         before: before.as_ref().map(|(_, light)| *light),
@@ -180,24 +181,28 @@ fn draw(pair: &Drawn, arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<E
     Ok(Entry { before: pair.before, after: pair.after, levels: pair.levels.is_some(), light, size, files })
 }
 
-/// Refuses a pair whose picture is too large, also for its format, before the long work of drawing it.
-fn fits(pair: &Drawn, arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<(), String> {
-    let scale = arguments.dpi / 72.0;
+/// The sizes of both pages in pt, 0 for a missing one.
+fn sizes(pair: &Drawn, sides: Sides<&Side<'_>>) -> Sides<[f32; 2]> {
     let size = |page: Option<usize>, side: &Side<'_>| {
         page.map_or([0.0; 2], |page| side.overview.document.pages[page - 1].size)
     };
-    let (before, after) = (size(pair.before, sides.before), size(pair.after, sides.after));
+    Sides { before: size(pair.before, sides.before), after: size(pair.after, sides.after) }
+}
+
+/// Refuses a pair whose picture is too large, also for its format, before the long work of drawing it.
+fn fits(Sides { before, after }: Sides<[f32; 2]>, arguments: &Pictures) -> Result<(), String> {
+    let scale = arguments.dpi / 72.0;
     let [width, height] = [0, 1].map(|i| before[i].max(after[i]));
     image::can_be_drawn([width * scale, height * scale])?;
     let width = if arguments.layout == Layout::Sides { width } else { 2.0 * width + GAP };
     image::fits([width, height].map(|length| (length * scale) as usize), arguments.format)
 }
 
-/// A page from 1, dimmed by its marks unless there is a reason not to.
+/// A page from 1, dimmed by its mask unless there is a reason not to.
 fn draw_page(
     page: usize,
     side: &Side<'_>,
-    marks: Result<&Regions, Light>,
+    mask: Result<Mask, Light>,
     scale: f32,
 ) -> Result<(Image, Light), String> {
     let picture = side.pdf.picture(page - 1, scale);
@@ -207,8 +212,6 @@ fn draw_page(
         eprintln!("difftych: {}: {problem}", name());
     }
     let mut image = Image::from(picture);
-    let size = side.overview.document.pages[page - 1].size;
-    let mask = marks.and_then(|regions| Mask::new(regions, size).ok_or(Light::MostlyLit));
     let light = match mask {
         Ok(mask) => {
             shine(&mut Pixels { width: image.width, data: &mut image.pixels }, &mask, scale);

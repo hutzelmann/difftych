@@ -47,7 +47,7 @@ What the light around changed regions encloses SHALL be lit like them.
 A page SHALL count as dark when more than half of its pixels have a mean of red, green and blue below
 70 of 255. There the rest SHALL fade to grey instead: with the light `L` and the mean `m` of a pixel,
 each of its three colours `c` SHALL become `g + (c − g) × L`, where `g = 0.45 × m + 0.55 × 128`.
-Each side of a pair SHALL be judged alone, so one may be dark and the other light.
+Whether a page is dark SHALL be judged for each side alone, so one may be dark and the other light.
 
 #### Scenario: A dark page
 - **WHEN** a word changes on a dark page
@@ -62,8 +62,8 @@ Each side of a pair SHALL be judged alone, so one may be dark and the other ligh
 ### Requirement: Pages that are not dimmed
 An added or removed page, and both pages of a pair without any region, SHALL not be dimmed. Neither
 SHALL a page of which the light around its changed regions covers more than 60 %, islands included
-and measured before the blur. This SHALL be judged for each side alone, so the other side may still be
-dimmed and point at the place.
+and measured before the blur, nor the other page of its pair. So both pages of a pair are dimmed or
+neither is, and each looks the same in a picture of its own and in one with both.
 
 #### Scenario: Added page
 - **WHEN** an added page is drawn
@@ -145,12 +145,19 @@ or why it is not:
 - `added`, `removed`: the page has no partner
 - `no-mark`: neither page of the pair has a region
 - `mostly-lit`: the light around the changed regions covers more than 60 % of this page
+- `other-mostly-lit`: it does so on the other page of the pair, and not on this one
 - `plain`: the picture is without the levels
 
 #### Scenario: Only one side is mostly lit
 - **WHEN** a page with one line gets so many more that they light most of it
-- **THEN** the later side is `mostly-lit` and looks like the page, and the earlier side is `dimmed`
-- **TEST** `crates/difftych-cli/tests/pictures.rs::a_side_that_is_mostly_lit_is_named_and_the_other_is_dimmed`
+- **THEN** the later side is `mostly-lit`, the earlier side is `other-mostly-lit`, and both look like
+  the page
+- **TEST** `crates/difftych-cli/tests/pictures.rs::neither_side_of_a_light_pair_is_dimmed_when_one_is_mostly_lit`
+
+#### Scenario: Only one side of a dark pair is mostly lit
+- **WHEN** the same happens on dark pages
+- **THEN** `light` says the same, and neither side fades to grey
+- **TEST** `crates/difftych-cli/tests/pictures.rs::neither_side_of_a_dark_pair_is_faded_when_one_is_mostly_lit`
 
 #### Scenario: A page that is not dimmed
 - **WHEN** a page is added, removed, or drawn without the levels, or its pair has no region
