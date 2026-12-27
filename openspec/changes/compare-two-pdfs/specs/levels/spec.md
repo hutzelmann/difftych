@@ -521,8 +521,8 @@ gives. Pieces that are there only because of a changed word SHALL get no mark bu
 The borders of a table SHALL go with the rows and columns they stand at: a level line belongs to the
 row above it, an upright one to the column to its left, and the first line of a table stays its first.
 The borders of a new row or column SHALL be changed, and those of the others SHALL have the level that
-their own shift gives. Borders that change places with their rows or columns, each to where an equal one
-stood, SHALL count as unchanged.
+their own shift gives. When rows or columns change places, a border SHALL count as unchanged if it stands
+where an equal one stood.
 
 #### Scenario: A row is added to a table with borders
 - **WHEN** a row is added to a table whose cells have borders, or removed from one, also when some of its
@@ -534,6 +534,16 @@ stood, SHALL count as unchanged.
 - **WHEN** two rows as high as each other, or two columns as wide as each other, change places in a table
   whose cells have borders
 - **THEN** the words of both are only shifted, and no border has a mark
+
+#### Scenario: Rows change places in a table close below another one
+- **WHEN** the first two rows of a table change places, one of them has a red line below it, and the cells
+  of the table close above it change places too
+- **THEN** the words are only shifted, and so are the red line and the one it changed places with; the first
+  line of the table and all others have no mark
+
+#### Scenario: A line between two rows that change places keeps its colour
+- **WHEN** two rows of a table change places, and the red line below them stays where it was
+- **THEN** the words of both are only shifted, and no line has a mark
 
 ### Requirement: Lines and grounds in pieces
 A level line that is drawn in pieces SHALL be compared as a whole, and so SHALL the ground of a table

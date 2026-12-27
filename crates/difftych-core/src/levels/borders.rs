@@ -99,6 +99,7 @@ pub fn settle(links: &mut Links<'_, '_>, rules: &Sides<Rules>) -> Borders {
     tables.go_along();
     tables.restore(old);
     tables.stay();
+    tables.keep_place();
     tables.own(&mut borders);
     borders.continued = parts::continued(tables.links, rules, &tables.joined);
     borders
@@ -369,6 +370,37 @@ impl Tables<'_, '_, '_> {
                 && self.fits(line, *there)
                 && known.get(there).is_some_and(|other| self.before.all[*other].page == old.page)
         })
+    }
+
+    /// Between rows that changed places a line may be left because the one below its row now has another
+    /// colour. Nobody sees it if one that looks the same is left at its place. The rows above both must have
+    /// partners: a new row brings its own line.
+    fn keep_place(&mut self) {
+        for i in 0..self.before.all.len() {
+            let old = &self.before.all[i];
+            if !old.is_level || old.is_band || self.links.before()[old.pieces[0]].is_some() {
+                continue;
+            }
+            let Some(page) = self.known_row(&old.beside[0]) else { continue };
+            let there = self.after.of_page.get(&page).cloned().into_iter().flatten().find(|j| {
+                let new = &self.after.all[*j];
+                self.links.after()[new.pieces[0]].is_none()
+                    && alike(way(old, new), [0.0; 2], UNSEEN)
+                    && is_as_long(old, new)
+                    && self.fits(i, *j)
+                    && new.beside[0].iter().all(|word| self.links.after()[*word].is_some())
+            });
+            if let Some(j) = there {
+                self.link(i, j);
+            }
+        }
+    }
+
+    /// The page after of a row whose words all have partners on one page.
+    fn known_row(&self, words: &[usize]) -> Option<usize> {
+        let page = |word: &usize| Some(self.links.sides.after.items[self.links.before()[*word]?.item].page);
+        let first = page(words.first()?)?;
+        words.iter().all(|word| page(word) == Some(first)).then_some(first)
     }
 
     /// What is left in a table with settled lines belongs to rows and columns that are new or gone.

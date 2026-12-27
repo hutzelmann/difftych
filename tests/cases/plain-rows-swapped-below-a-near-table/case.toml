@@ -1,0 +1,41 @@
+id = "plain-rows-swapped-below-a-near-table"
+spec = "levels"
+scenario = "Rows change places in a table close below another one"
+source = ["before.tex", "after.tex"]
+also = [{ spec = "levels", scenario = "A line between two rows that change places keeps its colour" }]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = []
+
+# The cells above the second table change places too, but its first line stays its first. Its red line goes
+# with its row. In the third table the red line stays where it was, and so does the black one above it.
+[page.expect.before]
+shifted = [
+  { text = "seed", by = [52.2, 0] },
+  { text = "rent", by = [-52.2, 0] },
+  { text = "40", by = [52.2, 0] },
+  { text = "25", by = [-52.2, 0] },
+  { text = "north 56", by = [0, 12.36] },
+  { text = "east 12", by = [0, -12.36] },
+  { box = [19.9, 64.3, 78.9, 64.8], by = [0, 12.36] },
+  { box = [19.9, 76.7, 78.9, 77.2], by = [0, -12.36] },
+  { text = "June 71", by = [0, 12.36] },
+  { text = "May 83", by = [0, -12.36] },
+]
+
+[page.expect.after]
+shifted = [
+  { text = "seed", by = [52.2, 0] },
+  { text = "rent", by = [-52.2, 0] },
+  { text = "40", by = [52.2, 0] },
+  { text = "25", by = [-52.2, 0] },
+  { text = "north 56", by = [0, 12.36] },
+  { text = "east 12", by = [0, -12.36] },
+  { box = [19.9, 76.7, 78.9, 77.2], by = [0, 12.36] },
+  { box = [19.9, 64.3, 78.9, 64.8], by = [0, -12.36] },
+  { text = "June 71", by = [0, 12.36] },
+  { text = "May 83", by = [0, -12.36] },
+]

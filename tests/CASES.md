@@ -151,7 +151,7 @@ Those of the first table were wrong when they were found; `waiting.toml` lists t
 | The lines of a table light up when it goes over the end of a page for the first time, or of a column | `plain-table-first-over-the-page`, `plain-table-over-the-column` |
 | The lines of a table light up when a word in it gets a coloured box | `plain-cell-highlighted-in-table` |
 | The lines of a single cell light up when it gets a neighbour | `plain-table-with-one-cell-gets-a-row` |
-| Lines of a table light up when two rows or columns change places | `plain-table-rows-swapped` |
+| Lines of a table light up when two rows or columns change places | `plain-table-rows-swapped`, `plain-rows-swapped-below-a-near-table` |
 | The lines of a table that was made wider or higher have no mark | `plain-table-wider-without-words`, `plain-table-wider-while-a-row-leaves`, `plain-table-rows-get-higher`, `plain-two-tables-with-the-same-columns` |
 | The upright line beside a removed row has no mark where cells stand a little higher than the others | `plain-row-with-raised-cells-removed` |
 | A small bullet lights up at an item that stayed and not at the new one | `plain-impress-bullet-added` |

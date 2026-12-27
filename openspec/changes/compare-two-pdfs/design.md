@@ -117,10 +117,12 @@ start difftych, read its answer and show it in their own way.
   word, gets only the note; so does a node that a line cuts through, letter and all, when its middle goes to
   the other side of that line; an arrow that was set to another height by hand has no mark if a block
   beside it was pushed just as far.
-- **Equal lines that only swap stay.** A line of a table goes with its row, so when two rows change
-  places, their lines do too. If each of them stands where an equal one stood, nobody sees it, and they get
-  no mark. Known limit: if the rows or columns have other sizes, or another row came or went in the same
-  step, the lines go with their rows and are only shifted.
+- **Equal lines that only swap stay.** A line of a table goes with its row, so when two rows change places,
+  their lines do too. If each of them stands where an equal one stood, nobody sees it, and they get no mark.
+  The same holds for a line left without a partner because its row now has a line of another colour. The
+  words of another table close above or below say nothing about a line. Known limit: if the rows or columns
+  have other sizes, or another row came or went in the same step, the lines go with their rows and are only
+  shifted.
 - **Drawings are compared as drawings.** The same shape may be written down in another way, a pen may
   be turned over, a Type 3 letter may be drawn larger and shrunk again, and a profile may say no more
   than sRGB. None of this can be seen, so it is no change. An image with other pixels has changed as a

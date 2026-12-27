@@ -57,6 +57,19 @@ impl Sheet {
         self
     }
 
+    /// Gives the level lines at this height another colour.
+    fn colored(mut self, top: f32, color: [u8; 4]) -> Self {
+        for line in &mut self.0 {
+            if matches!(line.content, Content::Path { .. })
+                && line.ink.top == top
+                && line.ink.width() > line.ink.height()
+            {
+                line.paint = Some(Paint::Color(Color(color)));
+            }
+        }
+        self
+    }
+
     /// The words of a table; its cells start `inset` behind the columns.
     fn cells(mut self, rows: &[&str], columns: &[f32], [left, top]: [f32; 2], inset: f32) -> Self {
         for (n, row) in rows.iter().enumerate() {
@@ -393,4 +406,52 @@ fn a_small_table_with_one_column_is_no_frame() {
     assert_lines_stay(&regions.before, 3, &[0.0, 50.0], [LEFT, TOP]);
     assert_lines_stay(&regions.after, 3, &[0.0, 80.0], [LEFT, TOP]);
     assert_eq!(grown(&found, 0).len(), 1);
+}
+
+#[test]
+fn the_first_line_of_a_table_stays_when_a_table_close_above_changes_too() {
+    let page = |above: &[&str], rows: &[&str]| {
+        let sheet = Sheet::default().table(above, &[0.0, 60.0, 120.0], [LEFT, TOP - 47.0]);
+        vec![sheet.table(rows, &[0.0, 50.0, 90.0], [LEFT, TOP])]
+    };
+    let small = page(&["seed|rent", "40|25"], &["north|56", "east|12"]);
+    let large = page(&["seed|rent", "70|91"], &["south|78", "north|56", "east|12"]);
+    let line = |regions: &[Region], row: f32| at(regions, LEFT + 30.0, TOP + row * ROW + 0.25);
+
+    let found = compare(small.clone(), large.clone());
+    let regions = &found.pages[0].regions;
+    assert_eq!(line(&regions.before, 0.0), Level::Unchanged);
+    assert_eq!(line(&regions.after, 0.0), Level::Unchanged);
+    assert_eq!(line(&regions.after, 1.0), Level::Changed);
+
+    let found = compare(large, small);
+    let regions = &found.pages[0].regions;
+    assert_eq!(line(&regions.before, 0.0), Level::Unchanged);
+    assert_eq!(line(&regions.after, 0.0), Level::Unchanged);
+    assert_eq!(line(&regions.before, 1.0), Level::Changed);
+}
+
+#[test]
+fn the_line_of_a_new_row_is_new_also_where_an_equal_one_stood() {
+    // The upright lines are drawn in pieces, one for each row, as LaTeX does.
+    let page = |rows: &[&str]| {
+        let mut sheet = Sheet::default().line(LEFT, TOP, LEFT + 90.5, TOP + 0.5);
+        for n in 0..rows.len() {
+            let top = TOP + n as f32 * ROW;
+            for x in [0.0, 50.0, 90.0] {
+                sheet = sheet.line(LEFT + x, top + 0.5, LEFT + x + 0.5, top + ROW);
+            }
+            sheet = sheet.line(LEFT, top + ROW, LEFT + 90.5, top + ROW + 0.5);
+        }
+        sheet.cells(rows, &[0.0, 50.0, 90.0], [LEFT, TOP], 5.0)
+    };
+    let old = vec![page(&["north|56", "east|12"])];
+    let new = vec![page(&["east|12", "south|78"]).colored(TOP + ROW, RED)];
+    for (before, after) in [(old.clone(), new.clone()), (new, old)] {
+        let found = compare(before, after);
+        let regions = &found.pages[0].regions;
+        for side in [&regions.before, &regions.after] {
+            assert_eq!(at(side, LEFT + 30.0, TOP + 2.0 * ROW + 0.25), Level::Changed);
+        }
+    }
 }

@@ -54,6 +54,13 @@ pub struct Table {
     pub is_open: [bool; 2],
 }
 
+impl Table {
+    /// The box of a table that has enough lines to be one.
+    fn closed(&self) -> Option<Rect> {
+        (self.rules.len() >= TABLE).then_some(self.area)
+    }
+}
+
 impl Rules {
     pub fn new(side: &Side<'_>) -> Self {
         let mut rules = Self { all: Vec::new(), tables: Vec::new(), of_page: BTreeMap::new() };
@@ -117,10 +124,13 @@ impl Rules {
         let mut words: Vec<usize> = side.on(page).filter(|i| side.items[*i].is_word()).collect();
         let down = |i: usize| side.items[i].area.middle().y;
         words.sort_by(|a, b| down(*a).total_cmp(&down(*b)).then(a.cmp(b)));
+        let closed: Vec<Rect> =
+            self.tables.iter().skip(self.all[start].table).filter_map(Table::closed).collect();
         for rule in &mut self.all[start..] {
             let area = rule.area;
             if rule.is_level && !rule.is_band {
                 rule.beside = [true, false].map(|up| nearest_row(side, &words, &area, up));
+                rule.beside.iter_mut().for_each(|row| drop_foreign(side, row, &area, &closed));
                 continue;
             }
             let table = self.tables[rule.table].area;
@@ -303,6 +313,18 @@ fn nearest_row(side: &Side<'_>, words: &[usize], line: &Rect, up: bool) -> Vec<u
     let [top, bottom] = if up { [at - em, middle] } else { [middle, at + em] };
     let rows = rows_in(side, side.items[*first].page, &Rect { top, bottom, ..*line });
     rows.into_iter().find(|row| row.contains(first)).unwrap_or_default()
+}
+
+/// Drops the words of another table that ends above a level line or starts below it: they say nothing
+/// about the line. A frame around the line holds words that do.
+fn drop_foreign(side: &Side<'_>, row: &mut Vec<usize>, line: &Rect, closed: &[Rect]) {
+    let Some(first) = row.first() else { return };
+    let at = side.items[*first].area.middle().y;
+    let is_apart = |table: &&Rect| table.bottom < line.top || table.top > line.bottom;
+    let others = closed.iter().filter(|table| (table.top..=table.bottom).contains(&at)).filter(is_apart);
+    for table in others {
+        row.retain(|word| !side.items[*word].is_in(table));
+    }
 }
 
 /// Of the words on one side of an upright line the nearest one in each row.
