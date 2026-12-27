@@ -4,10 +4,10 @@
 
 ### Requirement: Three levels
 Every word and every drawing SHALL have one of three levels. *Changed*: it is new, gone or looks
-different. *Only shifted*: it looks the same and stands at least the shift limit away from its old
-place, across or down. *Unchanged*: everything else. A word is what stands between two spaces; if a
-part of it changed, the whole word is changed. A word that gets another font, size, colour or
-opacity, or gets or loses a line under or through it or a bar behind it, looks different.
+different. *Only shifted*: it looks the same and moved by the shift limit or more, across or down, or has
+another place among its neighbours. *Unchanged*: all else. A word is what stands between two spaces; if
+a part of it changed, all of it is changed. A word with another font, size, colour or opacity, or a line
+under or through it or a bar behind it on one side only, looks different.
 
 #### Scenario: The brighter level wins
 - **WHEN** levels overlap at one place
@@ -118,9 +118,9 @@ opacity, or gets or loses a line under or through it or a bar behind it, looks d
 - **THEN** that bar is changed on both sides
 
 ### Requirement: Shift limit
-A shift below the limit SHALL count as unchanged. The limit SHALL be 10 pt unless the caller sets
-another one. The page SHALL carry a note with the largest shift below the limit, unless that is
-less than 0.5 pt.
+A shift below the limit SHALL count as unchanged, unless it gives the thing another place among its
+neighbours. The limit SHALL be 10 pt unless the caller sets another one. The page SHALL carry a note
+with the largest shift that has no mark, unless that is less than 0.5 pt.
 
 #### Scenario: A shift below the limit
 - **WHEN** all text of a page moves by 8 pt
@@ -141,6 +141,45 @@ less than 0.5 pt.
 #### Scenario: A figure moves by less than the limit
 - **WHEN** a figure on one page moves by 7 pt
 - **THEN** the page is unchanged and a note gives the shift of the figure
+
+### Requirement: Another place by a small move
+A thing that moved by less than the limit SHALL be only shifted if no change pushed it and, among
+neighbours that moved less than the limit too,
+
+- it stands on the other side of a neighbour now;
+- it left the row or column of one word for that of another;
+- its line starts where the next line does on one side only;
+- it is a drawing, or a node with its words, and stands elsewhere in its figure.
+
+What is only pushed along with its surroundings SHALL get just the note on small shifts.
+
+#### Scenario: Two small lines change places
+- **WHEN** two lines in small type change places and each moves by less than the limit
+- **THEN** both are only shifted, and the lines around them are unchanged
+
+#### Scenario: A small line goes past several others
+- **WHEN** a line in small type goes to the end of its list, and each line it passed moves up by less than
+  the limit
+- **THEN** only that line is only shifted, since the others keep their order and only close the gap; a
+  note gives their shift
+
+#### Scenario: A line of small code gets another indent
+- **WHEN** a line of code moves out of a loop by two spaces, less than the limit
+- **THEN** that line is only shifted, and the others are unchanged
+
+#### Scenario: A tick goes to the next small row
+- **WHEN** a tick goes to the answer in the row above, less than the limit away
+- **THEN** the tick is only shifted, and the answers are unchanged
+
+#### Scenario: A point moves in its figure
+- **WHEN** a point goes from 2 to 1.5 on a number line, less than the limit away
+- **THEN** the point is only shifted, and the rest of the figure is unchanged
+
+#### Scenario: Small print is only pushed
+- **WHEN** words are replaced in a justified paragraph, in a centred line and in the cell of a table, and a
+  list gets a tenth row, so that all its numbers move to the right, each by less than the limit
+- **THEN** only the replaced and the new words are changed, and the words that moved along have no mark
+  but a note
 
 ### Requirement: A shift of its own
 Each word and each drawing SHALL have its own shift. What moved and also changed SHALL be changed,

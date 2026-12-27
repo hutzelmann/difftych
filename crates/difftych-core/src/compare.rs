@@ -33,7 +33,7 @@ pub enum Rule {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
-    /// In pt. What moved by less counts as unchanged.
+    /// In pt. What moved by less counts as unchanged, unless it got another place among its neighbours.
     pub shift_limit: f32,
     /// The rules that are switched off.
     pub without: Vec<Rule>,

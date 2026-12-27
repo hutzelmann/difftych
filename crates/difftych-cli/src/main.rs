@@ -37,7 +37,7 @@ struct Compare {
     before: PathBuf,
     /// The later PDF
     after: PathBuf,
-    /// What moves by less than this many pt counts as unchanged
+    /// What moves by less than this many pt counts as unchanged, unless it gets another place among its neighbours
     #[arg(long, value_name = "PT", default_value_t = 10.0, value_parser = length)]
     shift_limit: f32,
     /// Mark what this rule leaves out; may be given several times

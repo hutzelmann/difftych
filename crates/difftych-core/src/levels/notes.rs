@@ -22,6 +22,7 @@ const ONE_FRAME: f32 = 8.0;
 pub struct Noted<'s, 'l, 'a> {
     pub links: &'l Links<'s, 'a>,
     pub marks: &'l Marks,
+    pub placed: &'l Sides<Vec<bool>>,
     pub limit: f32,
 }
 
@@ -47,7 +48,12 @@ impl Noted<'_, '_, '_> {
 
     /// The largest shift that has no mark.
     fn small_shift(&self, i: usize, j: usize) -> Option<Note> {
-        let shifts = self.links.sides.before.on(i).filter(|item| !self.marks.changed.before[*item]);
+        let shifts = self
+            .links
+            .sides
+            .before
+            .on(i)
+            .filter(|item| !self.marks.changed.before[*item] && !self.placed.before[*item]);
         let small = shifts
             .filter_map(|item| self.links.target(item))
             .filter(|(page, by)| *page == j && far(*by) >= ROUNDING && far(*by) < self.limit)

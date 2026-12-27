@@ -1,0 +1,16 @@
+id = "plain-small-tick-at-another-answer"
+spec = "levels"
+scenario = "A tick goes to the next small row"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = []
+
+[page.expect.before]
+shifted = [{ text = "✓", by = [0, -9.47] }]
+
+[page.expect.after]
+shifted = [{ text = "✓", by = [0, -9.47] }]

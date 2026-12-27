@@ -1,0 +1,22 @@
+id = "plain-small-steps-swapped"
+spec = "levels"
+scenario = "Two small lines change places"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = []
+
+[page.expect.before]
+shifted = [
+  { text = "Switch the pump on.", by = [0, 9.47] },
+  { text = "Wait for the green lamp.", by = [0, -9.47] },
+]
+
+[page.expect.after]
+shifted = [
+  { text = "Wait for the green lamp.", by = [0, -9.47] },
+  { text = "Switch the pump on.", by = [0, 9.47] },
+]

@@ -1,0 +1,18 @@
+id = "plain-small-pushes"
+spec = "levels"
+scenario = "Small print is only pushed"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["small-shift"]
+
+[page.expect.before]
+changed = ["wooden", "pump", "Harbour"]
+# Below the last row, one for each cell of the new one.
+spots = [[13, 154, 18, 166], [33, 154, 38, 166]]
+
+[page.expect.after]
+changed = ["painted", "10 Step ten", "motor", "Harbours"]

@@ -23,7 +23,8 @@
 //!     sees. From here on nothing gets another partner,
 //! 13. `marks`, second part (`Marks::new`), with `bars`, `dress`, `order` and `highlights`: what counts as
 //!     changed. Frames and lines that grew, what came to lie on top, words that got or lost a line or a bar,
-//! 14. `spots`, `regions`, `pieces`, `notes`, `causes`: what the reader gets.
+//! 14. `own_place`: small moves by which something got another place among its neighbours,
+//! 15. `spots`, `regions`, `pieces`, `notes`, `causes`: what the reader gets.
 
 mod align;
 mod bars;
@@ -45,6 +46,7 @@ mod notes;
 mod objects;
 mod order;
 mod own_numbers;
+mod own_place;
 mod page_numbers;
 mod page_words;
 mod partners;
@@ -147,8 +149,10 @@ pub fn compare(
     links.check("marks");
     let marks = Marks::new(&links, &borders, (stripes, lines), pairs);
     let limit = settings.shift_limit - ROUNDING;
+    let placed = own_place::find(&links, &marks, pairs, limit);
     let of_pages = pairs.iter().copied().collect();
-    let levels = Levels { links: &links, marks: &marks, limit, pairs: of_pages, ruled: &ruled };
+    let levels =
+        Levels { links: &links, marks: &marks, placed: &placed, limit, pairs: of_pages, ruled: &ruled };
     (pairs.iter().map(|(i, j)| levels.findings(*i, *j)).collect(), causes::notes(&links))
 }
 
@@ -178,6 +182,8 @@ fn groups(pairs: &[(usize, usize)], alone: &Sides<Vec<usize>>) -> Sides<BTreeMap
 struct Levels<'s, 'l, 'a> {
     links: &'l Links<'s, 'a>,
     marks: &'l Marks,
+    /// What got another place by a move below the limit.
+    placed: &'l Sides<Vec<bool>>,
     limit: f32,
     pairs: BTreeSet<(usize, usize)>,
     ruled: &'l [Ruled],
@@ -190,9 +196,8 @@ impl Levels<'_, '_, '_> {
             let pair = |other: usize| (i, other);
             self.mark(
                 self.links.before()[item],
-                &self.marks.changed.before,
-                &self.marks.quiet.before,
-                item,
+                [&self.marks.changed.before, &self.marks.quiet.before, &self.placed.before]
+                    .map(|all| all[item]),
                 (after, j),
                 pair,
             )
@@ -201,9 +206,7 @@ impl Levels<'_, '_, '_> {
             let pair = |other: usize| (other, j);
             self.mark(
                 self.links.after()[item],
-                &self.marks.changed.after,
-                &self.marks.quiet.after,
-                item,
+                [&self.marks.changed.after, &self.marks.quiet.after, &self.placed.after].map(|all| all[item]),
                 (before, i),
                 pair,
             )
@@ -228,7 +231,7 @@ impl Levels<'_, '_, '_> {
                     .collect();
             }
         }
-        let noted = Noted { links: self.links, marks: self.marks, limit: self.limit };
+        let noted = Noted { links: self.links, marks: self.marks, placed: self.placed, limit: self.limit };
         let mut notes = noise::notes(self.ruled, (i, j), &self.pairs);
         notes.extend(noted.notes(i, j, &regions));
         Findings { notes, regions }
@@ -237,18 +240,16 @@ impl Levels<'_, '_, '_> {
     fn mark(
         &self,
         link: Option<Link>,
-        changed: &[bool],
-        quiet: &[bool],
-        item: usize,
+        [is_changed, is_quiet, is_placed]: [bool; 3],
         (other, page): (&Side<'_>, usize),
         pair: impl Fn(usize) -> (usize, usize),
     ) -> Mark {
-        if changed[item] {
+        if is_changed {
             return Mark::CHANGED;
         }
-        let Some(link) = link.filter(|_| !quiet[item]) else { return Mark::NONE };
+        let Some(link) = link.filter(|_| !is_quiet) else { return Mark::NONE };
         let there = other.items[link.item].page;
-        let is_far = far(link.by) >= self.limit;
+        let is_far = far(link.by) >= self.limit || is_placed;
         if there == page {
             if is_far {
                 Mark { level: Level::Shifted, by: Some(link.by), other_page: None }

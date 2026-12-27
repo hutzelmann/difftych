@@ -1,0 +1,17 @@
+id = "plain-small-step-goes-to-the-end"
+spec = "levels"
+scenario = "A small line goes past several others"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+# The other steps only close the gap.
+notes = [{ code = "small-shift", by = [0, -9.47] }]
+
+[page.expect.before]
+shifted = [{ text = "Switch the pump on.", by = [0, 28.39] }]
+
+[page.expect.after]
+shifted = [{ text = "Switch the pump on.", by = [0, 28.39] }]

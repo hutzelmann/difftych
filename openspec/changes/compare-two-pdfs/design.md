@@ -92,6 +92,16 @@ start difftych, read its answer and show it in their own way.
   the only letter in one PDF and B in the other, but not if a new appendix pushed A to B. A word such as
   "Intro" does not count; it may only differ if one of the PDFs has both. If a label gets another form,
   as "1" to "B-1" on all pages, the part that is the same on all of them is a change too.
+- **A small move is told by its place, not by its length.** In small print two lines change places by 9.5 pt,
+  as far as a new line pushes the text below it. So what moved together is asked for its order, its row or
+  column, its indent and its figure, all compared with neighbours that moved less than the limit. A line
+  that goes past several others is marked by its own long way; they keep their order and are only pushed.
+  Two causes speak against a mark. If something changed in the row, a line got its new start from that,
+  and so did all lines that went as far across with it. If the first word of a line ends where a changed
+  word ends, or has its middle there, both stand in a column that got wider.
+  Known limits: a node or a point beside a line that changed with it has no mark of its own, only the
+  line; a line of code that gets another indent and another word is marked at that word alone; a label
+  without a drawing that goes elsewhere in a figure, past no other word, gets only the note.
 - **Drawings are compared as drawings.** The same shape may be written down in another way, a pen may
   be turned over, a Type 3 letter may be drawn larger and shrunk again, and a profile may say no more
   than sRGB. None of this can be seen, so it is no change. An image with other pixels has changed as a
@@ -133,7 +143,8 @@ start difftych, read its answer and show it in their own way.
 
 ### What a reader sees
 
-- **Small shifts.** A shift below 10 pt gives a note and no mark. The caller can set another limit.
+- **Small shifts.** A shift below 10 pt gives a note and no mark, unless the thing has another place among
+  its neighbours. Then it is half lit as in larger print. The caller can set another limit.
 - **Moved and also changed.** What changed is bright, the rest of what moved is half lit.
 - **Text on another page** is half lit on both pages, with a note.
 - **Numbers that only counted on.** Page numbers, citations and references are ignored and named in a

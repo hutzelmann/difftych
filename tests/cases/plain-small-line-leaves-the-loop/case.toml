@@ -1,0 +1,16 @@
+id = "plain-small-line-leaves-the-loop"
+spec = "levels"
+scenario = "A line of small code gets another indent"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = []
+
+[page.expect.before]
+shifted = [{ text = "s = s * 1.19", by = [-8.47, 0] }]
+
+[page.expect.after]
+shifted = [{ text = "s = s * 1.19", by = [-8.47, 0] }]

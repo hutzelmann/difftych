@@ -170,7 +170,7 @@ earlier page has in `all` and how many of them `stayed`.
 ### Requirement: Codes for what moved or stayed
 A note of a page pair about content that moved, or about how much changed, SHALL have one of the codes
 
-- `small-shift`: the largest shift below the limit
+- `small-shift`: the largest shift below the limit that has no mark
 - `moved-to-page`: content went to or came from another page
 - `reflowed`: a paragraph breaks at other places
 - `mostly-changed`: hardly anything stayed

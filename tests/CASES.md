@@ -156,6 +156,7 @@ Those of the first table were wrong when they were found; `waiting.toml` lists t
 | Title, logo and side bar light up on the second half of a slide that was split | `plain-slide-split-in-two` |
 | Most of the page lights up when a DRAFT stamp behind the text goes | `plain-draft-stamp-removed` |
 | The side bar of a changed slide goes to the new slide beside it | `plain-slide-rewritten-beside-a-new-one` |
+| Two small lines that change places have no mark, nor does a line, tick or point that gets another place by a small move | `plain-small-steps-swapped`, `plain-small-line-leaves-the-loop`, `plain-small-tick-at-another-answer`, `plain-point-on-a-number-line`; what must stay without a mark: `plain-small-step-goes-to-the-end`, `plain-small-pushes` |
 
 | What a program does in its own way | Proven by |
 | --- | --- |
