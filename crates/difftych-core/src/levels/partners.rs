@@ -27,6 +27,8 @@ const LOOKS: f32 = 0.3;
 const NEEDED: [f32; 3] = [2.0, 1.4, 1.0];
 /// The same for what found no partner on another page either.
 const LEFT: [f32; 3] = [1.0, 0.8, 0.8];
+/// How often at most the free items are gone through, since what just found a partner may be followed too.
+const FOLLOWING: usize = 4;
 /// A word that went no further is the same one, whatever happened around it, in pt.
 pub const CLOSE: f32 = 8.0;
 const LEAD: f32 = 0.15;
@@ -62,10 +64,10 @@ impl Search {
     }
 }
 
-fn rounds(links: &mut Links<'_, '_>, search: &Search, needed: &[f32], is_end: bool) {
+fn rounds(links: &mut Links<'_, '_>, search: &Search, needed_in: &[f32], is_end: bool) {
     let pairs = &search.pairs;
-    for (round, needed) in needed.iter().enumerate() {
-        let last = is_end && round == 2;
+    for (round, needed) in needed_in.iter().enumerate() {
+        let last = is_end && round + 1 == needed_in.len();
         let mut open: Vec<Pair> = pairs
             .iter()
             .filter(|(before, after)| links.is_free(*before, *after))
@@ -98,7 +100,7 @@ fn rounds(links: &mut Links<'_, '_>, search: &Search, needed: &[f32], is_end: bo
 
 /// Lets free items go the way of the things around them when their counterpart stands there.
 pub fn follow(links: &mut Links<'_, '_>, search: &Search) {
-    for _ in 0..4 {
+    for _ in 0..FOLLOWING {
         let mut found = false;
         for before in 0..links.before().len() {
             if links.before()[before].is_some() {

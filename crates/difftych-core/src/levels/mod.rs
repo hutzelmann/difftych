@@ -1,24 +1,29 @@
 //! The levels of all that stands on pages that belong together.
 //!
-//! In this order:
+//! In the order of [`compare`]; each step builds on the partners that the ones before it found:
 //!
-//! 1. `objects`, `frames`, `items`: words and drawings, with equal numbers for equal contents,
-//! 2. `lines`: whole lines that stayed the same or nearly so, also over the end of a page,
-//! 3. `wording`: which rows of one wording are two rows and share cells by chance only,
-//! 4. `partners`: partners on pages that belong together, by what stands around each thing,
-//! 5. `stays`: titles, logos and bars that stand where they stood, also on a second partner page,
-//! 6. `travel`: partners on other pages, for text and figures that are free so far,
+//! 1. `frames`, `objects`, `items`: words and drawings, with equal numbers for equal contents,
+//! 2. `lines`, `wording`: whole lines that stayed the same or nearly so, also over the end of a page, and
+//!    which rows of one wording are two rows and share cells by chance only,
+//! 3. `partners`, first part (`sure`): partners on pages that belong together, by what stands around each
+//!    thing, as far as much speaks for them,
+//! 4. `stays`: titles, logos and bars that stand where they stood, also on a second partner page,
+//! 5. `travel`: partners on other pages, for text and figures that are free so far,
+//! 6. `partners`, second part (`rest`): what found no partner on another page either and has less that
+//!    speaks for it,
 //! 7. `gaps`, `signs`: single words between words that have a partner, and formulas whose spaces
 //!    stretched with their line,
-//! 8. `noise`: numbers that only counted on, by the rules `page_numbers`, `citations`, `references`
+//! 8. `noise`: numbers that only counted on, by the rules `references`, `citations` and `page_numbers`
 //!    and the `slots` they stand in,
 //! 9. `rules`, `borders`, `heads`, `parts`: the lines of tables, by the rows and columns they belong to,
 //!    also a single line below a head and the lines on the next page,
-//! 10. `stripes`, `underlines`: the grounds of rows, which alternate when a row was added, and lines
-//!     under words that broke elsewhere, piece by piece with their words,
-//! 11. `marks`, `dress`, `bars`, `highlights`, `order`: frames and lines that grew, words that got or
-//!     lost a line or a bar, what came to lie on top,
-//! 12. `spots`, `regions`, `pieces`, `notes`, `causes`: what the reader gets.
+//! 10. `stripes`: the grounds of rows, which alternate when a row was added,
+//! 11. `underlines`: lines under words that broke elsewhere, piece by piece with their words,
+//! 12. `marks`, first part (`join_resized`): drawings that became larger or smaller by less than anybody
+//!     sees. From here on nothing gets another partner,
+//! 13. `marks`, second part (`Marks::new`), with `bars`, `dress`, `order` and `highlights`: what counts as
+//!     changed. Frames and lines that grew, what came to lie on top, words that got or lost a line or a bar,
+//! 14. `spots`, `regions`, `pieces`, `notes`, `causes`: what the reader gets.
 
 mod align;
 mod bars;

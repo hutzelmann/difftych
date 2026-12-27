@@ -46,17 +46,19 @@ pub fn ignore(
 ) -> Vec<Ruled> {
     let slots = Slots::new(&links.sides, pairs);
     let is_on = |rule| !settings.without.contains(&rule);
+    let citations = is_on(Rule::Citations).then(|| citations::Known::new(links.sides));
+    let page_numbers = is_on(Rule::PageNumbers).then(|| page_numbers::Known::new(links.sides, facts));
     let mut found = Vec::new();
     // A number may stand beside another one, so what the first round joins helps the second one.
     for _ in 0..2 {
         if is_on(Rule::References) {
             references::ignore(links, facts, &slots, &mut found);
         }
-        if is_on(Rule::Citations) {
-            citations::ignore(links, facts, &slots, &mut found);
+        if let Some(known) = &citations {
+            known.ignore(links, facts, &slots, &mut found);
         }
-        if is_on(Rule::PageNumbers) {
-            page_numbers::ignore(links, facts, &slots, pairs, &mut found);
+        if let Some(known) = &page_numbers {
+            known.ignore(links, (facts, &slots), pairs, &mut found);
         }
     }
     found

@@ -42,28 +42,47 @@ struct Names {
 /// The baseline of a word and its left or right end, in whole pt. A number that gets wider keeps one.
 type Spot = (i32, i32, bool);
 
-pub fn ignore(
-    links: &mut Links<'_, '_>,
-    facts: &Facts<'_>,
-    slots: &Slots,
-    pairs: &[(usize, usize)],
-    found: &mut Vec<Ruled>,
-) {
-    let names = Sides {
-        before: names(facts.documents.before, links.sides.before, facts.running),
-        after: names(facts.documents.after, links.sides.after, facts.running),
-    };
-    let has_digit =
-        |item: &usize| text(links.sides.before, *item).contains(|sign: char| sign.is_ascii_digit());
-    let numbers: Vec<usize> = (0..links.before().len()).filter(has_digit).collect();
-    for item in numbers {
-        let ends = slots.of(links, (item, item)).into_iter().flat_map(|slot| slot.ends());
-        let partner = ends.into_iter().find(|other| is_named(links, facts, (&names, slots), (item, *other)));
-        if let Some(other) = partner {
-            join_kept(links, pairs, (item, other), found);
+/// What does not depend on the partners, so it is found once for all rounds.
+pub struct Known {
+    names: Sides<Names>,
+    /// The printed page numbers.
+    counted: Sides<Counted>,
+}
+
+impl Known {
+    pub fn new(sides: Sides<&Side<'_>>, facts: &Facts<'_>) -> Self {
+        let (old, new) = (facts.documents.before, facts.documents.after);
+        Self {
+            names: Sides {
+                before: names(old, sides.before, facts.running),
+                after: names(new, sides.after, facts.running),
+            },
+            counted: Sides {
+                before: counted(facts, old, sides.before),
+                after: counted(facts, new, sides.after),
+            },
         }
     }
-    by_place(links, facts, pairs, found);
+
+    pub fn ignore(
+        &self,
+        links: &mut Links<'_, '_>,
+        (facts, slots): (&Facts<'_>, &Slots),
+        pairs: &[(usize, usize)],
+        found: &mut Vec<Ruled>,
+    ) {
+        let has_digit =
+            |item: &usize| text(links.sides.before, *item).contains(|sign: char| sign.is_ascii_digit());
+        let numbers: Vec<usize> = (0..links.before().len()).filter(has_digit).collect();
+        for item in numbers {
+            let ends = slots.of(links, (item, item)).into_iter().flat_map(|slot| slot.ends());
+            let named = |other: &usize| is_named(links, facts, (&self.names, slots), (item, *other));
+            if let Some(other) = ends.into_iter().find(named) {
+                join_kept(links, pairs, (item, other), found);
+            }
+        }
+        by_place(links, (facts, &self.counted), pairs, found);
+    }
 }
 
 /// Joins two numbers. A page that was split has a number on both parts, so one that stayed at its place
@@ -202,12 +221,13 @@ fn stands_free(side: &Side<'_>, item: usize) -> bool {
 }
 
 /// Numbers in headers and footers.
-fn by_place(links: &mut Links<'_, '_>, facts: &Facts<'_>, pairs: &[(usize, usize)], found: &mut Vec<Ruled>) {
+fn by_place(
+    links: &mut Links<'_, '_>,
+    (facts, counted): (&Facts<'_>, &Sides<Counted>),
+    pairs: &[(usize, usize)],
+    found: &mut Vec<Ruled>,
+) {
     let (old, new) = (links.sides.before, links.sides.after);
-    let counted = Sides {
-        before: counted(facts, facts.documents.before, old),
-        after: counted(facts, facts.documents.after, new),
-    };
     // The whole word, since the day of a date may be the number of pages too.
     let is_total =
         |number: &Number, counted: &Counted| matches!(number.values[..], [value] if counted.is_total(value));

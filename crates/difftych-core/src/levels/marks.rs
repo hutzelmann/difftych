@@ -71,12 +71,16 @@ pub struct Marks {
 }
 
 impl Marks {
+    /// Needs all partners as they stay, so it comes after [`join_resized`]. The order of the steps matters:
+    /// a drawing that is quiet is no reason for a later step to mark something else.
     pub fn new(
         links: &Links<'_, '_>,
         borders: &Borders,
         (stripes, lines): (Stripes, Underlines),
         pairs: &[(usize, usize)],
     ) -> Self {
+        // Of the partners: whatever has none that looks the same counts as changed until a step says why
+        // it differs.
         let changed =
             |links: &[Option<Link>]| links.iter().map(|link| link.is_none_or(|link| !link.same)).collect();
         let mut marks = Self {
@@ -91,8 +95,12 @@ impl Marks {
             alternate: stripes.alternate,
             cells: stripes.cells,
         };
+        // Of the marks so far: the words without a partner that looks the same. They are the reason why the
+        // lines of a table grew. Lines without such a reason wait for the last step and are quiet till then.
         let waiting: Vec<Waiting<'_>> =
             borders.grown.iter().filter_map(|grown| marks.table(links, grown, pairs)).collect();
+        // Of `borders`, `stripes` and `underlines`: what they found to differ only because of something else.
+        // The steps below must know it, or they take such lines and grounds for frames or bars.
         marks.tables.extend(stripes.grown);
         marks.hush_all(&borders.continued);
         for item in stripes.quiet.before.into_iter().chain(lines.quiet.before) {
@@ -102,12 +110,20 @@ impl Marks {
             (marks.quiet.after[item], marks.changed.after[item]) = (true, false);
         }
         for pair in pairs {
+            // Of the steps above: which drawings are still open, and the changed words, since a frame grew
+            // with these.
             marks.stretched(links, borders, *pair);
+            // Of `stretched` only that it is done with these pages: a word that merely came to lie on top
+            // is no reason why its frame grew.
             for (before, after) in order::turned(links, *pair, &lines.at_ends) {
                 (marks.changed.before[before], marks.changed.after[after]) = (true, true);
             }
         }
+        // Of all steps above: the lines and bars that are still changed, since the words at them get a mark.
+        // Those of tables and those that grew are quiet by now.
         highlights::mark(links, &mut marks.changed, &marks.quiet);
+        // Of `order` and `highlights`: the last changed words, any of which may be the reason that the
+        // waiting lines lack.
         waiting.into_iter().for_each(|waiting| marks.release(links, waiting));
         marks
     }

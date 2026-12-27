@@ -4,6 +4,7 @@
 //! in brackets may be no citation at all. So the new number must be that which the work has in the list
 //! or behind the link.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use difftych_model::{Document, Target};
@@ -41,29 +42,49 @@ struct Found {
     entries: BTreeSet<usize>,
 }
 
-pub fn ignore(links: &mut Links<'_, '_>, facts: &Facts<'_>, slots: &Slots, found: &mut Vec<Ruled>) {
-    let sides = Sides { before: Found::new(links.sides.before), after: Found::new(links.sides.after) };
-    let mut pairs: Vec<(usize, usize)> = Vec::new();
-    for (index, citation) in sides.before.all.iter().enumerate() {
-        let ends = (citation.words[0], citation.words[citation.words.len() - 1]);
-        let near = slots.of(links, ends).into_iter().flat_map(|slot| slot.ends());
-        let partner = |word: usize| links.before()[word].map(|link| link.item);
-        let other = near
-            .chain(partner(ends.0))
-            .filter_map(|word| sides.after.of_word.get(&word).copied())
-            .find(|other| fits(citation, &sides.after.all[*other]));
-        pairs.extend(other.map(|other| (index, other)));
+/// What does not depend on the partners, so it is found once for all rounds.
+pub struct Known {
+    found: Sides<Found>,
+    /// The entries on pages that look the same. They are read only when a number differs.
+    same: OnceCell<Sides<Vec<(usize, u32)>>>,
+}
+
+impl Known {
+    pub fn new(sides: Sides<&Side<'_>>) -> Self {
+        let found = Sides { before: Found::new(sides.before), after: Found::new(sides.after) };
+        Self { found, same: OnceCell::new() }
     }
-    if pairs.iter().all(|(old, new)| sides.before.all[*old].numbers == sides.after.all[*new].numbers) {
-        return;
-    }
-    let numbering = Numbering::new(&sides, &pairs, links, facts);
-    for (old, new) in &pairs {
-        let (before, after) = (&sides.before.all[*old], &sides.after.all[*new]);
-        let same_writing = || links.same_writing(before.words[0], after.words[0], false);
-        let is_same = before.numbers == after.numbers;
-        if !is_same && same_writing() && numbering.allows(&sides, links.sides, facts, (*old, *new)) {
-            join(links, Rule::Citations, (&before.words, &after.words), found);
+
+    pub fn ignore(
+        &self,
+        links: &mut Links<'_, '_>,
+        facts: &Facts<'_>,
+        slots: &Slots,
+        found: &mut Vec<Ruled>,
+    ) {
+        let sides = &self.found;
+        let mut pairs: Vec<(usize, usize)> = Vec::new();
+        for (index, citation) in sides.before.all.iter().enumerate() {
+            let ends = (citation.words[0], citation.words[citation.words.len() - 1]);
+            let near = slots.of(links, ends).into_iter().flat_map(|slot| slot.ends());
+            let partner = |word: usize| links.before()[word].map(|link| link.item);
+            let other = near
+                .chain(partner(ends.0))
+                .filter_map(|word| sides.after.of_word.get(&word).copied())
+                .find(|other| fits(citation, &sides.after.all[*other]));
+            pairs.extend(other.map(|other| (index, other)));
+        }
+        if pairs.iter().all(|(old, new)| sides.before.all[*old].numbers == sides.after.all[*new].numbers) {
+            return;
+        }
+        let numbering = Numbering::new(self, &pairs, links, facts);
+        for (old, new) in &pairs {
+            let (before, after) = (&sides.before.all[*old], &sides.after.all[*new]);
+            let same_writing = || links.same_writing(before.words[0], after.words[0], false);
+            let is_same = before.numbers == after.numbers;
+            if !is_same && same_writing() && numbering.allows(sides, links.sides, facts, (*old, *new)) {
+                join(links, Rule::Citations, (&before.words, &after.words), found);
+            }
         }
     }
 }
@@ -102,8 +123,8 @@ enum Entry {
 }
 
 impl Numbering {
-    fn new(found: &Sides<Found>, pairs: &[(usize, usize)], links: &Links<'_, '_>, facts: &Facts<'_>) -> Self {
-        let (before, after) = (&found.before, &found.after);
+    fn new(known: &Known, pairs: &[(usize, usize)], links: &Links<'_, '_>, facts: &Facts<'_>) -> Self {
+        let (before, after) = (&known.found.before, &known.found.after);
         let mut linked = BTreeMap::new();
         // A link to the work also tells the number of an entry that stands alone on its page.
         for (old, new) in pairs {
@@ -138,10 +159,10 @@ impl Numbering {
                 origins.insert(new, old);
             }
         }
-        let same = same_pages(links, facts);
+        let same = known.same.get_or_init(|| same_pages(links.sides, facts));
         let lists = Sides {
-            before: before.lists(links.sides.before, entries.iter().map(|pair| pair.0), same.before),
-            after: after.lists(links.sides.after, entries.iter().map(|pair| pair.1), same.after),
+            before: before.lists(links.sides.before, entries.iter().map(|pair| pair.0), &same.before),
+            after: after.lists(links.sides.after, entries.iter().map(|pair| pair.1), &same.after),
         };
         Self { partners, origins, linked, lists }
     }
@@ -197,7 +218,7 @@ fn entry(lists: &[List], at: Place, number: u32) -> Option<Entry> {
 }
 
 /// The entries on pages that look the same, each with its page and its number, as far as they were read.
-fn same_pages(links: &Links<'_, '_>, facts: &Facts<'_>) -> Sides<Vec<(usize, u32)>> {
+fn same_pages(sides: Sides<&Side<'_>>, facts: &Facts<'_>) -> Sides<Vec<(usize, u32)>> {
     let entries = |side: &Side<'_>, pages: BTreeSet<usize>| {
         let is_other = |page: &usize| side.on(*page).is_empty();
         let groups = pages.into_iter().filter(is_other).map(|page| (page, 0)).collect();
@@ -210,8 +231,8 @@ fn same_pages(links: &Links<'_, '_>, facts: &Facts<'_>) -> Sides<Vec<(usize, u32
         found.entries.iter().map(entry).collect()
     };
     Sides {
-        before: entries(links.sides.before, facts.partners.iter().map(|pair| pair.0).collect()),
-        after: entries(links.sides.after, facts.partners.iter().map(|pair| pair.1).collect()),
+        before: entries(sides.before, facts.partners.iter().map(|pair| pair.0).collect()),
+        after: entries(sides.after, facts.partners.iter().map(|pair| pair.1).collect()),
     }
 }
 
@@ -301,19 +322,14 @@ impl Found {
 
     /// The lists of references: what [`Found::entries`] found, `more`, and the entries on pages that
     /// look the `same`. A number that does not count on starts another list.
-    fn lists(
-        &self,
-        side: &Side<'_>,
-        more: impl Iterator<Item = usize>,
-        same: Vec<(usize, u32)>,
-    ) -> Vec<List> {
+    fn lists(&self, side: &Side<'_>, more: impl Iterator<Item = usize>, same: &[(usize, u32)]) -> Vec<List> {
         let own: BTreeSet<usize> = self.entries.iter().copied().chain(more).collect();
         let own = own.into_iter().map(|index| {
             let citation = &self.all[index];
             let place = (side.items[citation.words[0]].page, index);
             (place, citation.numbers[0], Entry::Compared(index))
         });
-        let same = same.into_iter().map(|(page, number)| ((page, 0), number, Entry::Same));
+        let same = same.iter().map(|(page, number)| ((*page, 0), *number, Entry::Same));
         let mut entries: Vec<(Place, u32, Entry)> = own.chain(same).collect();
         // Those of one page stay in their order.
         entries.sort_by_key(|entry| entry.0);
