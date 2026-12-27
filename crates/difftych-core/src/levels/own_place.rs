@@ -8,6 +8,7 @@
 
 use difftych_model::Rect;
 
+use super::blocks::Blocks;
 use super::items::Side;
 use super::links::{Links, alike, far};
 use super::marks::Marks;
@@ -25,6 +26,8 @@ const OWN_SIZE: f32 = 0.5;
 const START: f32 = 0.5;
 /// The next line is at most so far away, by the height of a line.
 const NEXT: f32 = 2.0;
+/// The same for a line that may tell the indent. An empty line may lie between, also at low letters.
+const TELLS: f32 = 2.5;
 /// Middles of things in one row differ by less, by the height of the word.
 const ROW: f32 = 0.3;
 /// Drawings so near to each other are one figure, and one so near to words goes with them, in pt.
@@ -82,6 +85,7 @@ pub fn find(links: &Links<'_, '_>, marks: &Marks, pairs: &[(usize, usize)], limi
 struct Page {
     parts: Vec<Part>,
     things: Vec<Thing>,
+    blocks: Blocks,
     /// The boxes of what changed, before and after, also of what only grew with it.
     changed: [Vec<Rect>; 2],
     limit: f32,
@@ -138,7 +142,8 @@ impl Page {
             boxes(after, j, [&marks.changed.after, &marks.quiet.after]),
         ];
         let things = before.on(i).filter_map(thing).collect();
-        Self { parts, things, changed, limit }
+        let blocks = Blocks::new([(before, i), (after, j)], |item| partner(item).map(|(partner, _)| partner));
+        Self { parts, things, blocks, changed, limit }
     }
 
     /// The earlier items of all parts that got another place.
@@ -152,10 +157,12 @@ impl Page {
         // How far changed words pushed the lines they stand in. A column or list goes along as a whole.
         let pushed: Vec<f32> =
             self.parts.iter().filter(|part| self.is_pushed(part, DOWN)).map(|part| part.by[0]).collect();
+        let indented = moved.iter().filter(|part| self.changes_indent(part, &pushed));
+        let indented = self.blocks.indented(&indented.map(|part| part.items[0]).collect::<Vec<_>>());
         let is_misplaced = |part: &&Part| {
-            self.changes_order(part)
+            part.items.iter().any(|item| indented.contains(item))
+                || self.changes_order(part)
                 || self.changes_row(part, &pushed)
-                || self.changes_indent(part, &pushed)
                 || self.moves_in_figure(part)
         };
         moved.into_iter().filter(is_misplaced).flat_map(|part| part.items.iter().copied()).collect()
@@ -240,7 +247,7 @@ impl Page {
             };
             let height = old.height();
             let lines = self.parts.iter().filter(|other| other.letters > 0 && !same_way(other.by[0]));
-            let near = lines.filter(|other| (-0.5 * height..=NEXT * height).contains(&gap(other)));
+            let near = lines.filter(|other| (-0.5 * height..=TELLS * height).contains(&gap(other)));
             near.min_by(|a, b| gap(a).total_cmp(&gap(b)))
         };
         [true, false].into_iter().filter_map(next).any(|other| {
@@ -381,13 +388,15 @@ mod tests {
 
     impl Sheet {
         fn new() -> Self {
-            Self(Page { parts: Vec::new(), things: Vec::new(), changed: Default::default(), limit: 10.0 })
+            let (blocks, changed) = Default::default();
+            Self(Page { parts: Vec::new(), things: Vec::new(), blocks, changed, limit: 10.0 })
         }
 
         fn part(mut self, look: u32, letters: usize, area: [f32; 4], by: [f32; 2]) -> Self {
             let [left, top, right, bottom] = area;
             let new = Rect::new(left + by[0], top + by[1], right + by[0], bottom + by[1]);
             let areas = [Rect::new(left, top, right, bottom), new];
+            self.0.blocks.add(self.0.parts.len(), areas);
             self.0.parts.push(Part {
                 items: vec![self.0.parts.len()],
                 keys: vec![look],
@@ -464,6 +473,13 @@ mod tests {
         assert_eq!(indented(0.0, 8.0).misplaced(), [0]);
         assert_eq!(indented(8.0, -8.0).misplaced(), [0]);
         assert!(indented(4.0, 8.0).misplaced().is_empty());
+    }
+
+    #[test]
+    fn a_line_behind_an_empty_one_tells_the_indent_too() {
+        let from = |top: f32| Sheet::new().line(1, [0.0, 0.0], [8.0, 0.0]).line(2, [0.0, top], STAYS);
+        assert_eq!(from(34.0).misplaced(), [0]);
+        assert!(from(36.0).misplaced().is_empty());
     }
 
     #[test]

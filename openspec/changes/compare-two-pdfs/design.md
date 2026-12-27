@@ -99,9 +99,14 @@ start difftych, read its answer and show it in their own way.
   Two causes speak against a mark. If something changed in the row, a line got its new start from that,
   and so did all lines that went as far across with it. If the first word of a line ends where a changed
   word ends, or has its middle there, both stand in a column that got wider.
-  Known limits: a node or a point beside a line that changed with it has no mark of its own, only the
-  line; a line of code that gets another indent and another word is marked at that word alone; a label
-  without a drawing that goes elsewhere in a figure, past no other word, gets only the note.
+  A whole block with another margin is only pushed, but lines that got another indent within their block are
+  marked, all of them. The space around them tells the two apart: a block has more of it at its ends than
+  between its lines, and no whole number of empty lines. A loose list is known by its bullets. When the
+  page does not tell, the lines are marked: a hidden change of meaning is worse than a mark too many.
+  Known limits: a single line always counts as a line of a larger block; a node or a point beside a line
+  that changed with it has no mark of its own, only the line; a line of code that gets another indent and
+  another word is marked at that word alone; a label without a drawing that goes elsewhere in a figure,
+  past no other word, gets only the note.
 - **Drawings are compared as drawings.** The same shape may be written down in another way, a pen may
   be turned over, a Type 3 letter may be drawn larger and shrunk again, and a profile may say no more
   than sRGB. None of this can be seen, so it is no change. An image with other pixels has changed as a

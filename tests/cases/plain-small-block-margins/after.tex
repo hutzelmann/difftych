@@ -1,0 +1,30 @@
+\documentclass{article}
+\usepackage[paperwidth=230pt, paperheight=230pt, margin=20pt]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\footnotesize
+The warden keeps a short book of rules for the gates.
+\begin{list}{}{\leftmargin=6pt}
+\item Water that is not needed goes back to the river, \\
+and the last one to leave closes the gate.
+\end{list}
+Three things are done each evening before the lamps go out.
+\begin{list}{\textbullet}{\leftmargin=16pt \labelwidth=5pt \labelsep=5pt}
+\item Read the gauge.
+\item Clean the grid, and put the leaves on the heap behind the shed for the winter.
+\item Lock the shed.
+\end{list}
+The small computer in the shed knows them too.
+\begin{list}{}{\leftmargin=6pt}
+\item
+\begin{verbatim}
+level = read(gauge)
+
+for grid in grids:
+  clean(grid)
+lock(shed)
+\end{verbatim}
+\end{list}
+It writes a line for each evening.
+\end{document}

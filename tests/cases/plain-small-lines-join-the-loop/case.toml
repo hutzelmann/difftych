@@ -1,0 +1,28 @@
+id = "plain-small-lines-join-the-loop"
+spec = "levels"
+scenario = "Several lines of small code get another indent"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = []
+
+[page.expect.before]
+shifted = [
+  { text = "clean(grid)", by = [8.47, 0] },
+  { text = "write(grid)", by = [8.47, 0] },
+  { text = "close(grid)", by = [8.47, 0] },
+  { text = "count(grid)", by = [8.47, 0] },
+  { text = "rest(grid)", by = [8.47, 0] },
+]
+
+[page.expect.after]
+shifted = [
+  { text = "clean(grid)", by = [8.47, 0] },
+  { text = "write(grid)", by = [8.47, 0] },
+  { text = "close(grid)", by = [8.47, 0] },
+  { text = "count(grid)", by = [8.47, 0] },
+  { text = "rest(grid)", by = [8.47, 0] },
+]

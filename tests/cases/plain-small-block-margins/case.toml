@@ -1,0 +1,10 @@
+id = "plain-small-block-margins"
+spec = "levels"
+scenario = "A whole block gets another margin"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+notes = [{ code = "small-shift", by = [6, 0] }]

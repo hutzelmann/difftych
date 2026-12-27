@@ -151,7 +151,7 @@ neighbours that moved less than the limit too,
 - its line starts where the next line does on one side only;
 - it is a drawing, or a node with its words, and stands elsewhere in its figure.
 
-What is only pushed along with its surroundings SHALL get just the note on small shifts.
+What is only pushed SHALL get just the note, as SHALL a whole block with a new margin.
 
 #### Scenario: Two small lines change places
 - **WHEN** two lines in small type change places and each moves by less than the limit
@@ -166,6 +166,16 @@ What is only pushed along with its surroundings SHALL get just the note on small
 #### Scenario: A line of small code gets another indent
 - **WHEN** a line of code moves out of a loop by two spaces, less than the limit
 - **THEN** that line is only shifted, and the others are unchanged
+
+#### Scenario: Several lines of small code get another indent
+- **WHEN** lines of code one below the other, with an empty line among them, move into a loop by two
+  spaces, less than the limit
+- **THEN** each of these lines is only shifted, and the others are unchanged
+
+#### Scenario: A whole block gets another margin
+- **WHEN** a quotation, a list and a listing each move to the right by 6 pt as a whole, and the text
+  between them stays
+- **THEN** the page is unchanged and a note gives the shift
 
 #### Scenario: A tick goes to the next small row
 - **WHEN** a tick goes to the answer in the row above, less than the limit away
