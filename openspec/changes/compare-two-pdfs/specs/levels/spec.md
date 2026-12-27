@@ -182,6 +182,11 @@ What is only pushed SHALL get just the note.
   and the lines of a column beside it stand nearer in height than these sentences
 - **THEN** every line of the listing is only shifted, and the sentences and the other column are unchanged
 
+#### Scenario: A listing on a slide gets another margin
+- **WHEN** a listing on a slide, which starts 0.6 pt to the right of the sentences around it, moves to the
+  right by 6 pt, and the sentences stay
+- **THEN** every line of the listing is only shifted, and the sentences are unchanged
+
 #### Scenario: A block that was not flush gets another margin
 - **WHEN** a list with a margin of 12 pt gets one of 18 pt, and the text around it stays
 - **THEN** the page is unchanged and a note gives the shift

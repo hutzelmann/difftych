@@ -2,7 +2,11 @@
 
 use difftych_model::Rect;
 
-use super::{Page, Part, ROUNDING, SAME_WAY, SEEN, START};
+use super::{Page, Part, ROUNDING, SAME_WAY, SEEN};
+
+/// Lines start flush within so much, in pt. On a slide code starts 0.6 pt to the right of the sentences
+/// around it and a bullet 0.74 pt. The narrowest space in 5 pt print, 1.25 pt, is an indent.
+const FLUSH: f32 = 1.0;
 
 /// The line that tells the indent is at most so far away, by the height of a line. An empty line may lie
 /// between, also at low letters.
@@ -19,7 +23,7 @@ impl Page {
             return false;
         }
         let starts_there =
-            |other: &Part, side: usize| (part.areas[side].left - other.areas[side].left).abs() <= START;
+            |other: &Part, side: usize| (part.areas[side].left - other.areas[side].left).abs() <= FLUSH;
         [true, false]
             .into_iter()
             .filter_map(|is_above| self.next_line(part, is_above))

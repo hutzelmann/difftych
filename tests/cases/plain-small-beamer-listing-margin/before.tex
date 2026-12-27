@@ -1,0 +1,15 @@
+\documentclass{beamer}
+\usepackage{listings}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+\begin{frame}[fragile]{Evening round}
+The computer in the shed follows this loop.
+\begin{lstlisting}[xleftmargin=0pt, basicstyle=\ttfamily\scriptsize]
+level = read(gauge)
+for grid in grids:
+    clean(grid)
+lock(shed)
+\end{lstlisting}
+It writes a line for each evening.
+\end{frame}
+\end{document}

@@ -1,0 +1,27 @@
+id = "plain-small-beamer-listing-margin"
+spec = "levels"
+scenario = "A listing on a slide gets another margin"
+source = ["before.tex", "after.tex"]
+
+# The code starts 0.6 to 0.7 pt to the right of the sentences around it, yet it looks flush with them.
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = []
+
+[page.expect.before]
+shifted = [
+  { text = "level = read(gauge)", by = [5.98, 0] },
+  { text = "for grid in grids:", by = [5.98, 0] },
+  { text = "clean(grid)", by = [5.98, 0] },
+  { text = "lock(shed)", by = [5.98, 0] },
+]
+
+[page.expect.after]
+shifted = [
+  { text = "level = read(gauge)", by = [5.98, 0] },
+  { text = "for grid in grids:", by = [5.98, 0] },
+  { text = "clean(grid)", by = [5.98, 0] },
+  { text = "lock(shed)", by = [5.98, 0] },
+]

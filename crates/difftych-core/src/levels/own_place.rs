@@ -25,8 +25,8 @@ const ROUNDING: f32 = 0.5;
 const SEEN: f32 = 1.0;
 /// Who changes places goes at least so far, by its own size. What is jumped over makes less room.
 const OWN_SIZE: f32 = 0.5;
-/// Lines start at one place within so much, in pt.
-const START: f32 = 0.5;
+/// Words of a column end or have their middles at one place within so much, in pt.
+const IN_COLUMN: f32 = 0.5;
 /// The next line is at most so far away, by the height of a line.
 const NEXT: f32 = 2.0;
 /// Middles of things in one row differ by less, by the height of the word.
@@ -268,7 +268,7 @@ impl Page {
         (0..2).any(|side| {
             let own = &part.first[side];
             self.changed[side].iter().any(|other| {
-                let is_one = |a: f32, b: f32| (a - b).abs() <= START;
+                let is_one = |a: f32, b: f32| (a - b).abs() <= IN_COLUMN;
                 is_one(own.right, other.right) || is_one(own.middle().x, other.middle().x)
             })
         })
@@ -433,6 +433,13 @@ mod tests {
         assert_eq!(indented(0.0, 8.0).misplaced(), [0]);
         assert_eq!(indented(8.0, -8.0).misplaced(), [0]);
         assert!(indented(4.0, 8.0).misplaced().is_empty());
+    }
+
+    #[test]
+    fn code_on_a_slide_starts_flush_but_a_narrow_space_is_an_indent() {
+        assert_eq!(indented(0.74, 6.0).misplaced(), [0]);
+        assert_eq!(indented(0.0, 1.25).misplaced(), [0]);
+        assert!(indented(1.25, 6.0).misplaced().is_empty());
     }
 
     #[test]
