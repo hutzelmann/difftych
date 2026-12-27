@@ -1,0 +1,101 @@
+id = "plain-section-goes-behind-the-next"
+spec = "levels"
+scenario = "A section goes behind the next one"
+source = ["before.tex", "after.tex"]
+
+# Harbour lights goes from page 1 to page 3, and Budget takes its number and its place. The frame below
+# the heading holds a text of its own and moves a little less than the heading, so only the number
+# beside the word Budget could speak for it, and that changed. Page 2 before has text for two pages.
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+rest = "shifted"
+unchanged = ["The year began with rain and a long quiet month."]
+changed = [{ text = "1", nth = 1 }, "2"]
+shifted = [
+  { text = "Harbour lights", other_page = 3 },
+  { text = "open the gate", other_page = 3 },
+  { text = "ring the bell", other_page = 3 },
+  { text = "Budget", by = [0, -145.34] },
+  { text = "The garden needs new soil", by = [0, -143.46] },
+  { text = "Every spring two carts", by = [0, -143.46] },
+]
+
+[page.expect.after]
+rest = "shifted"
+unchanged = ["The year began with rain and a long quiet month."]
+changed = ["1"]
+shifted = [
+  { text = "Budget", by = [0, -145.34] },
+  { text = "The garden needs new soil", by = [0, -143.46] },
+  { text = "Every spring two carts", by = [0, -143.46] },
+  { text = "A third cart", other_page = 2 },
+  { text = "Nets protect the cherries", other_page = 2 },
+]
+
+[[page]]
+before = 2
+after = 1
+status = "changed"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+rest = "shifted"
+shifted = [
+  { text = "Nets protect the cherries", by = [0, 133.50] },
+  { text = "A third cart", by = [0, 133.50] },
+  { text = "Bees live in four hives", other_page = 2 },
+]
+
+[page.expect.after]
+rest = "shifted"
+unchanged = ["The year began with rain and a long quiet month."]
+changed = ["1"]
+shifted = [
+  { text = "Budget", other_page = 1 },
+  { text = "The garden needs new soil", other_page = 1 },
+  { text = "A third cart", by = [0, 133.50] },
+  { text = "Nets protect the cherries", by = [0, 133.50] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+rest = "shifted"
+shifted = [
+  { text = "Nets protect the cherries", other_page = 1 },
+  { text = "Bees live in four hives", by = [0, -143.46] },
+]
+
+[page.expect.after]
+rest = "shifted"
+shifted = [{ text = "Bees live in four hives", by = [0, -143.46] }]
+
+[[page]]
+before = 3
+after = 3
+status = "changed"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+rest = "shifted"
+shifted = [{ text = "Visitors are welcome", by = [0, 139.38] }]
+spots = [[26, 26, 34, 46]]
+
+[page.expect.after]
+rest = "shifted"
+changed = ["2"]
+shifted = [
+  { text = "Harbour lights", other_page = 1 },
+  { text = "ring the bell", other_page = 1 },
+  { text = "Visitors are welcome", by = [0, 139.38] },
+]

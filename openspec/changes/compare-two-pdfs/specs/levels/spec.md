@@ -202,6 +202,12 @@ be changed, and so SHALL two single words that change places there: the line say
 - **THEN** only the added or removed line is changed, and the line that went over is only shifted and
   names the other page
 
+#### Scenario: A section goes behind the next one
+- **WHEN** a numbered section goes to a later page and the section behind it moves up on its own page and
+  takes its number
+- **THEN** only the numbers of both headings are changed, and all other words are only shifted, also
+  the heading that moved up, on every pair its page is in
+
 #### Scenario: An item is removed from a numbered list
 - **WHEN** an item is removed from a numbered list that goes over two pages
 - **THEN** its words are changed before, and the words of the items below are only shifted although

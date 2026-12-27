@@ -232,10 +232,7 @@ fn join_alike(
             }
         }
     }
-    for (i, j) in align_rows(&worths) {
-        if !may_join(old[i], new[j]) {
-            continue;
-        }
+    for (i, j) in align_own(worths, |i, j| may_join(old[i], new[j])) {
         let mut common = weights.held(old[i], new[j]);
         common.retain(|(before, after)| links.is_free(*before, *after));
         // Of two lines side by side one may be another one now, and only share a word or two.
@@ -250,6 +247,26 @@ fn join_alike(
         }
     }
     doubtful
+}
+
+/// Aligns lines and leaves out the pairs that may not be joined. Such pairs hold their lines, so nothing
+/// else gets these, but they do not hold back others: when a section goes to a page behind, the one that
+/// takes its place crosses it, and its heading still belongs to the heading on its own page.
+fn align_own(mut worths: Vec<Vec<f32>>, may_join: impl Fn(usize, usize) -> bool) -> Vec<(usize, usize)> {
+    let found = align_rows(&worths);
+    let (own, others): (Vec<_>, Vec<_>) = found.into_iter().partition(|(i, j)| may_join(*i, *j));
+    if others.is_empty() {
+        return own;
+    }
+    let (old, new): (HashSet<usize>, HashSet<usize>) = others.into_iter().unzip();
+    for (i, worths) in worths.iter_mut().enumerate() {
+        for (j, worth) in worths.iter_mut().enumerate().filter(|(_, worth)| **worth > 0.0) {
+            if old.contains(&i) || new.contains(&j) || !may_join(i, j) {
+                *worth = 0.0;
+            }
+        }
+    }
+    align_rows(&worths)
 }
 
 /// How much each word tells of its line.
@@ -432,4 +449,32 @@ fn below_head(rows: &[Words], down: impl Fn(usize) -> Option<f32>) -> Option<(Ve
     let free: Vec<&Words> = rows[head..].iter().take_while(|row| moved(row).is_none()).collect();
     let below = moved(rows.get(head + free.len())?)?;
     (above.abs() > PUSHED).then_some((free, below - above))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::align_own;
+
+    #[test]
+    fn a_pair_that_may_not_be_joined_does_not_hold_back_one_that_crosses_it() {
+        // The first line went to another page (column 1), the second one is the only line left here.
+        let worths = vec![vec![0.0, 0.5], vec![0.3, 0.0]];
+        assert_eq!(align_own(worths, |_, j| j == 0), [(1, 0)]);
+    }
+
+    #[test]
+    fn a_line_that_belongs_to_another_page_gets_no_partner_here() {
+        // The earlier line is like one on this page, but more like the one on the other page.
+        let worths = vec![vec![0.3, 0.5]];
+        assert_eq!(align_own(worths, |_, j| j == 0), []);
+        // The same for a line that came from elsewhere.
+        let worths = vec![vec![0.3], vec![0.5]];
+        assert_eq!(align_own(worths, |i, _| i == 0), []);
+    }
+
+    #[test]
+    fn lines_of_other_pages_are_never_joined() {
+        let worths = vec![vec![0.0, 0.0, 0.5], vec![0.0, 0.4, 0.0], vec![0.3, 0.0, 0.0]];
+        assert_eq!(align_own(worths, |_, j| j == 0), [(2, 0)]);
+    }
 }
