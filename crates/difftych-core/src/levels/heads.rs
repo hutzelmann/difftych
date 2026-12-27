@@ -8,6 +8,7 @@
 use difftych_model::Rect;
 
 use super::items::Side;
+use super::rows::{Words, rows_in};
 use super::rules::size;
 
 /// The space between two columns is at least so wide, in em. That between two words is a third.
@@ -20,8 +21,6 @@ const ALIGNED: f32 = 0.05;
 const BEYOND: f32 = 0.05;
 /// So near beside the line stand no words in the rows of its table. In running text they do, in em.
 const FREE: f32 = 0.5;
-/// Words whose baselines differ by no more stand in one row, in em.
-const ROW: f32 = 0.2;
 /// So near is the next row, in em.
 const NEAR: f32 = 2.0;
 
@@ -52,12 +51,7 @@ pub fn is_in_table(side: &Side<'_>, page: usize, line: &Rect) -> bool {
 /// no more words there.
 fn find(side: &Side<'_>, page: usize, line: &Rect) -> Option<(Rect, bool)> {
     let middle = |i: usize| side.items[i].area.middle();
-    let is_there = |i: &usize| side.items[*i].is_word() && (line.left..=line.right).contains(&middle(*i).x);
-    let mut words: Vec<usize> = side.on(page).filter(is_there).collect();
-    let down = |i: usize| side.items[i].at.y;
-    words.sort_by(|a, b| down(*a).total_cmp(&down(*b)).then(a.cmp(b)));
-    let in_row = |a: &usize, b: &usize| down(*b) - down(*a) <= ROW * size(side, *a);
-    let lines: Vec<&[usize]> = words.chunk_by(in_row).collect();
+    let lines = rows_in(side, page, &Rect { top: f32::MIN, bottom: f32::MAX, ..*line });
     let split = lines.partition_point(|row| middle(row[0]).y < line.middle().y);
     let rows = |is_narrow: bool| {
         let mut rows = Rows { is_narrow, spaces: Vec::new(), area: None, full: 0, em: 0.0 };
@@ -89,7 +83,7 @@ fn is_alone(side: &Side<'_>, page: usize, line: &Rect, rows: &Rect) -> bool {
 impl Rows {
     /// Adds rows, the nearest first, as long as one follows the other and a space goes through them. The
     /// last one must have words in two columns.
-    fn add<'w>(&mut self, side: &Side<'_>, line: Rect, rows: impl Iterator<Item = &'w &'w [usize]>) {
+    fn add<'w>(&mut self, side: &Side<'_>, line: Rect, rows: impl Iterator<Item = &'w Words>) {
         let (mut last, mut open) = (line, None::<Rect>);
         for row in rows {
             let mut areas: Vec<Rect> = row.iter().map(|word| side.items[*word].area).collect();

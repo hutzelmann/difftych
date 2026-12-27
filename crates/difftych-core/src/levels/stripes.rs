@@ -14,7 +14,8 @@ use difftych_model::{Paint, Rect};
 use super::borders::{Borders, is_as_long, link_pieces};
 use super::items::Side;
 use super::links::{Link, Links};
-use super::rules::{Rules, paint};
+use super::rows::rows_in;
+use super::rules::{Rules, paint, size};
 use crate::result::Sides;
 
 /// The grounds of one table end at the same places within so much, in pt.
@@ -27,8 +28,6 @@ const ROW: [f32; 2] = [0.5, 1.6];
 const REACH: f32 = 1.3;
 /// So far above the first ground a new row may stand that made the stripes alternate.
 const HEAD: f32 = 4.0;
-/// Words whose baselines differ by no more stand in one line, in em.
-const LINE: f32 = 0.2;
 /// A wider gap divides the cells of a line, in em.
 const CELL: f32 = 1.0;
 
@@ -263,7 +262,7 @@ impl<'l, 's, 'a> Half<'l, 's, 'a> {
     /// has words in all cells.
     fn is_broken_row(&self, page: usize, between: &Rect) -> bool {
         let cells: Vec<usize> =
-            self.lines(self.words(page, between)).iter().map(|line| self.cells_of(line)).collect();
+            rows_in(self.side, page, between).iter().map(|line| self.cells_of(line)).collect();
         let most = cells.iter().max();
         cells.iter().filter(|cells| Some(*cells) == most).count() == 1
     }
@@ -272,29 +271,16 @@ impl<'l, 's, 'a> Half<'l, 's, 'a> {
     fn cells_of(&self, line: &[usize]) -> usize {
         let mut areas: Vec<Rect> = line.iter().map(|word| self.side.items[*word].area).collect();
         areas.sort_by(|a, b| a.left.total_cmp(&b.left));
-        let wide = CELL * line.first().map_or(0.0, |word| self.size(*word));
+        let wide = CELL * line.iter().map(|word| size(self.side, *word)).fold(0.0, f32::max);
         1 + areas.windows(2).filter(|two| two[1].left - two[0].right > wide).count()
-    }
-
-    /// Words by lines, from top to bottom.
-    fn lines(&self, mut words: Vec<usize>) -> Vec<Vec<usize>> {
-        let down = |word: &usize| self.side.items[*word].at.y;
-        words.sort_by(|a, b| down(a).total_cmp(&down(b)).then(a.cmp(b)));
-        words.chunk_by(|a, b| down(b) - down(a) <= LINE * self.size(*a)).map(<[usize]>::to_vec).collect()
-    }
-
-    fn size(&self, word: usize) -> f32 {
-        self.side.word(word).map_or(0.0, |word| word.size)
     }
 
     /// The words of a page whose middle lies in a box.
     fn words(&self, page: usize, area: &Rect) -> Vec<usize> {
-        self.side.on(page).filter(|i| self.side.items[*i].is_word() && self.is_in(*i, area)).collect()
-    }
-
-    fn is_in(&self, word: usize, area: &Rect) -> bool {
-        let middle = self.side.items[word].area.middle();
-        (area.left..=area.right).contains(&middle.x) && (area.top..=area.bottom).contains(&middle.y)
+        self.side
+            .on(page)
+            .filter(|i| self.side.items[*i].is_word() && self.side.items[*i].is_in(area))
+            .collect()
     }
 
     fn bands(&self) -> impl Iterator<Item = usize> {
@@ -349,7 +335,7 @@ impl<'l, 's, 'a> Half<'l, 's, 'a> {
         let page = other.side.items[*first].page;
         let is_like = |there: &&Table<'_>| {
             there.page == page
-                && other.is_in(*first, &other.head(there))
+                && other.side.items[*first].is_in(&other.head(there))
                 && (table.is_striped || there.is_striped)
                 && self.is_stripe(table, color, there)
                 && other.is_stripe(there, color, table)
@@ -397,9 +383,7 @@ impl<'l, 's, 'a> Half<'l, 's, 'a> {
                 partner.page == there && partner.area.middle().y < top
             })
         };
-        self.lines(self.words(page, area))
-            .iter()
-            .any(|line| 2 * line.iter().filter(stays).count() <= line.len())
+        rows_in(self.side, page, area).iter().any(|line| 2 * line.iter().filter(stays).count() <= line.len())
     }
 }
 

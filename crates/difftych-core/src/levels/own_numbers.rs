@@ -7,11 +7,9 @@ use difftych_model::{Document, Page};
 
 use super::noise::parts;
 use super::page_words::may_stand_beside;
+use super::rows::level_rows;
 use crate::compare::Pages;
 use crate::pages::{Number, Running, is_outermost, numbers_in};
-
-/// Words on one line may differ by so much in height, in pt.
-const LINE: f32 = 1.0;
 
 /// The pages that have their own name in the header or footer or as the outermost line, from 0.
 /// `pages` are all that were read, since those that look the same tell it too.
@@ -30,12 +28,15 @@ pub fn printing(document: &Document, pages: &Pages, running: &Running) -> BTreeS
 
 /// Whether a name is alone in the outermost line, or with a word such as "page".
 fn is_at_edge(page: &Page, name: &str) -> bool {
-    page.words.iter().enumerate().any(|(index, word)| {
-        let is_name = !word.hidden && parts(&word.text).1 == name && is_outermost(page, index);
-        is_name
-            && page.words.iter().enumerate().all(|(other, beside)| {
-                let is_elsewhere = other == index || (beside.origin.y - word.origin.y).abs() > LINE;
-                is_elsewhere || beside.hidden || may_stand_beside(&beside.text)
-            })
+    let words = || page.words.iter().enumerate().filter(|(_, word)| !word.hidden);
+    let mut names =
+        words().filter(|(index, word)| parts(&word.text).1 == name && is_outermost(page, *index)).peekable();
+    if names.peek().is_none() {
+        return false;
+    }
+    let rows = level_rows(words());
+    names.any(|(index, _)| {
+        let mut row = rows.iter().filter(|row| row.contains(&index)).flatten();
+        row.all(|other| *other == index || may_stand_beside(&page.words[*other].text))
     })
 }

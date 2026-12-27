@@ -3,7 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use difftych_model::{Point, Word};
+use difftych_model::{Point, Rect, Word};
+
+use super::items::Side;
 
 /// A wider gap divides a line, in em.
 const GAP: f32 = 1.2;
@@ -47,6 +49,23 @@ struct Along {
     is_sign: bool,
 }
 
+impl Along {
+    /// A word where the text runs along `way`.
+    fn new(index: usize, word: &Word, way: Point) -> Self {
+        let along = |point: Point| point.x * way.x + point.y * way.y;
+        let across = |point: Point| point.y * way.x - point.x * way.y;
+        Self {
+            index,
+            from: along(word.origin),
+            to: along(word.end),
+            down: across(word.origin),
+            middle: across(word.ink.middle()),
+            size: word.size,
+            is_sign: word.text.chars().count() <= SIGNS && !word.text.contains(char::is_alphanumeric),
+        }
+    }
+}
+
 struct Line {
     words: Vec<Along>,
 }
@@ -86,22 +105,10 @@ pub fn order(words: &[&Word]) -> Order {
     let mut directions: BTreeMap<(i32, i32), Vec<Along>> = BTreeMap::new();
     for (index, word) in words.iter().enumerate() {
         let way = direction(word);
-        let along = |point: Point| point.x * way.x + point.y * way.y;
-        let across = |point: Point| point.y * way.x - point.x * way.y;
         let key = ((way.x * 50.0).round() as i32, (way.y * 50.0).round() as i32);
-        let placed = Along {
-            index,
-            from: along(word.origin),
-            to: along(word.end),
-            down: across(word.origin),
-            middle: across(word.ink.middle()),
-            size: word.size,
-            is_sign: word.text.chars().count() <= SIGNS && !word.text.contains(char::is_alphanumeric),
-        };
-        directions.entry(key).or_default().push(placed);
+        directions.entry(key).or_default().push(Along::new(index, word, way));
     }
     let mut places = vec![Place::default(); words.len()];
-    let indices = |words: &[Along]| words.iter().map(|word| word.index).collect::<Words>();
     let (mut all_rows, mut all_lines) = (Vec::new(), Vec::new());
     for words in directions.into_values() {
         let rows = rows(words);
@@ -120,6 +127,23 @@ pub fn order(words: &[&Word]) -> Order {
         }
     }
     Order { places, rows: all_rows, lines: all_lines }
+}
+
+/// The rows of the words of a page whose middle lies in a box, from top to bottom, as items. A row of a
+/// table is level, whichever way the words in its cells run.
+pub fn rows_in(side: &Side<'_>, page: usize, area: &Rect) -> Vec<Words> {
+    let is_in = |i: &usize| side.items[*i].is_word() && side.items[*i].is_in(area);
+    level_rows(side.on(page).filter(is_in).filter_map(|i| Some((i, side.word(i)?))))
+}
+
+/// The rows of words with their numbers, from top to bottom, whichever way the words run.
+pub fn level_rows<'w>(words: impl Iterator<Item = (usize, &'w Word)>) -> Vec<Words> {
+    let place = |(i, word)| Along::new(i, word, Point::new(1.0, 0.0));
+    rows(words.map(place).collect()).iter().map(|row| indices(row)).collect()
+}
+
+fn indices(words: &[Along]) -> Words {
+    words.iter().map(|word| word.index).collect()
 }
 
 fn join(places: &mut [Place], first: usize, second: usize) {

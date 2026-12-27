@@ -1,0 +1,39 @@
+id = "plain-row-with-raised-cells-removed"
+spec = "levels"
+scenario = "A row is added to a table with borders"
+source = ["before.tex", "after.tex"]
+
+# "River" goes and the next row gets other words. The cells in the middle stand 2.5 pt higher than the
+# others and are still in the same row, so both upright lines beside the removed row go with it.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+unchanged = ["Lamp garden 1 old", [56.6, 20.3, 112.6, 32.5]]
+changed = [
+  "River bridge 4 old",
+  [56.6, 32.9, 57.2, 45.9], # the lines beside it
+  [112.0, 32.9, 112.6, 45.9],
+  "Tyre meadow 5",
+]
+shifted = [
+  { box = [56.6, 45.9, 57.2, 71.4], by = [2.35, -13.0] }, # those of the other two rows
+  { box = [112.0, 45.9, 112.6, 71.4], by = [0.14, -13.0] },
+  { box = [118.3, 48.4, 131.6, 67.9], by = [0.14, -13.0] }, # "old" in both rows
+  { text = "Stone", by = [0, -13.0] },
+  { text = "street 3", by = [2.35, -13.0] },
+]
+
+[page.expect.after]
+unchanged = ["Lamp garden 1 old"]
+changed = ["Wheel", "window 2"]
+shifted = [
+  { box = [59.0, 32.9, 59.6, 58.4], by = [2.35, -13.0] },
+  { box = [112.1, 32.9, 112.8, 58.4], by = [0.14, -13.0] },
+  { box = [118.3, 35.4, 131.7, 54.9], by = [0.14, -13.0] }, # "old" in both rows
+  { text = "Stone", by = [0, -13.0] },
+  { text = "street 3", by = [2.35, -13.0] },
+]
+spots = [[117, 34, 120, 45]] # where the cell "old" of the removed row was

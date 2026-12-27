@@ -7,6 +7,7 @@ use difftych_model::{Blend, Content, Element, Mode, Paint, Rect};
 
 use super::items::Side;
 use super::marks::THIN;
+use super::rows::{Words, rows_in};
 
 /// Pages with more lines than this are plots, not tables.
 const MOST: usize = 2000;
@@ -18,8 +19,6 @@ const TOUCH: f32 = 1.5;
 const SAME: f32 = 0.5;
 /// So near stand words above and below their line, in em.
 const GAP: f32 = 2.0;
-/// Words whose baselines differ by no more stand in one row, in em.
-const ROW: f32 = 0.5;
 /// So many rows of text may say that a table goes on, below one part or above the next.
 const TOLD: usize = 1;
 /// So many lines make a table.
@@ -127,18 +126,13 @@ impl Rules {
                 continue;
             }
             let table = self.tables[rule.table].area;
-            let first = words.partition_point(|i| down(*i) < area.top);
-            let last = words.partition_point(|i| down(*i) <= area.bottom);
-            let row = &words[first..last.max(first)];
-            let across = |i: &usize| side.items[*i].area.middle().x;
-            rule.row =
-                row.iter().copied().filter(|i| (table.left..=table.right).contains(&across(i))).collect();
+            // The outer columns lie beyond the lines of a table that has none around it.
+            let rows = rows_in(side, page, &Rect { left: f32::MIN, right: f32::MAX, ..area });
             if !rule.is_band {
-                rule.beside = [true, false].map(|left| {
-                    let is_there = |i: &usize| (across(i) < area.middle().x) == left;
-                    nearest_in_rows(side, row.iter().copied().filter(is_there).collect(), left)
-                });
+                rule.beside = [true, false].map(|left| nearest_in_rows(side, &rows, &area, left));
             }
+            rule.row = rows.concat();
+            rule.row.retain(|i| (table.left..=table.right).contains(&side.items[*i].area.middle().x));
         }
     }
 
@@ -297,38 +291,29 @@ pub fn size(side: &Side<'_>, word: usize) -> f32 {
 /// The words of the nearest row above or below a level line. `words` go from top to bottom.
 fn nearest_row(side: &Side<'_>, words: &[usize], line: &Rect, up: bool) -> Vec<usize> {
     let area = |i: usize| side.items[i].area;
-    let start = words.partition_point(|i| area(*i).middle().y < line.middle().y);
-    let (above, below) = words.split_at(start);
-    let mut order: Box<dyn Iterator<Item = &usize>> =
-        if up { Box::new(above.iter().rev()) } else { Box::new(below.iter()) };
-    let mut row: Vec<usize> = Vec::new();
-    let is_over = |i: usize| (line.left..=line.right).contains(&area(i).middle().x);
-    let gap = |i: usize| if up { line.top - area(i).bottom } else { area(i).top - line.bottom };
-    let Some(first) = order.by_ref().copied().find(|i| is_over(*i)) else { return row };
-    if gap(first) > GAP * size(side, first) {
-        return row;
+    let middle = line.middle().y;
+    let (above, below) = words.split_at(words.partition_point(|i| area(*i).middle().y < middle));
+    let is_over = |i: &&usize| (line.left..=line.right).contains(&area(**i).middle().x);
+    let first = if up { above.iter().rev().find(is_over) } else { below.iter().find(is_over) };
+    let Some(first) = first else { return Vec::new() };
+    let gap = if up { line.top - area(*first).bottom } else { area(*first).top - line.bottom };
+    let em = size(side, *first);
+    if gap > GAP * em {
+        return Vec::new();
     }
-    row.push(first);
-    let near = |i: usize| (side.items[i].at.y - side.items[first].at.y).abs() <= ROW * size(side, first);
-    row.extend(
-        order
-            .copied()
-            .take_while(|i| (area(*i).middle().y - area(first).middle().y).abs() <= size(side, first))
-            .filter(|i| is_over(*i) && near(*i)),
-    );
-    row
+    let at = area(*first).middle().y;
+    let [top, bottom] = if up { [at - em, middle] } else { [middle, at + em] };
+    let rows = rows_in(side, side.items[*first].page, &Rect { top, bottom, ..*line });
+    rows.into_iter().find(|row| row.contains(first)).unwrap_or_default()
 }
 
 /// Of the words on one side of an upright line the nearest one in each row.
-fn nearest_in_rows(side: &Side<'_>, mut words: Vec<usize>, left: bool) -> Vec<usize> {
-    let far = |i: usize| if left { -side.items[i].area.right } else { side.items[i].area.left };
-    words.sort_by(|a, b| far(*a).total_cmp(&far(*b)).then(a.cmp(b)));
-    let mut found: Vec<usize> = Vec::new();
-    for word in words {
-        let at = side.items[word].at.y;
-        if found.iter().all(|other| (side.items[*other].at.y - at).abs() > ROW * size(side, *other)) {
-            found.push(word);
-        }
-    }
-    found
+fn nearest_in_rows(side: &Side<'_>, rows: &[Words], line: &Rect, left: bool) -> Vec<usize> {
+    let area = |i: usize| side.items[i].area;
+    let is_there = |i: &usize| (area(*i).middle().x < line.middle().x) == left;
+    let far = |i: usize| if left { -area(i).right } else { area(i).left };
+    let nearest = |row: &Words| {
+        row.iter().copied().filter(is_there).min_by(|a, b| far(*a).total_cmp(&far(*b)).then(a.cmp(b)))
+    };
+    rows.iter().filter_map(nearest).collect()
 }

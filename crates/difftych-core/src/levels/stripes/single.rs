@@ -8,6 +8,7 @@ use std::mem::replace;
 
 use difftych_model::{Paint, Rect};
 
+use super::super::rows::rows_in;
 use super::super::rules::Table;
 use super::{Fate, Half, ROW, paint};
 
@@ -82,8 +83,10 @@ impl<'a> Half<'_, '_, 'a> {
     fn goes_to(&self, band: usize, other: &Half<'_, '_, '_>, there: usize) -> bool {
         let table = other.table(there);
         let area = other.head(table);
-        let mut partners = self.rules.all[band].row.iter().filter_map(|word| self.links[*word]);
-        partners.any(|link| other.side.items[link.item].page == table.page && other.is_in(link.item, &area))
+        let partners = self.rules.all[band].row.iter().filter_map(|word| self.links[*word]);
+        partners
+            .map(|link| &other.side.items[link.item])
+            .any(|item| item.page == table.page && item.is_in(&area))
     }
 
     /// Whether the table of a ground is striped from now on; gives what it was.
@@ -115,7 +118,7 @@ impl<'a> Half<'_, '_, 'a> {
         let within = |table: &&Table| table.rules.len() >= LINES && table.area.contains(&area, TOUCH);
         let all_high = Rect { top: f32::MIN, bottom: f32::MAX, ..area };
         let table = self.tables_with_lines(rule.page).find(within).map_or(all_high, |table| table.area);
-        let lines = self.lines(self.words(rule.page, &table));
+        let lines = rows_in(self.side, rule.page, &table);
         let fewest = self.cells_of(&rule.row).min(2);
         let count = |lines: &mut dyn Iterator<Item = &Vec<usize>>| {
             let mut last = area.middle().y;

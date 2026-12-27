@@ -492,9 +492,10 @@ The borders of a new row or column SHALL be changed, and those of the others SHA
 their own shift gives.
 
 #### Scenario: A row is added to a table with borders
-- **WHEN** a row is added to a table whose cells have borders
-- **THEN** the words and the borders of the new row are changed, and the borders of all other rows have
-  the level of their rows
+- **WHEN** a row is added to a table whose cells have borders, or removed from one, also when some of its
+  cells stand a little higher than the others
+- **THEN** the words and the borders of that row are changed, and the borders of all other rows have the
+  level of their rows
 
 ### Requirement: Lines and grounds in pieces
 A level line that is drawn in pieces SHALL be compared as a whole, and so SHALL the ground of a table

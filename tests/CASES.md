@@ -101,7 +101,7 @@ in the [README](README.md).
 | D10 | Two documents have nothing in common | `D10-unrelated` |
 | D11 | Slides hold no text | `D11-blank-pages`, `D11-only-a-footer`, `D11-pictures-only` |
 | D12 | Page labels printed in the text move on | `D12-printed-labels`, `plain-appendix-inserted-before-another` |
-| D13 | Plain numbers are no page numbers | `D13-plain-numbers`, `plain-date-in-the-footer`, `plain-date-behind-the-page-number`, `plain-task-numbers-on-some-pages`, `plain-numbers-that-equal-the-page-count`, `plain-year-in-one-word-with-the-page-number`, `plain-lecture-number-in-the-page-labels`, `plain-lecture-letter-in-the-page-labels`, `plain-page-label-in-the-text`, `plain-number-of-a-side-in-the-text`, `plain-lone-number-without-page-numbers`, `plain-label-of-another-page`, `plain-paragraph-goes-below-another-page-number`, `plain-year-beside-the-page-number` |
+| D13 | Plain numbers are no page numbers | `D13-plain-numbers`, `plain-date-in-the-footer`, `plain-date-behind-the-page-number`, `plain-task-numbers-on-some-pages`, `plain-numbers-that-equal-the-page-count`, `plain-year-in-one-word-with-the-page-number`, `plain-lecture-number-in-the-page-labels`, `plain-lecture-letter-in-the-page-labels`, `plain-page-label-in-the-text`, `plain-number-of-a-side-in-the-text`, `plain-lone-number-without-page-numbers`, `plain-count-beside-a-raised-word`, `plain-label-of-another-page`, `plain-paragraph-goes-below-another-page-number`, `plain-year-beside-the-page-number` |
 | D14 | Citations have other numbers | `D14-forms-of-citations`, `D14-rule-off`, `plain-list-goes-on-over-the-page`, `plain-lone-entry-behind-a-link`, `plain-citation-link-to-another-work`, `plain-citation-of-another-work`, `plain-citation-of-another-work-in-a-new-list`, `plain-list-of-references-for-each-chapter` |
 | D15 | A citation is added | `D15-citation-added`, `plain-citation-added-without-a-comma` |
 | D16 | Numbers in brackets are no citations | `D16-other-brackets`, `plain-brackets-without-a-list`, `plain-brackets-that-do-not-count`, `plain-bracket-beyond-the-list`, `plain-formula-beside-citations` |
@@ -152,6 +152,7 @@ Those of the first table were wrong when they were found; `waiting.toml` lists t
 | The lines of a table light up when a word in it gets a coloured box | `plain-cell-highlighted-in-table` |
 | The lines of a single cell light up when it gets a neighbour | `plain-table-with-one-cell-gets-a-row` |
 | The lines of a table that was made wider or higher have no mark | `plain-table-wider-without-words`, `plain-table-wider-while-a-row-leaves`, `plain-table-rows-get-higher`, `plain-two-tables-with-the-same-columns` |
+| The upright line beside a removed row has no mark where cells stand a little higher than the others | `plain-row-with-raised-cells-removed` |
 | A small bullet lights up at an item that stayed and not at the new one | `plain-impress-bullet-added` |
 | Title, logo and side bar light up on the second half of a slide that was split | `plain-slide-split-in-two` |
 | Most of the page lights up when a DRAFT stamp behind the text goes | `plain-draft-stamp-removed` |

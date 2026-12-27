@@ -45,6 +45,12 @@ impl Item {
     pub fn is_word(&self) -> bool {
         matches!(self.kind, Kind::Word(_))
     }
+
+    /// Whether its middle lies in a box.
+    pub fn is_in(&self, area: &Rect) -> bool {
+        let middle = self.area.middle();
+        (area.left..=area.right).contains(&middle.x) && (area.top..=area.bottom).contains(&middle.y)
+    }
 }
 
 /// One document, as far as its pages are compared.
