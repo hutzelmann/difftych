@@ -133,7 +133,7 @@ pub fn is_linked(side: &Side<'_>, item: usize, is_number: impl Fn(usize) -> bool
 
 #[cfg(test)]
 mod tests {
-    use super::{Counted, only_counts};
+    use super::{Counted, Part, only_counting, only_counts};
 
     fn counted(pages: usize, words: &[[u64; 2]]) -> Counted {
         let words: Vec<_> = words.iter().map(|values| ("#/#".to_owned(), values.to_vec())).collect();
@@ -165,5 +165,16 @@ mod tests {
         assert!(!may(&one, &other, [1, 1], [2, 1]), "the same on all pages, though there are two pages");
         let two = counted(3, &[[1, 1], [2, 1], [2, 2]]);
         assert!(may(&one, &two, [1, 1], [2, 1]));
+    }
+
+    #[test]
+    fn a_fixed_part_counts_only_behind_one_that_is_not_fixed() {
+        // Both could be the number of all pages: "1/4" to "1/5" is one, "4/1" to "5/1" is a lecture.
+        let page = || Part { is_same: true, is_fixed: false, may_count: true };
+        let all = || Part { is_same: false, is_fixed: true, may_count: true };
+        assert!(only_counting(true, &[page(), all()]));
+        assert!(!only_counting(true, &[all(), page()]));
+        assert!(!only_counting(true, &[all(), all()]), "no part is a page");
+        assert!(only_counting(false, &[all(), page()]), "one page alone does not tell what is fixed");
     }
 }
