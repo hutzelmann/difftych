@@ -1,0 +1,15 @@
+\documentclass{article}
+\usepackage[paperwidth=200pt, paperheight=120pt, margin=20pt]{geometry}
+\usepackage{tikz}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\begin{tikzpicture}[x=1pt, y=1pt]
+  \draw (-30, -4) rectangle (70, 70);
+  \draw (0, 0) rectangle (40, 12);
+  \filldraw[fill=gray!30] (0, 12) rectangle (40, 24);
+  \draw (0, 24) rectangle (40, 36);
+  \draw[->] (-20, 30) -- (-2, 30);
+  \draw[->] (60, 6) -- (42, 6);
+\end{tikzpicture}
+\end{document}

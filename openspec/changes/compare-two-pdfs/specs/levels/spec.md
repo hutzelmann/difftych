@@ -144,12 +144,12 @@ with the largest shift that has no mark, unless that is less than 0.5 pt.
 
 ### Requirement: Another place by a small move
 A thing that moved by less than the limit SHALL be only shifted if no change pushed it and, among
-neighbours that moved less than the limit too,
+neighbours that did so too,
 
 - it stands on the other side of a neighbour now;
 - it left the row or column of one word for that of another;
 - its line starts where the next line does on one side only, or it goes along with one that does;
-- it is a drawing, or a node with its words, and stands elsewhere in its figure.
+- it is a drawing, or a node with its words, and stands elsewhere in its figure or around another word.
 
 What is only pushed SHALL get just the note.
 
@@ -188,6 +188,19 @@ What is only pushed SHALL get just the note.
 #### Scenario: A point moves in its figure
 - **WHEN** a point goes from 2 to 1.5 on a number line, less than the limit away
 - **THEN** the point is only shifted, and the rest of the figure is unchanged
+
+#### Scenario: A frame goes to the next small number
+- **WHEN** the frame around a number goes to the number beside it, less than the limit away
+- **THEN** the frame is only shifted, and the numbers are unchanged
+
+#### Scenario: A node goes to the other side of a line
+- **WHEN** a circle with a letter in it goes from above a line to below it, less than the limit away
+- **THEN** the circle and its letter are only shifted, and the rest of the figure is unchanged
+
+#### Scenario: An arrow is pushed with the block it points to
+- **WHEN** a block of a figure gets 6 pt higher and pushes the block on it, and an arrow beside that one
+  goes along
+- **THEN** only the block that got higher is changed, and the arrow has no mark but a note
 
 #### Scenario: Small print is only pushed
 - **WHEN** words are replaced in a justified paragraph, in a centred line and in the cell of a table, and a
@@ -503,13 +516,19 @@ gives. Pieces that are there only because of a changed word SHALL get no mark bu
 The borders of a table SHALL go with the rows and columns they stand at: a level line belongs to the
 row above it, an upright one to the column to its left, and the first line of a table stays its first.
 The borders of a new row or column SHALL be changed, and those of the others SHALL have the level that
-their own shift gives.
+their own shift gives. Borders that change places with their rows or columns, each to where an equal one
+stood, SHALL count as unchanged.
 
 #### Scenario: A row is added to a table with borders
 - **WHEN** a row is added to a table whose cells have borders, or removed from one, also when some of its
   cells stand a little higher than the others
 - **THEN** the words and the borders of that row are changed, and the borders of all other rows have the
   level of their rows
+
+#### Scenario: Rows or columns of a table change places
+- **WHEN** two rows as high as each other, or two columns as wide as each other, change places in a table
+  whose cells have borders
+- **THEN** the words of both are only shifted, and no border has a mark
 
 ### Requirement: Lines and grounds in pieces
 A level line that is drawn in pieces SHALL be compared as a whole, and so SHALL the ground of a table

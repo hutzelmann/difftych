@@ -1,0 +1,19 @@
+id = "plain-small-arrow-goes-with-its-block"
+spec = "levels"
+scenario = "An arrow is pushed with the block it points to"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "small-shift", by = [0, -5.98] }]
+
+# The grey block got higher. The block on it and the arrow beside that one went up with it.
+[page.expect.before]
+changed = [[49.8, 65.7, 90.1, 78.1]]
+unchanged = [[29.9, 58.2, 48.1, 61.8]]
+
+[page.expect.after]
+changed = [[49.8, 59.7, 90.1, 78.1]]
+unchanged = [[29.9, 52.2, 48.1, 55.8]]

@@ -6,6 +6,8 @@
 //! is what moved together, is asked for its place: its order, its row, its indent, its figure. The
 //! neighbours that tell it moved by less than the limit themselves; what went further has its mark.
 
+mod figure;
+
 use difftych_model::Rect;
 
 use super::blocks::Blocks;
@@ -30,8 +32,7 @@ const NEXT: f32 = 2.0;
 const TELLS: f32 = 2.5;
 /// Middles of things in one row differ by less, by the height of the word.
 const ROW: f32 = 0.3;
-/// Drawings so near to each other are one figure, and one so near to words goes with them, in pt.
-const FIGURE: f32 = 14.0;
+/// A drawing so near to words goes with them, in pt.
 const BESIDE: f32 = 8.0;
 /// Pages where more would have to be compared are not looked at.
 const MOST: usize = 4_000_000;
@@ -56,6 +57,8 @@ struct Part {
 
 /// A word or drawing that looks the same, with its boxes before and after.
 struct Thing {
+    /// Equal for things that look the same.
+    key: u32,
     by: [f32; 2],
     areas: [Rect; 2],
     /// None for a drawing.
@@ -104,11 +107,12 @@ impl Page {
         let thing = |item: usize| {
             let (partner, by) = partner(item)?;
             let letters = before.word(item).map_or(0, |word| word.text.chars().count());
-            Some(Thing { by, areas: [before.items[item].area, after.items[partner].area], letters })
+            let areas = [before.items[item].area, after.items[partner].area];
+            Some(Thing { key: before.items[item].key, by, areas, letters })
         };
         let mut parts = in_lines((before, i), (after, j), partner, thing);
         for item in before.on(i).filter(|item| !before.items[*item].is_word()) {
-            let Some(Thing { by, areas, .. }) = thing(item) else { continue };
+            let Some(Thing { key, by, areas, .. }) = thing(item) else { continue };
             let near = areas[0].grown(BESIDE);
             let goes_with = |part: &&mut Part| {
                 part.letters > 0
@@ -123,7 +127,7 @@ impl Page {
             } else {
                 parts.push(Part {
                     items: vec![item],
-                    keys: vec![before.items[item].key],
+                    keys: vec![key],
                     by,
                     areas,
                     first: areas,
@@ -155,8 +159,12 @@ impl Page {
             return Vec::new();
         }
         // How far changed words pushed the lines they stand in. A column or list goes along as a whole.
-        let pushed: Vec<f32> =
-            self.parts.iter().filter(|part| self.is_pushed(part, DOWN)).map(|part| part.by[0]).collect();
+        let pushed: Vec<f32> = self
+            .parts
+            .iter()
+            .filter(|part| self.is_pushed(&part.areas, DOWN))
+            .map(|part| part.by[0])
+            .collect();
         let indented = moved.iter().filter(|part| self.changes_indent(part, &pushed));
         let indented = self.blocks.indented(&indented.map(|part| part.items[0]).collect::<Vec<_>>());
         let is_misplaced = |part: &&Part| {
@@ -164,6 +172,7 @@ impl Page {
                 || self.changes_order(part)
                 || self.changes_row(part, &pushed)
                 || self.moves_in_figure(part)
+                || self.frames_another(part)
         };
         moved.into_iter().filter(is_misplaced).flat_map(|part| part.items.iter().copied()).collect()
     }
@@ -171,10 +180,17 @@ impl Page {
     /// Whether it stands on the other side of something now, above or below, left or right. Nobody sees
     /// that things that look the same change places.
     fn changes_order(&self, part: &Part) -> bool {
-        let is_other = |other: &&Part| far(other.by) < self.limit && other.keys != part.keys;
-        self.parts.iter().filter(is_other).any(|other| {
-            let old = [ACROSS, DOWN].map(|range| order(range, &part.areas[0], &other.areas[0]));
-            let new = [ACROSS, DOWN].map(|range| order(range, &part.areas[1], &other.areas[1]));
+        let parts = self.parts.iter().filter(|other| other.keys != part.keys);
+        // A line may go with the words of another node.
+        let drawings = self.things.iter().filter(|other| other.letters == 0 && part.keys != [other.key]);
+        let others = parts.map(|other| (other.by, &other.areas));
+        let mut others = others.chain(drawings.map(|other| (other.by, &other.areas)));
+        others.any(|(by, areas)| {
+            if far(by) >= self.limit {
+                return false;
+            }
+            let old = [ACROSS, DOWN].map(|range| order(range, &part.areas[0], &areas[0]));
+            let new = [ACROSS, DOWN].map(|range| order(range, &part.areas[1], &areas[1]));
             let is_turned = |axis: usize| old[axis] != 0 && old[axis] == -new[axis];
             let is_beside = |axis: usize| old[axis] == 0 || new[axis] == 0;
             let size = [part.areas[0].width(), part.areas[0].height()];
@@ -204,7 +220,7 @@ impl Page {
             (ACROSS, part.by[0], old.width(), DOWN)
         };
         if by.abs() < OWN_SIZE * size
-            || self.is_pushed(part, DOWN)
+            || self.is_pushed(&part.areas, DOWN)
             || !is_down && self.is_pushed_across(part, pushed)
             || self.parts.iter().any(goes_along)
         {
@@ -256,38 +272,10 @@ impl Page {
         })
     }
 
-    /// Whether a drawing, or a node with its words, stands elsewhere among drawings that stayed together.
-    fn moves_in_figure(&self, part: &Part) -> bool {
-        let Some(own) = (if part.letters == 0 { Some(part.areas) } else { part.around }) else {
-            return false;
-        };
-        let is_down = part.by[1].abs() > part.by[0].abs();
-        if self.is_pushed(part, if is_down { ACROSS } else { DOWN }) {
-            return false;
-        }
-        let is_near = |other: &&Thing| {
-            other.letters == 0 && far([other.by[0] - part.by[0], other.by[1] - part.by[1]]) >= SEEN
-                && far(other.by) < self.limit
-                && (0..2).all(|side| other.areas[side].intersection(&own[side].grown(FIGURE)).is_some())
-                // A frame around text says nothing of a place in it.
-                && (part.letters == 0 || !other.areas[0].contains(&own[0], SEEN))
-        };
-        let mut figures: Vec<Thing> = Vec::new();
-        for Thing { by, areas, .. } in self.things.iter().filter(is_near) {
-            match figures.iter_mut().find(|figure| alike(figure.by, *by, SAME_WAY)) {
-                Some(figure) => {
-                    figure.areas = [0, 1].map(|side| figure.areas[side].union(&areas[side]));
-                }
-                None => figures.push(Thing { by: *by, areas: *areas, letters: 0 }),
-            }
-        }
-        figures.iter().any(|figure| (0..2).all(|side| figure.areas[side].contains(&own[side], SEEN)))
-    }
-
     /// Whether something changed in the same row, or in the same column for `ACROSS`.
-    fn is_pushed(&self, part: &Part, range: Range) -> bool {
+    fn is_pushed(&self, areas: &[Rect; 2], range: Range) -> bool {
         let is_in =
-            |side: usize| self.changed[side].iter().any(|other| order(range, &part.areas[side], other) == 0);
+            |side: usize| self.changed[side].iter().any(|other| order(range, &areas[side], other) == 0);
         is_in(0) || is_in(1)
     }
 
@@ -327,21 +315,21 @@ fn in_lines(
         let start = parts.len();
         let mut goes_on = false;
         for item in line {
-            let Some(Thing { by, areas, letters }) = thing(*item) else {
+            let Some(Thing { key, by, areas, letters }) = thing(*item) else {
                 goes_on = false;
                 continue;
             };
             match parts.last_mut().filter(|part| goes_on && alike(part.by, by, SAME_WAY)) {
                 Some(part) => {
                     part.items.push(*item);
-                    part.keys.push(before.items[*item].key);
+                    part.keys.push(key);
                     part.areas = [0, 1].map(|side| part.areas[side].union(&areas[side]));
                     part.letters += letters;
                 }
                 None => {
                     parts.push(Part {
                         items: vec![*item],
-                        keys: vec![before.items[*item].key],
+                        keys: vec![key],
                         by,
                         areas,
                         first: areas,
@@ -407,7 +395,7 @@ mod tests {
                 is_line: letters > 0,
                 around: None,
             });
-            self.0.things.push(Thing { by, areas, letters });
+            self.0.things.push(Thing { key: look, by, areas, letters });
             self
         }
 
@@ -552,5 +540,52 @@ mod tests {
         };
         assert!(moves(0.0));
         assert!(!moves(20.0));
+    }
+
+    /// A line that goes with the words of one node is still what another one passed.
+    #[test]
+    fn a_word_passes_a_line_that_goes_with_other_words() {
+        let passes = |top: f32| {
+            let mut sheet = Sheet::new().part(1, 1, [0.0, 0.0, 5.0, 8.0], [0.0, 9.0]);
+            let areas = [Rect::new(0.0, top, 90.0, top + 0.4); 2];
+            sheet.0.things.push(Thing { key: 2, by: STAYS, areas, letters: 0 });
+            sheet.misplaced().contains(&0)
+        };
+        assert!(passes(8.3));
+        assert!(!passes(20.0));
+    }
+
+    /// A frame that goes 8 pt to the right, and two words that make a little room.
+    #[test]
+    fn a_frame_around_another_word_has_another_place() {
+        let framed = |first: f32, second: f32, [frame, words]: [f32; 2]| {
+            let sheet = Sheet::new().drawing(1, [0.0, 0.0, 8.0, 10.0], [frame, 0.0]);
+            let sheet = sheet.part(2, 1, [first, 2.0, first + 4.0, 8.0], [words, 0.0]);
+            let sheet = sheet.part(3, 1, [second, 2.0, second + 4.0, 8.0], [words, 0.0]);
+            sheet.misplaced().contains(&0)
+        };
+        assert!(framed(2.0, 11.0, [8.0, -1.0]));
+        assert!(!framed(2.0, 30.0, [8.0, -1.0]));
+        assert!(!framed(-20.0, 11.0, [8.0, -1.0]));
+        // Here the words went on and the frame hardly moved.
+        assert!(!framed(2.0, 11.0, [0.6, -8.4]));
+    }
+
+    /// An arrow in a frame that stays, 6 pt higher than before, beside a block.
+    #[test]
+    fn a_drawing_goes_along_with_what_is_pushed_or_went_far() {
+        let marked_at = |left: f32, by: [f32; 2], is_changed: bool| {
+            let sheet = Sheet::new().drawing(1, [10.0, 50.0, 30.0, 53.0], [0.0, -6.0]);
+            let sheet = sheet.drawing(2, [0.0, 0.0, 100.0, 100.0], STAYS);
+            let sheet = sheet.drawing(3, [left, 45.0, 90.0, 58.0], by);
+            let sheet = if is_changed { sheet.changed([left, 58.0, 90.0, 70.0]) } else { sheet };
+            sheet.misplaced().contains(&0)
+        };
+        let marked = |by, is_changed| marked_at(32.0, by, is_changed);
+        assert!(marked([0.0, -6.0], false));
+        assert!(!marked([0.0, -6.0], true));
+        assert!(marked(STAYS, true));
+        assert!(!marked([0.0, 20.0], false));
+        assert!(marked_at(50.0, [0.0, -6.0], true));
     }
 }

@@ -98,6 +98,7 @@ pub fn settle(links: &mut Links<'_, '_>, rules: &Sides<Rules>) -> Borders {
     let old = tables.loosen();
     tables.go_along();
     tables.restore(old);
+    tables.stay();
     tables.own(&mut borders);
     borders.continued = parts::continued(tables.links, rules, &tables.joined);
     borders
@@ -328,6 +329,46 @@ impl Tables<'_, '_, '_> {
                 self.link(i, j);
             }
         }
+    }
+
+    /// When rows or columns change places, their lines did too, and nobody sees it if each stands where one
+    /// that looks the same stood. Then all of them stay.
+    fn stay(&mut self) {
+        let after: HashMap<usize, usize> = self.joined.iter().copied().collect();
+        let before: HashMap<usize, usize> = self.joined.iter().map(|(i, j)| (*j, *i)).collect();
+        let mut seen: HashSet<usize> = HashSet::new();
+        for (first, _) in self.joined.clone() {
+            let mut ring: Vec<(usize, usize)> = Vec::new();
+            let mut line = first;
+            let is_closed = loop {
+                if !seen.insert(line) {
+                    break line == first && ring.len() > 1;
+                }
+                let Some(there) = self.at_its_place(line, after[&line], &before) else { break false };
+                ring.push((line, there));
+                line = before[&there];
+            };
+            if is_closed {
+                for (i, j) in &ring {
+                    link_pieces(self.links, &self.before.all[*i], &self.after.all[*j]);
+                }
+                let ring: HashMap<usize, usize> = ring.into_iter().collect();
+                self.joined.iter_mut().for_each(|(i, j)| *j = ring.get(i).copied().unwrap_or(*j));
+            }
+        }
+    }
+
+    /// The line with a partner that stands where an earlier one stood and looks the same, on the page of
+    /// that one's `partner`.
+    fn at_its_place(&self, line: usize, partner: usize, known: &HashMap<usize, usize>) -> Option<usize> {
+        let (old, page) = (&self.before.all[line], self.after.all[partner].page);
+        self.after.of_page.get(&page)?.clone().find(|there| {
+            let new = &self.after.all[*there];
+            alike(way(old, new), [0.0; 2], UNSEEN)
+                && is_as_long(old, new)
+                && self.fits(line, *there)
+                && known.get(there).is_some_and(|other| self.before.all[*other].page == old.page)
+        })
     }
 
     /// What is left in a table with settled lines belongs to rows and columns that are new or gone.

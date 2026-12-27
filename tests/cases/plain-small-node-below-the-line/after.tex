@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage[paperwidth=200pt, paperheight=80pt, margin=20pt]{geometry}
+\usepackage{tikz}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\begin{tikzpicture}[x=1pt, y=1pt, every node/.style={draw, circle, inner sep=1pt, font=\tiny}]
+  \draw (0, -14) rectangle (120, 14);
+  \draw (0, 0) -- (120, 0);
+  \node at (20, -4.5) {p};
+  \node at (60, 6) {q};
+  \node at (100, -6) {r};
+\end{tikzpicture}
+\end{document}

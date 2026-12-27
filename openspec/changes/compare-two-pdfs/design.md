@@ -96,9 +96,12 @@ start difftych, read its answer and show it in their own way.
   as far as a new line pushes the text below it. So what moved together is asked for its order, its row or
   column, its indent and its figure, all compared with neighbours that moved less than the limit. A line
   that goes past several others is marked by its own long way; they keep their order and are only pushed.
-  Two causes speak against a mark. If something changed in the row, a line got its new start from that,
+  A frame is asked for the words in it: it must have left one and reached another.
+  Causes speak against a mark. If something changed in the row, a line got its new start from that,
   and so did all lines that went as far across with it. If the first word of a line ends where a changed
-  word ends, or has its middle there, both stand in a column that got wider.
+  word ends, or has its middle there, both stand in a column that got wider. And if something beside a
+  drawing went the same way because a change pushed it, the drawing went along, as an arrow does with its
+  block.
   A PDF does not tell a new margin of a whole block from a new indent of some lines of code. So lines one
   below the other that went the same way across get one answer, and in both cases all of them are marked. In
   justified text the words move less and less along the line; those that moved by less than 0.5 pt have no
@@ -107,7 +110,13 @@ start difftych, read its answer and show it in their own way.
   the note, as when a margin goes from 12 to 18 pt; a node or a point beside a line that changed with it
   has no mark of its own, only the line; a line of code that gets another indent and another word is
   marked at that word alone; a label without a drawing that goes elsewhere in a figure, past no other
-  word, gets only the note.
+  word, gets only the note; so does a node that a line cuts through, letter and all, when its middle goes to
+  the other side of that line; an arrow that was set to another height by hand has no mark if a block
+  beside it was pushed just as far.
+- **Equal lines that only swap stay.** A line of a table goes with its row, so when two rows change
+  places, their lines do too. If each of them stands where an equal one stood, nobody sees it, and they get
+  no mark. Known limit: if the rows or columns have other sizes, or another row came or went in the same
+  step, the lines go with their rows and are only shifted.
 - **Drawings are compared as drawings.** The same shape may be written down in another way, a pen may
   be turned over, a Type 3 letter may be drawn larger and shrunk again, and a profile may say no more
   than sRGB. None of this can be seen, so it is no change. An image with other pixels has changed as a

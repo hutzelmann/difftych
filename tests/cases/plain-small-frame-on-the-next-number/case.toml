@@ -1,0 +1,19 @@
+id = "plain-small-frame-on-the-next-number"
+spec = "levels"
+scenario = "A frame goes to the next small number"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = [{ code = "small-shift", by = [-1.28, 0] }]
+
+# Only the frame, not the number in it. The numbers beside it make a little room.
+[page.expect.before]
+shifted = [{ box = [48.3, 20.0, 55.1, 27.3], by = [6.18, 0] }]
+any = ["2"]
+
+[page.expect.after]
+shifted = [{ box = [54.5, 20.0, 61.2, 27.3], by = [6.18, 0] }]
+any = [{ text = "3" }]

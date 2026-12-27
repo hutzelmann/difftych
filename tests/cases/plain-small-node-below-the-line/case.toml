@@ -1,0 +1,16 @@
+id = "plain-small-node-below-the-line"
+spec = "levels"
+scenario = "A node goes to the other side of a line"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = []
+
+[page.expect.before]
+shifted = [{ box = [36.0, 25.5, 44.1, 33.6], by = [0, 8.97] }, { text = "p", by = [0, 8.97] }]
+
+[page.expect.after]
+shifted = [{ box = [36.0, 34.5, 44.1, 42.6], by = [0, 8.97] }, { text = "p", by = [0, 8.97] }]

@@ -1,0 +1,39 @@
+id = "plain-table-rows-swapped"
+spec = "levels"
+scenario = "Rows or columns of a table change places"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = []
+
+# The lines look the same and stand where lines stood, but in the third table one is red.
+[page.expect.before]
+shifted = [
+  { text = "Middle 1650 May", by = [0, 12.36] },
+  { text = "Lower 1420 April", by = [0, -12.36] },
+  { text = "seed", by = [52.2, 0] },
+  { text = "rent", by = [-52.2, 0] },
+  { text = "40", by = [52.2, 0] },
+  { text = "25", by = [-52.2, 0] },
+  { text = "east 12", by = [0, 12.36] },
+  { text = "west 34", by = [0, -12.36] },
+  { box = [19.9, 133.5, 74.2, 133.9], by = [0, 12.36] },
+  { box = [19.9, 145.9, 74.2, 146.3], by = [0, -12.36] },
+]
+
+[page.expect.after]
+shifted = [
+  { text = "Middle 1650 May", by = [0, 12.36] },
+  { text = "Lower 1420 April", by = [0, -12.36] },
+  { text = "seed", by = [52.2, 0] },
+  { text = "rent", by = [-52.2, 0] },
+  { text = "40", by = [52.2, 0] },
+  { text = "25", by = [-52.2, 0] },
+  { text = "east 12", by = [0, 12.36] },
+  { text = "west 34", by = [0, -12.36] },
+  { box = [19.9, 145.9, 74.2, 146.3], by = [0, 12.36] },
+  { box = [19.9, 133.5, 74.2, 133.9], by = [0, -12.36] },
+]
