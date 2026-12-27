@@ -111,16 +111,16 @@ start difftych, read its answer and show it in their own way.
   below the other that went the same way across get one answer, and in both cases all of them are marked. In
   justified text the words move less and less along the line; those that moved by less than 0.5 pt have no
   mark.
-  Known limits: a block that started flush with the lines around it neither before nor after gets only
-  the note, as when a margin goes from 12 to 18 pt, and so does a single line of code that is flush with
-  neither the line above nor the one below; a block gets only the note too when the lines around it are more
-  than 2.5 times the height of its own lines away, as with a gap of 20 pt around small code; so does the
-  first line of a justified paragraph with a new indent, whose words all move by different lengths; a node or a point beside a line that changed with it
-  has no mark of its own, only the line; a line of code that gets another indent and another word is
-  marked at that word alone; a label without a drawing that goes elsewhere in a figure, past no other
-  word, gets only the note; so does a node that a line cuts through, letter and all, when its middle goes to
-  the other side of that line; an arrow that was set to another height by hand has no mark if a block
-  beside it was pushed just as far.
+  Known limits: a block that started flush with the lines around it neither before nor after gets only the
+  note, as when a margin goes from 12 to 18 pt, and so does a single line of code that is flush with neither
+  the line above nor the one below; a block gets only the note too when the lines around it are more than
+  2.5 times the height of its own lines away, as with a gap of 20 pt around small code; so does the first
+  line of a justified paragraph with a new indent, whose words all move by different lengths; a node or a
+  point beside a line that changed with it has no mark of its own, only the line; a line of code that gets
+  another indent and another word is marked at that word alone; a label without a drawing that goes
+  elsewhere in a figure, past no other word, gets only the note; so does a node that a line cuts through,
+  letter and all, when its middle goes to the other side of that line; an arrow that was set to another
+  height by hand has no mark if a block beside it was pushed just as far.
 - **Equal lines that only swap stay.** A line of a table goes with its row, so when two rows change places,
   their lines do too. If each of them stands where an equal one stood, nobody sees it, and they get no mark.
   The same holds for a line left without a partner because its row now has a line of another colour. The
