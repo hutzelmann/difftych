@@ -27,6 +27,21 @@ const LOOK_OF_IMAGE: &[(&[u8], &[u8])] = &[
     (b"Matte", b"Matte"),
 ];
 
+/// What a digest holds before each thing, a number for each kind, so that the same bytes of two kinds
+/// are not the same. `true` is one more than `false`.
+const NOTHING: u64 = 0;
+const FALSE: u64 = 1;
+const NUMBER: u64 = 3;
+const STRING: u64 = 4;
+const NAME: u64 = 5;
+const ARRAY: u64 = 6;
+const END_OF_ARRAY: u64 = 7;
+const DICT: u64 = 8;
+const END_OF_DICT: u64 = 9;
+const ANNOTATION: u64 = 10;
+const IMAGE: u64 = 11;
+const MASK: u64 = 12;
+
 /// Deeper nesting is not followed; what holds it then has no digest.
 const DEEPEST: usize = 200;
 
@@ -108,30 +123,29 @@ impl<'a> Contents<'a> {
     }
 
     fn add(&mut self, hasher: &mut Hasher, object: &Object<'_>, depth: usize) -> Option<()> {
-        // A number for each kind keeps apart what has the same bytes.
         match object {
-            Object::Null(_) => hasher.word(0),
-            Object::Boolean(value) => hasher.word(1 + u64::from(*value)),
+            Object::Null(_) => hasher.word(NOTHING),
+            Object::Boolean(value) => hasher.word(FALSE + u64::from(*value)),
             Object::Number(value) => {
-                hasher.word(3);
+                hasher.word(NUMBER);
                 hasher.number(value.as_f64());
             }
             Object::String(value) => {
-                hasher.word(4);
+                hasher.word(STRING);
                 hasher.bytes(value.as_ref());
             }
             Object::Name(value) => {
-                hasher.word(5);
+                hasher.word(NAME);
                 hasher.bytes(value.as_ref());
             }
             Object::Dict(dict) => self.add_dict(hasher, dict, depth)?,
             Object::Stream(stream) => self.add_stream(hasher, stream, depth)?,
             Object::Array(array) => {
-                hasher.word(6);
+                hasher.word(ARRAY);
                 for item in array.raw_iter() {
                     self.add_item(hasher, item, depth + 1)?;
                 }
-                hasher.word(7);
+                hasher.word(END_OF_ARRAY);
             }
         }
         Some(())
@@ -148,14 +162,14 @@ impl<'a> Contents<'a> {
         depth: usize,
         without: &[&[u8]],
     ) -> Option<()> {
-        hasher.word(8);
+        hasher.word(DICT);
         for (key, value) in dict.entries() {
             if !is_aside(key.as_ref()) && !without.contains(&key.as_ref()) {
                 hasher.bytes(key.as_ref());
                 self.add_item(hasher, value, depth + 1)?;
             }
         }
-        hasher.word(9);
+        hasher.word(END_OF_DICT);
         Some(())
     }
 
@@ -186,22 +200,22 @@ impl<'a> Contents<'a> {
         if self.unpack && id.obj_number != 0 {
             self.states.entry(id).or_insert_with(|| State::of_unpacked(stream, data.as_deref()));
         }
-        hasher.word(11);
+        hasher.word(IMAGE);
         for (long, short) in LOOK_OF_IMAGE {
             match dict.get::<Object<'_>>(*long).or_else(|| dict.get::<Object<'_>>(*short)) {
                 Some(space) if *long == b"ColorSpace" && is_srgb(&space) => {
-                    hasher.word(5);
+                    hasher.word(NAME);
                     hasher.bytes(b"DeviceRGB");
                 }
                 // A mask is an image too, but has no mask of its own.
                 Some(Object::Stream(mask)) => {
-                    hasher.word(12);
+                    hasher.word(MASK);
                     if !is_mask {
                         self.add_image(hasher, &mask, true)?;
                     }
                 }
                 Some(value) => self.add(hasher, &value, 1)?,
-                None => hasher.word(0),
+                None => hasher.word(NOTHING),
             }
         }
         if let Some(data) = data {
@@ -246,7 +260,7 @@ impl<'a> Contents<'a> {
             }
             self.add(&mut hasher, &object, depth)?;
         } else {
-            hasher.word(0);
+            hasher.word(NOTHING);
         }
         Some(hasher.finish())
     }
@@ -272,11 +286,11 @@ impl<'a> Contents<'a> {
         }
         // Of an annotation only its picture is drawn.
         for annotation in tree::annotations(page).filter(|annotation| annotation.contains_key(b"AP")) {
-            hasher.word(10);
+            hasher.word(ANNOTATION);
             for key in [b"AP".as_slice(), b"AS", b"F", b"Rect", b"OC"] {
                 match annotation.get_raw::<Object<'_>>(key) {
                     Some(value) => self.add_item(&mut hasher, value, 0)?,
-                    None => hasher.word(0),
+                    None => hasher.word(NOTHING),
                 }
             }
         }

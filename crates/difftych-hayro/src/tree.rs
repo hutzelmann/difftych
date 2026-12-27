@@ -6,6 +6,9 @@ use hayro_interpret::hayro_syntax::Pdf;
 use hayro_interpret::hayro_syntax::object::{Array, Dict, MaybeRef, Name, Object};
 use hayro_interpret::hayro_syntax::page::Page;
 
+/// The flags of an annotation that is not on the page a screen shows: Hidden and NoView.
+pub(crate) const NOT_SHOWN: u32 = 1 << 1 | 1 << 5;
+
 /// The dictionary everything starts from.
 pub(crate) fn catalog(pdf: &Pdf) -> Option<Dict<'_>> {
     pdf.xref().get::<Dict<'_>>(pdf.xref().root_id())

@@ -246,7 +246,7 @@ impl<'a> Check<'_, '_, 'a> {
     fn annotations(&mut self, page: &Page<'a>, names: &Rc<Names<'a>>) {
         self.expect(tree::has_its_annotations(page), Problem::UnreadableAnnotation);
         for annotation in tree::annotations(page) {
-            let hidden = annotation.get::<u32>(b"F").unwrap_or(0) & 0b10_0010 != 0;
+            let hidden = annotation.get::<u32>(b"F").unwrap_or(0) & tree::NOT_SHOWN != 0;
             let Some(pictures) = annotation.get::<Dict<'_>>(b"AP").filter(|_| !hidden) else { continue };
             let picture = match pictures.get::<Object<'_>>(b"N") {
                 Some(Object::Stream(picture)) => Some(picture),

@@ -59,7 +59,7 @@ pub(crate) fn without_look(page: &Page<'_>) -> usize {
 
 fn has_no_look(annotation: &Dict<'_>) -> bool {
     let is_field = tree::name(annotation, b"Subtype").is_some_and(|kind| kind == b"Widget");
-    let hidden = annotation.get::<u32>(b"F").unwrap_or(0) & 0b10_0010 != 0;
+    let hidden = annotation.get::<u32>(b"F").unwrap_or(0) & tree::NOT_SHOWN != 0;
     let looks = annotation.get::<Dict<'_>>(b"AP").and_then(|looks| match looks.get::<Object<'_>>(b"N") {
         Some(Object::Dict(states)) => Some(states),
         _ => None,
