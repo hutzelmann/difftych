@@ -89,6 +89,15 @@ use crate::look;
 use crate::pages::Running;
 use crate::result::{Note, Region, Sides};
 
+/// A drawing whose smaller side is no longer is a line, in pt.
+const THIN: f32 = 3.0;
+/// Nobody sees that a drawing is larger or smaller by so little, in pt.
+const UNSEEN: f32 = 1.0;
+/// Lines whose ends are at the same places within so much have the same ends, in pt.
+const SAME_END: f32 = 0.5;
+/// So far may a thing reach out of a box and still lie in it, in pt.
+const INSIDE: f32 = 1.0;
+
 /// A shift of exactly the limit counts, and rounding must not undo that, in pt.
 const ROUNDING: f32 = 0.03;
 

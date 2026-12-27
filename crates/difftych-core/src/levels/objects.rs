@@ -4,10 +4,10 @@ use std::collections::HashMap;
 
 use difftych_model::{Blend, Color, Content, Drawing, Element, Mode, Paint, Point, Rect, Segment, Shape};
 
+use super::THIN;
 use crate::look;
 
-/// A frame of four lines: so thick is a line at most, and so well do they meet, in pt.
-const THIN: f32 = 3.0;
+/// So well do the four lines of a frame meet, in pt.
 const MEET: f32 = 1.0;
 /// The lines of a frame are drawn shortly after one another.
 const TOGETHER: usize = 8;

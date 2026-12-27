@@ -8,6 +8,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use difftych_model::Rect;
 
+use super::UNSEEN;
 use super::highlights::{self, DASH, Highlight};
 use super::items::Side;
 use super::links::{Link, Links, Met};
@@ -20,8 +21,6 @@ const LEVEL: f32 = 0.1;
 const PHASE: f32 = 1.5;
 /// Pages with more pieces than this are plots.
 const MOST: usize = 5000;
-/// Nobody sees that a line is longer or shorter by so little, in pt.
-const UNSEEN: f32 = 1.0;
 
 /// What is known of the lines beside their partners.
 #[derive(Default)]

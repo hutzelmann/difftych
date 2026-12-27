@@ -12,6 +12,8 @@ use super::links::{Index, Links, alike, far, index};
 
 /// Two ways are the same when they differ by less, in pt.
 const SAME_WAY: f32 = 0.3;
+/// A counterpart is looked for so far above and below the place it should have, in pt.
+const LOOKED: f32 = 2.0 * SAME_WAY;
 /// The things around an item that are asked, and how many in the order of height are looked at.
 const AROUND: usize = 8;
 const WINDOW: usize = 120;
@@ -20,6 +22,10 @@ const IN_LINE: f32 = 1.0;
 const BESIDE: f32 = 0.4;
 /// A partner that is already known counts more than one that is only possible.
 const KNOWN: f32 = 1.5;
+/// What the words one, two and three places before or behind a pair count, if they go on alike.
+const ALONG: [f32; 3] = [1.0, 0.5, 0.25];
+/// A thing that went no further than this did not move, in pt.
+const UNMOVED: f32 = 0.5;
 /// Preference for a thing that did not move, and for one that surely looks the same.
 const STAYED: f32 = 0.5;
 const LOOKS: f32 = 0.3;
@@ -34,6 +40,14 @@ pub const CLOSE: f32 = 8.0;
 const LEAD: f32 = 0.15;
 /// More possible pairs than this are not weighed one by one.
 const MOST_PAIRS: usize = 2500;
+/// A crowd goes one way when at least one in so many of its drawings finds a counterpart there.
+const CROWD: usize = 2;
+/// A thing is in the line of another one if it is less than so many times as high, where the other one
+/// counts as at least so high, in pt.
+const TALL: f32 = 3.0;
+const LOW: f32 = 5.0;
+/// So many times as far is a gap down as one across.
+const DOWN: f32 = 4.0;
 
 /// A possible pair.
 struct Pair {
@@ -137,11 +151,11 @@ impl Search {
         let same = self.index.get(&(page, key))?;
         let down = |after: &usize| links.sides.after.items[*after].at.y;
         let wanted = links.sides.before.items[before].at.y + by[1];
-        let first = same.partition_point(|after| down(after) < wanted - 2.0 * SAME_WAY);
+        let first = same.partition_point(|after| down(after) < wanted - LOOKED);
         same[first..]
             .iter()
             .copied()
-            .take_while(|after| down(after) <= wanted + 2.0 * SAME_WAY)
+            .take_while(|after| down(after) <= wanted + LOOKED)
             .find(|after| alike(links.way(before, *after), by, SAME_WAY) && links.is_free(before, *after))
     }
 
@@ -174,7 +188,7 @@ impl Search {
     ) -> f32 {
         let (mut old, mut new) = (old, new);
         let mut support = 0.0;
-        for counts in [1.0, 0.5, 0.25] {
+        for counts in ALONG {
             let (Some(a), Some(b)) = (step(old), step(new)) else { break };
             (old, new) = (&links.sides.before.items[a], &links.sides.after.items[b]);
             support += match links.before()[a] {
@@ -197,7 +211,7 @@ impl Search {
 
 fn preference(links: &Links<'_, '_>, before: usize, after: usize) -> f32 {
     let (old, new) = (&links.sides.before.items[before], &links.sides.after.items[after]);
-    let stayed = if far(links.way(before, after)) < 0.5 { STAYED } else { 0.0 };
+    let stayed = if far(links.way(before, after)) < UNMOVED { STAYED } else { 0.0 };
     let looks = if old.is_word() && old.look == new.look { LOOKS } else { 0.0 };
     stayed + looks
 }
@@ -275,7 +289,7 @@ fn crowds(links: &mut Links<'_, '_>, search: &Search) {
                 old.iter().filter(|i| search.counterpart(links, **i, *page, by).is_some()).count()
             };
             let best = ways.iter().rev().max_by_key(|by| met(links, **by)).copied().unwrap_or_default();
-            if 2 * met(links, best) < old.len() {
+            if CROWD * met(links, best) < old.len() {
                 continue;
             }
             for i in &old {
@@ -331,8 +345,8 @@ fn around(side: &Side<'_>) -> Vec<Box<[(usize, f32)]>> {
                     let gap = |a: [f32; 2], b: [f32; 2]| (a[0].max(b[0]) - a[1].min(b[1])).max(0.0);
                     let across = gap([one.area.left, one.area.right], [other.area.left, other.area.right]);
                     let down = gap([one.area.top, one.area.bottom], [other.area.top, other.area.bottom]);
-                    let in_line = down <= 0.0 && other.area.height() < 3.0 * one.area.height().max(5.0);
-                    (across + 4.0 * down, *index, if in_line { IN_LINE } else { BESIDE })
+                    let in_line = down <= 0.0 && other.area.height() < TALL * one.area.height().max(LOW);
+                    (across + DOWN * down, *index, if in_line { IN_LINE } else { BESIDE })
                 })
                 .collect();
             let nearer =

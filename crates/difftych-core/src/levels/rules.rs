@@ -6,8 +6,8 @@ use std::ops::Range;
 use difftych_model::{Blend, Content, Element, Mode, Paint, Rect};
 
 use super::items::Side;
-use super::marks::THIN;
 use super::rows::{Words, rows_in};
+use super::{SAME_END, THIN};
 
 /// Pages with more lines than this are plots, not tables.
 const MOST: usize = 2000;
@@ -15,8 +15,6 @@ const MOST: usize = 2000;
 const FLUSH: f32 = 0.1;
 /// Lines of a table that meet are no further apart, in pt.
 const TOUCH: f32 = 1.5;
-/// The lines between the rows of a table end at the same places within so much, in pt.
-const SAME: f32 = 0.5;
 /// So near stand words above and below their line, in em.
 const GAP: f32 = 2.0;
 /// So many rows of text may say that a table goes on, below one part or above the next.
@@ -185,12 +183,12 @@ fn columns<'r>(rules: impl Iterator<Item = &'r Rule>, area: &Rect) -> Vec<f32> {
     let mut found: Vec<f32> = upright.map(|rule| rule.area.left - area.left).collect();
     found.push(area.width());
     found.sort_by(f32::total_cmp);
-    found.dedup_by(|a, b| (*a - *b).abs() <= SAME);
+    found.dedup_by(|a, b| (*a - *b).abs() <= SAME_END);
     found
 }
 
 fn are_together(a: &Rule, b: &Rule) -> bool {
-    let near = |a: f32, b: f32| (a - b).abs() <= SAME;
+    let near = |a: f32, b: f32| (a - b).abs() <= SAME_END;
     a.area.grown(TOUCH).intersection(&b.area).is_some()
         || a.is_level && b.is_level && near(a.area.left, b.area.left) && near(a.area.right, b.area.right)
 }

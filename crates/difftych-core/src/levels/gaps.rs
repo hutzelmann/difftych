@@ -9,6 +9,8 @@ use difftych_model::{Content, Point};
 
 /// Longer gaps have changed as a whole.
 const LONGEST: usize = 200;
+/// The words two gaps share join them if they are at least one in so many of the shorter one.
+const SHARED: usize = 3;
 
 pub fn fill(links: &mut Links<'_, '_>) {
     for first in 0..links.before().len() {
@@ -29,7 +31,7 @@ pub fn fill(links: &mut Links<'_, '_>) {
         new.retain(|i| links.after()[*i].is_none());
         let common = longest_common(links, &old, &new);
         // Two sentences share a word or two without being versions of each other.
-        if 3 * common.len() >= old.len().min(new.len()) {
+        if SHARED * common.len() >= old.len().min(new.len()) {
             common.into_iter().for_each(|(before, after)| links.join(before, after));
         }
         divided(links, &old, &new);

@@ -7,7 +7,7 @@ use difftych_model::{Content, Rect};
 
 use super::items::Side;
 use super::links::Links;
-use super::marks::THIN;
+use super::{SAME_END, THIN};
 
 /// So far may the words end before or behind the ends of their line, in em.
 const ENDS: f32 = 0.45;
@@ -19,8 +19,6 @@ const GAP: f32 = 0.8;
 const ROWS: usize = 6;
 /// So many lines with the same ends are the rules of a table.
 const TABLE: usize = 3;
-/// Ends are the same within so much, in pt.
-const SAME: f32 = 0.5;
 
 /// What stands above a line, or below it.
 struct Row {
@@ -92,7 +90,8 @@ fn stands(side: &Side<'_>, page: usize, free: impl Fn(usize) -> bool) -> BTreeMa
     let ends = |i: usize| side.items[i].area;
     let same_ends = |i: usize| {
         let same = |j: &&usize| {
-            (ends(i).left - ends(**j).left).abs() < SAME && (ends(i).right - ends(**j).right).abs() < SAME
+            (ends(i).left - ends(**j).left).abs() < SAME_END
+                && (ends(i).right - ends(**j).right).abs() < SAME_END
         };
         lines.iter().filter(same).count()
     };

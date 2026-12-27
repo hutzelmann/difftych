@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use difftych_model::Rect;
 
+use super::INSIDE;
 use super::bars::is_level;
 use super::links::{Links, far};
 use super::marks::Marks;
@@ -129,7 +130,7 @@ impl Noted<'_, '_, '_> {
             // Cells without a partner may meet those of another row, so their sizes tell nothing.
             let is_cell = self.marks.cells.before.contains(a) && self.marks.cells.after.contains(b);
             let holds = |table: &&Sides<Rect>| {
-                table.before.contains(&old.area, 1.0) && table.after.contains(&new.area, 1.0)
+                table.before.contains(&old.area, INSIDE) && table.after.contains(&new.area, INSIDE)
             };
             if is_cell && tables.iter().any(holds) {
                 continue;
@@ -139,8 +140,8 @@ impl Noted<'_, '_, '_> {
                 continue;
             }
             let one = |other: &Rect| {
-                other.contains(&new.area, 1.0) && new.area.contains(&other.grown(-ONE_FRAME), 0.0)
-                    || new.area.contains(other, 1.0) && other.contains(&new.area.grown(-ONE_FRAME), 0.0)
+                other.contains(&new.area, INSIDE) && new.area.contains(&other.grown(-ONE_FRAME), 0.0)
+                    || new.area.contains(other, INSIDE) && other.contains(&new.area.grown(-ONE_FRAME), 0.0)
             };
             let known = seen.iter().any(one);
             seen.push(new.area);

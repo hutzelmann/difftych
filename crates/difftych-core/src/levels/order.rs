@@ -4,12 +4,11 @@ use std::collections::HashSet;
 
 use difftych_model::{Content, Drawing, Element, Mode, Rect};
 
+use super::THIN;
 use super::links::Links;
 
 /// Pages with more pairs of a drawing and another thing are not looked at.
 const MOST: usize = 4_000_000;
-/// The box of a thin line is the line itself, in pt.
-const THIN: f32 = 3.0;
 /// So much must two things share before one can hide the other, in pt.
 const SHARED: f32 = 0.1;
 

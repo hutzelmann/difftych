@@ -119,7 +119,8 @@ start difftych, read its answer and show it in their own way.
   line, down to nothing, so an untouched formula may be three words before and one after. It is the same
   if its letters are, if the space grew alike on both sides of each sign, and if it is still narrower
   than the space between the words of its line. With microtype the letters of a line get up to 2 % wider
-  or narrower too, which is 4.1 % between the two extremes.
+  or narrower too, which is 4.1 % between the two extremes; 4.3 %
+  are allowed.
 - **Pixels last.** They serve for scans and to check the levels, since a tolerance that hides
   rounding hides pale colours too.
 - **The light is worked out in steps of 1 pt** and then stretched to the picture. So it is the same

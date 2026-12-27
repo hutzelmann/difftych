@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use difftych_model::Rect;
 
+use super::UNSEEN;
 use super::heads;
 use super::items::{Item, Side};
 use super::links::{Links, alike};
@@ -22,8 +23,6 @@ use crate::result::Sides;
 const COUNTS: [f32; 3] = [1.0, 0.8, 0.1];
 /// The same for the first line of a table or a row, when no words stand before it: it stays the first.
 const FIRST: f32 = 1.0;
-/// Nobody sees that a line is longer or shorter by so little, in pt. Marp rounds heights to 0.75 pt.
-const UNSEEN: f32 = 1.0;
 /// The same for how thick it is.
 const THICK: f32 = 0.1;
 /// Pieces whose edges are no further apart lie on each other, in pt.

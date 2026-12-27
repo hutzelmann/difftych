@@ -14,6 +14,7 @@ use super::links::{Link, Links, alike, far};
 use super::order;
 use super::stripes::Stripes;
 use super::underlines::Underlines;
+use super::{INSIDE, THIN, UNSEEN};
 use crate::look;
 use crate::result::Sides;
 
@@ -21,10 +22,6 @@ use crate::result::Sides;
 const NEAR: f32 = 0.15;
 /// Pages with more pairs of a removed and a new drawing are not searched for frames that grew.
 const MOST: usize = 250_000;
-/// Nobody sees that a drawing is larger or smaller by so little, in pt.
-const UNSEEN: f32 = 1.0;
-/// A thing with a smaller side is a line.
-pub const THIN: f32 = 3.0;
 /// So near to a thing a connector ends that leads to it. Its head stands in between.
 const REACH: f32 = 14.0;
 
@@ -279,7 +276,7 @@ impl Marks {
 
     fn holds_change(&self, side: &Side<'_>, page: usize, changed: &[bool], area: &Rect) -> bool {
         side.on(page)
-            .any(|i| side.items[i].is_word() && changed[i] && area.contains(&side.items[i].area, 1.0))
+            .any(|i| side.items[i].is_word() && changed[i] && area.contains(&side.items[i].area, INSIDE))
     }
 }
 
@@ -298,9 +295,9 @@ fn is_elsewhere(
     (there, (other_page, other)): (&Side<'_>, (usize, &Rect)),
 ) -> bool {
     here.on(page)
-        .filter(|i| here.items[*i].is_word() && table.contains(&here.items[*i].area, 1.0))
+        .filter(|i| here.items[*i].is_word() && table.contains(&here.items[*i].area, INSIDE))
         .filter_map(|i| links[i].map(|link| &there.items[link.item]))
-        .any(|item| item.page != other_page || !other.contains(&item.area, 1.0))
+        .any(|item| item.page != other_page || !other.contains(&item.area, INSIDE))
 }
 
 /// Joins drawings that only became a little larger or smaller.

@@ -13,7 +13,7 @@ use super::bars::is_level;
 use super::heads;
 use super::items::Side;
 use super::links::{Link, Links};
-use super::marks::THIN;
+use super::{SAME_END, THIN};
 use crate::look;
 use crate::result::Sides;
 
@@ -29,8 +29,6 @@ const BAR: f32 = 1.9;
 const COVERED: f32 = 0.6;
 /// A word still has its line or bar when so much of it is left.
 const LEFT: f32 = 0.2;
-/// Ends are the same within so much, in pt.
-const SAME: f32 = 0.5;
 /// Pages with more lines or bars than this are plots.
 const MOST: usize = 2000;
 
@@ -171,7 +169,7 @@ fn is_rule(sheet: &Page, one: usize) -> bool {
 }
 
 fn same_ends(a: &Rect, b: &Rect) -> bool {
-    (a.left - b.left).abs() <= SAME && (a.right - b.right).abs() <= SAME
+    (a.left - b.left).abs() <= SAME_END && (a.right - b.right).abs() <= SAME_END
 }
 
 /// The lines and bars among drawings, with short strokes in a row as one line.

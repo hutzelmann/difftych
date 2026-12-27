@@ -1,6 +1,7 @@
 //! Whether the groups, masks and clips of a drawing only went along when it got larger or smaller.
 //! They stand on the page and not in the drawing, so its own colour and shape do not tell of them.
 
+use super::UNSEEN;
 use difftych_model::{
     Clip, Content, Drawing, Element, Group, Image, Mask, Mode, Paint, Point, Rect, Segment, Shape,
 };
@@ -16,8 +17,6 @@ const SNAP: f32 = 0.8;
 /// side is it looked at.
 const LIGHT: f32 = 12.0;
 const PLACES: usize = 24;
-/// Nobody sees that a clip takes away so little more or less, in pt.
-const UNSEEN: f32 = 1.0;
 
 /// A drawing and the page or mask it stands in.
 type Placed<'a> = (&'a Drawing, &'a Element);

@@ -9,6 +9,10 @@ use super::items::Side;
 
 /// A wider gap divides a line, in em.
 const GAP: f32 = 1.2;
+/// Words whose ways, so many times as long, round to the same whole numbers run the same way.
+const DIRECTIONS: f32 = 50.0;
+/// So many of the latest rows are asked whether a word is level with them.
+const LATEST: usize = 4;
 /// So far apart may baselines be in one line, in em.
 const LEVEL: f32 = 0.2;
 /// The next line of a text is at least and at most so far below, in em.
@@ -105,7 +109,7 @@ pub fn order(words: &[&Word]) -> Order {
     let mut directions: BTreeMap<(i32, i32), Vec<Along>> = BTreeMap::new();
     for (index, word) in words.iter().enumerate() {
         let way = direction(word);
-        let key = ((way.x * 50.0).round() as i32, (way.y * 50.0).round() as i32);
+        let key = ((way.x * DIRECTIONS).round() as i32, (way.y * DIRECTIONS).round() as i32);
         directions.entry(key).or_default().push(Along::new(index, word, way));
     }
     let mut places = vec![Place::default(); words.len()];
@@ -161,7 +165,7 @@ fn rows(mut words: Vec<Along>) -> Vec<Vec<Along>> {
             let first = row[0];
             (word.down - first.down).abs() <= LEVEL * word.size.min(first.size)
         };
-        match rows.iter_mut().rev().take(4).find(near) {
+        match rows.iter_mut().rev().take(LATEST).find(near) {
             Some(row) => row.push(word),
             None => rows.push(vec![word]),
         }
@@ -208,10 +212,7 @@ fn lines(rows: Vec<Vec<Along>>) -> Vec<Line> {
     for row in rows {
         let mut line: Vec<Along> = Vec::new();
         for word in row {
-            if let Some(last) =
-                line.last().filter(|last| word.from - last.to > GAP * word.size.max(last.size))
-            {
-                let _ = last;
+            if line.last().is_some_and(|last| word.from - last.to > GAP * word.size.max(last.size)) {
                 lines.push(Line { words: std::mem::take(&mut line) });
             }
             line.push(word);
