@@ -148,10 +148,10 @@ neighbours that moved less than the limit too,
 
 - it stands on the other side of a neighbour now;
 - it left the row or column of one word for that of another;
-- its line starts where the next line does on one side only;
+- its line starts where the next line does on one side only, or it goes along with one that does;
 - it is a drawing, or a node with its words, and stands elsewhere in its figure.
 
-What is only pushed SHALL get just the note, as SHALL a whole block with a new margin.
+What is only pushed SHALL get just the note.
 
 #### Scenario: Two small lines change places
 - **WHEN** two lines in small type change places and each moves by less than the limit
@@ -173,8 +173,12 @@ What is only pushed SHALL get just the note, as SHALL a whole block with a new m
 - **THEN** each of these lines is only shifted, and the others are unchanged
 
 #### Scenario: A whole block gets another margin
-- **WHEN** a quotation, a list and a listing each move to the right by 6 pt as a whole, and the text
-  between them stays
+- **WHEN** a quotation, a list and a listing that start flush with the text between them each move to the
+  right by 6 pt, and that text stays
+- **THEN** every line of the three is only shifted, and the text between them is unchanged
+
+#### Scenario: A block that was not flush gets another margin
+- **WHEN** a list with a margin of 12 pt gets one of 18 pt, and the text around it stays
 - **THEN** the page is unchanged and a note gives the shift
 
 #### Scenario: A tick goes to the next small row

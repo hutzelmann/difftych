@@ -3,8 +3,53 @@ spec = "levels"
 scenario = "A whole block gets another margin"
 source = ["before.tex", "after.tex"]
 
+# In the justified line of the list the words move less and less, and its last word stays.
 [[page]]
 before = 1
 after = 1
-status = "unchanged"
-notes = [{ code = "small-shift", by = [6, 0] }]
+status = "shifted"
+notes = []
+
+[page.expect.before]
+shifted = [
+  { text = "Water that is not needed goes back to the river,", by = [5.98, 0] },
+  { text = "and the last one to leave closes the gate.", by = [5.98, 0] },
+  { text = "• Read the gauge.", by = [5.98, 0] },
+  { text = "• Clean", by = [5.98, 0] },
+  { text = "the", nth = 7, by = [5.33, 0] },
+  { text = "grid,", by = [4.68, 0] },
+  { text = "and", nth = 2, by = [3.88, 0] },
+  { text = "put", by = [3.23, 0] },
+  { text = "the", nth = 8, by = [2.58, 0] },
+  { text = "leaves", by = [1.94, 0] },
+  { text = "on", by = [1.29, 0] },
+  { text = "the", nth = 9, by = [0.65, 0] },
+  { text = "behind the shed for the winter.", by = [5.98, 0] },
+  { text = "• Lock the shed.", by = [5.98, 0] },
+  { text = "level = read(gauge)", by = [5.98, 0] },
+  { text = "for grid in grids:", by = [5.98, 0] },
+  { text = "clean(grid)", by = [5.98, 0] },
+  { text = "lock(shed)", by = [5.98, 0] },
+]
+
+[page.expect.after]
+shifted = [
+  { text = "Water that is not needed goes back to the river,", by = [5.98, 0] },
+  { text = "and the last one to leave closes the gate.", by = [5.98, 0] },
+  { text = "• Read the gauge.", by = [5.98, 0] },
+  { text = "• Clean", by = [5.98, 0] },
+  { text = "the", nth = 7, by = [5.33, 0] },
+  { text = "grid,", by = [4.68, 0] },
+  { text = "and", nth = 2, by = [3.88, 0] },
+  { text = "put", by = [3.23, 0] },
+  { text = "the", nth = 8, by = [2.58, 0] },
+  { text = "leaves", by = [1.94, 0] },
+  { text = "on", by = [1.29, 0] },
+  { text = "the", nth = 9, by = [0.65, 0] },
+  { text = "behind the shed for the winter.", by = [5.98, 0] },
+  { text = "• Lock the shed.", by = [5.98, 0] },
+  { text = "level = read(gauge)", by = [5.98, 0] },
+  { text = "for grid in grids:", by = [5.98, 0] },
+  { text = "clean(grid)", by = [5.98, 0] },
+  { text = "lock(shed)", by = [5.98, 0] },
+]

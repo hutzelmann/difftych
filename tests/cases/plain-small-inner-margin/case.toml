@@ -1,0 +1,10 @@
+id = "plain-small-inner-margin"
+spec = "levels"
+scenario = "A block that was not flush gets another margin"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+notes = [{ code = "small-shift", by = [5.98, 0] }]
