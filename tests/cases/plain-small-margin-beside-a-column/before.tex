@@ -1,0 +1,29 @@
+\documentclass{article}
+\usepackage[paperwidth=300pt, paperheight=140pt, margin=20pt]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\footnotesize
+\begin{minipage}[t]{120pt}
+The pump runs this each night.
+\begin{list}{}{\leftmargin=0pt \topsep=8pt}
+\item
+\begin{verbatim}
+level = read(gauge)
+while level > 4:
+  pump(level)
+close(valve)
+\end{verbatim}
+\end{list}
+Then it waits for dawn.
+\end{minipage}\hfill
+\begin{minipage}[t]{120pt}
+The gauge hangs at the bridge. \\
+Its lower mark is for summer, \\
+its upper one for the flood \\
+in the year of the new mill. \\
+A red board shows them both \\
+to boats that come upstream. \\
+The miller paints it in spring.
+\end{minipage}
+\end{document}

@@ -148,7 +148,7 @@ neighbours that did so too,
 
 - it stands on the other side of a neighbour now;
 - it left the row or column of one word for that of another;
-- its line starts where the next line does on one side only, or it goes along with one that does;
+- its line starts where the next line of its column does on one side only, or goes along with one that does;
 - it is a drawing, or a node with its words, and stands elsewhere in its figure or around another word.
 
 What is only pushed SHALL get just the note.
@@ -176,6 +176,11 @@ What is only pushed SHALL get just the note.
 - **WHEN** a quotation, a list and a listing that start flush with the text between them each move to the
   right by 6 pt, and that text stays
 - **THEN** every line of the three is only shifted, and the text between them is unchanged
+
+#### Scenario: A block beside another column gets another margin
+- **WHEN** a listing that starts flush with the sentences above and below it moves to the right by 6 pt,
+  and the lines of a column beside it stand nearer in height than these sentences
+- **THEN** every line of the listing is only shifted, and the sentences and the other column are unchanged
 
 #### Scenario: A block that was not flush gets another margin
 - **WHEN** a list with a margin of 12 pt gets one of 18 pt, and the text around it stays

@@ -1,0 +1,26 @@
+id = "plain-small-margin-beside-a-column"
+spec = "levels"
+scenario = "A block beside another column gets another margin"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = []
+
+[page.expect.before]
+shifted = [
+  { text = "level = read(gauge)", by = [5.98, 0] },
+  { text = "while level > 4:", by = [5.98, 0] },
+  { text = "pump(level)", by = [5.98, 0] },
+  { text = "close(valve)", by = [5.98, 0] },
+]
+
+[page.expect.after]
+shifted = [
+  { text = "level = read(gauge)", by = [5.98, 0] },
+  { text = "while level > 4:", by = [5.98, 0] },
+  { text = "pump(level)", by = [5.98, 0] },
+  { text = "close(valve)", by = [5.98, 0] },
+]

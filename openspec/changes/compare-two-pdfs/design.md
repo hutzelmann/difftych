@@ -97,6 +97,10 @@ start difftych, read its answer and show it in their own way.
   column, its indent and its figure, all compared with neighbours that moved less than the limit. A line
   that goes past several others is marked by its own long way; they keep their order and are only pushed.
   A frame is asked for the words in it: it must have left one and reached another.
+  A line is asked for its indent beside the next one of its own column, that is one that shares some width
+  with it before or after. Another column has its lines at any height, often nearer.
+  Known limit: a word that changed in the other column at the height of the block still counts as its cause,
+  and the block gets only the note.
   Causes speak against a mark. If something changed in the row, a line got its new start from that,
   and so did all lines that went as far across with it. If the first word of a line ends where a changed
   word ends, or has its middle there, both stand in a column that got wider. And if something beside a

@@ -7,6 +7,7 @@
 //! neighbours that tell it moved by less than the limit themselves; what went further has its mark.
 
 mod figure;
+mod indent;
 
 use difftych_model::Rect;
 
@@ -28,8 +29,6 @@ const OWN_SIZE: f32 = 0.5;
 const START: f32 = 0.5;
 /// The next line is at most so far away, by the height of a line.
 const NEXT: f32 = 2.0;
-/// The same for a line that may tell the indent. An empty line may lie between, also at low letters.
-const TELLS: f32 = 2.5;
 /// Middles of things in one row differ by less, by the height of the word.
 const ROW: f32 = 0.3;
 /// A drawing so near to words goes with them, in pt.
@@ -245,33 +244,6 @@ impl Page {
         })
     }
 
-    /// Whether a line starts where the next one above or below does that stayed, but on one side only.
-    fn changes_indent(&self, part: &Part, pushed: &[f32]) -> bool {
-        let same_way = |across: f32| (across - part.by[0]).abs() <= SAME_WAY;
-        if !part.is_line
-            || part.by[0].abs() < SEEN
-            || self.is_pushed_across(part, pushed)
-            || self.is_in_column(part)
-        {
-            return false;
-        }
-        let [old, new] = &part.areas;
-        let next = |is_above: bool| {
-            let gap = |other: &Part| {
-                let area = &other.areas[0];
-                if is_above { old.top - area.bottom } else { area.top - old.bottom }
-            };
-            let height = old.height();
-            let lines = self.parts.iter().filter(|other| other.letters > 0 && !same_way(other.by[0]));
-            let near = lines.filter(|other| (-0.5 * height..=TELLS * height).contains(&gap(other)));
-            near.min_by(|a, b| gap(a).total_cmp(&gap(b)))
-        };
-        [true, false].into_iter().filter_map(next).any(|other| {
-            let starts_there = |own: &Rect, side: usize| (own.left - other.areas[side].left).abs() <= START;
-            other.by[0].abs() < ROUNDING && starts_there(old, 0) != starts_there(new, 1)
-        })
-    }
-
     /// Whether something changed in the same row, or in the same column for `ACROSS`.
     fn is_pushed(&self, areas: &[Rect; 2], range: Range) -> bool {
         let is_in =
@@ -468,6 +440,32 @@ mod tests {
         let from = |top: f32| Sheet::new().line(1, [0.0, 0.0], [8.0, 0.0]).line(2, [0.0, top], STAYS);
         assert_eq!(from(34.0).misplaced(), [0]);
         assert!(from(36.0).misplaced().is_empty());
+    }
+
+    /// A line nearer than the one below, in a column to the left or right.
+    #[test]
+    fn a_line_of_another_column_does_not_tell_the_indent() {
+        for beside in [-80.0, 80.0] {
+            for top in [12.0, 28.0] {
+                assert_eq!(indented(0.0, 8.0).line(3, [beside, top], STAYS).misplaced(), [0]);
+                assert_eq!(indented(8.0, -8.0).line(3, [beside, top], STAYS).misplaced(), [0]);
+            }
+        }
+    }
+
+    /// The nearest line of its own column starts elsewhere, before and after.
+    #[test]
+    fn only_the_next_line_of_the_column_tells_the_indent() {
+        assert!(indented(0.0, 8.0).line(3, [20.0, 31.0], STAYS).misplaced().is_empty());
+    }
+
+    /// They share width only before or only after the move.
+    #[test]
+    fn a_short_line_that_comes_over_the_next_one_or_leaves_it_has_another_indent() {
+        for (from, by) in [(0.0, 8.0), (8.0, -8.0)] {
+            let sheet = Sheet::new().part(1, 1, [from, 20.0, from + 5.0, 30.0], [by, 0.0]);
+            assert_eq!(sheet.line(2, [8.0, 32.0], STAYS).misplaced(), [0]);
+        }
     }
 
     #[test]
