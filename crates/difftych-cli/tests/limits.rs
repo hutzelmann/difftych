@@ -1,11 +1,14 @@
 //! Small PDFs that take far too much: each one ends with a message, whatever it does to the program.
 
-use std::io::Read as _;
+use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+/// How long to wait for what comes much sooner, unless the program is broken. No test that passes
+/// takes so long.
+const FOREVER: Duration = Duration::from_secs(60);
 const MASK: &str = "/Type /XObject /Subtype /Image /ImageMask true /BitsPerComponent 1";
 
 /// A PDF of one page with this content, and an object `/I` for it to show.
@@ -39,10 +42,10 @@ fn pdf(name: &str, packing: &str, content: &[u8], (entries, data): (&str, &str))
     path
 }
 
-/// A page with so many small boxes that it takes minutes to compare.
-fn boxes(name: &str) -> PathBuf {
-    let boxes: String = (0..300_000).map(|i| format!("{} {} 1 1 re f\n", i % 599, i / 599)).collect();
-    pdf(name, "", boxes.as_bytes(), (MASK, ""))
+/// A page that shows a form of so many steps 32 times. It takes much time and little memory.
+fn long_page(name: &str, steps: usize) -> PathBuf {
+    let form = "/Type /XObject /Subtype /Form /BBox [0 0 600 800]";
+    pdf(name, "", &b"/I Do ".repeat(32), (form, &"0 g\n".repeat(steps)))
 }
 
 fn compare(file: &Path, arguments: &[&str]) -> Command {
@@ -60,11 +63,26 @@ fn failure(output: &Output) -> String {
     message
 }
 
+/// How much a computer does within the limit is not known, so the page grows until it is too much.
+/// Shortly before, the time can run out at the other PDF, and then the message names that one.
 #[test]
 fn a_page_that_takes_too_long_ends_at_the_time_limit() {
-    let file = boxes("boxes.pdf");
-    let message = failure(&compare(&file, &["--time-limit", "1"]).output().unwrap());
-    assert!(message.contains("boxes.pdf") && message.contains("--time-limit"), "{message}");
+    let mut steps = 1 << 16;
+    loop {
+        let file = long_page("long.pdf", steps);
+        let start = Instant::now();
+        let output = compare(&file, &["--time-limit", "1"]).output().unwrap();
+        if output.status.success() {
+            assert!(start.elapsed() < FOREVER, "the limit does not end the work");
+        } else {
+            let message = failure(&output);
+            assert!(message.contains("more than 1 s") && message.contains("--time-limit"), "{message}");
+            if message.contains("long.pdf") {
+                break;
+            }
+        }
+        steps *= 2;
+    }
 }
 
 #[test]
@@ -96,18 +114,25 @@ fn a_limit_of_nothing_is_wrong_usage() {
 }
 
 /// The work goes on in a process of its own. It holds standard output too, so that ends with it.
+/// It reads a PDF whose end never comes, so it cannot be done before, on any computer.
 #[cfg(unix)]
 #[test]
 fn nothing_goes_on_when_the_caller_ends_the_program() {
-    let mut program = compare(&boxes("ended.pdf"), &[]).stdout(Stdio::piped()).spawn().unwrap();
+    let mut command = compare(Path::new("/dev/stdin"), &[]);
+    let mut program = command.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let mut input = program.stdin.take().unwrap();
     let mut output = program.stdout.take().unwrap();
     let (send, ended) = mpsc::channel();
     std::thread::spawn(move || {
         let _ = output.read_to_end(&mut Vec::new());
         let _ = send.send(());
     });
-    assert!(ended.recv_timeout(Duration::from_secs(2)).is_err(), "it still works");
+    // A pipe holds far less, so once all is written the work has begun.
+    input.write_all(&vec![b' '; 1 << 22]).unwrap();
+    assert!(ended.try_recv().is_err(), "it still works");
     program.kill().unwrap();
     program.wait().unwrap();
-    assert!(ended.recv_timeout(Duration::from_secs(30)).is_ok(), "it ended with the program");
+    assert!(ended.recv_timeout(FOREVER).is_ok(), "it ended with the program");
+    // Until here the PDF had no end.
+    drop(input);
 }
