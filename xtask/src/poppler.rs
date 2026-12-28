@@ -1,6 +1,5 @@
 //! Text and metadata of PDFs as the programs of Poppler read them.
 
-use std::collections::HashSet;
 use std::path::Path;
 use std::process::Command;
 
@@ -10,8 +9,6 @@ const PROGRAMS: [&str; 2] = ["pdftotext", "pdfinfo"];
 
 pub struct Poppler {
     installed: Vec<&'static str>,
-    /// Content of the files read so far.
-    read: HashSet<Vec<u8>>,
 }
 
 /// What a program wrote about a PDF.
@@ -23,7 +20,17 @@ pub struct Text {
 impl Poppler {
     pub fn find() -> Self {
         let installed = PROGRAMS.into_iter().filter(|program| files::is_installed(program, "-v"));
-        Self { installed: installed.collect(), read: HashSet::new() }
+        Self { installed: installed.collect() }
+    }
+
+    /// Names the installed programs with their versions; another version may read more.
+    pub fn version(&self) -> String {
+        let version = |program: &&str| {
+            let output = Command::new(program).arg("-v").output().map(|output| output.stderr);
+            let first = output.unwrap_or_default().split(|byte| *byte == b'\n').next().map(<[u8]>::to_vec);
+            String::from_utf8_lossy(&first.unwrap_or_default()).into_owned()
+        };
+        self.installed.iter().map(version).collect::<Vec<_>>().join(" ")
     }
 
     pub fn is_complete(&self) -> bool {
@@ -31,17 +38,16 @@ impl Poppler {
     }
 
     /// Reads a file with this content; nothing if it is no PDF.
-    pub fn read_file(&mut self, path: &Path, bytes: &[u8]) -> Vec<Text> {
+    pub fn read_file(&self, path: &Path, bytes: &[u8]) -> Vec<Text> {
         if !is_pdf(bytes) {
             return Vec::new();
         }
-        self.read.insert(bytes.to_vec());
         self.read_with_all(path)
     }
 
-    /// Reads a PDF that is in no file; nothing if a file with the same content was read.
+    /// Reads a PDF that is in no file.
     pub fn read_bytes(&self, bytes: &[u8]) -> Result<Vec<Text>, String> {
-        if !is_pdf(bytes) || self.installed.is_empty() || self.read.contains(bytes) {
+        if !is_pdf(bytes) || self.installed.is_empty() {
             return Ok(Vec::new());
         }
         let path = std::env::temp_dir().join(format!("difftych-private-{}.pdf", std::process::id()));

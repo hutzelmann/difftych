@@ -2,11 +2,15 @@
 //! author and committer, and in the names of branches and tags. The words stand only in
 //! openspec/local.md, which git ignores.
 
+use std::collections::HashSet;
 use std::io::Write;
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use regex::bytes::Regex;
+use serde::Deserialize;
 
+use crate::cleared::Cleared;
 use crate::poppler::{Poppler, Text};
 use crate::{files, pdf, report};
 
@@ -15,7 +19,23 @@ const HEADING: &str = "## Private words";
 /// Below it stands the one `Name <address>` that may be author and committer.
 const AUTHOR: &str = "## Public author";
 
+#[derive(Deserialize)]
+struct Metadata {
+    target_directory: PathBuf,
+}
+
+/// Everything there is.
 pub fn run() -> Result<(), String> {
+    look(&files::of_repository()?, "--all")
+}
+
+/// These files and what was committed after `base`.
+pub fn run_since(base: &str, paths: &[PathBuf]) -> Result<(), String> {
+    look(paths, &format!("{base}..HEAD"))
+}
+
+/// `commits` is what git calls them.
+fn look(paths: &[PathBuf], commits: &str) -> Result<(), String> {
     let Ok(list) = std::fs::read_to_string(LIST) else {
         println!("private words: not checked, there is no {LIST} (see CONTRIBUTING.md)");
         return Ok(());
@@ -29,18 +49,69 @@ pub fn run() -> Result<(), String> {
     {
         return Err(format!("{LIST} must be ignored by git"));
     }
-    let mut poppler = Poppler::find();
+    let poppler = Poppler::find();
     if !poppler.is_complete() {
         println!(
             "private words: text of PDFs read in part only, pdftotext and pdfinfo (Poppler) are missing"
         );
     }
-    let mut violations = search_files(&words, &mut poppler)?;
-    violations.extend(search_history(&words, author, ".git", &poppler)?);
+    let metadata: Metadata = files::metadata()?;
+    let place = metadata.target_directory.join("without-private-words");
+    let cleared = Cleared::read(&place, &format!("{} {}", searcher()?, poppler.version()));
+    let mut contents = Contents { words: &words, poppler, cleared, seen: HashSet::new() };
+    let mut violations = search_files(&mut contents, paths)?;
+    violations.extend(search_history(&mut contents, author, ".git", commits)?);
     violations.extend(search_refs(&words, author)?);
+    contents.cleared.write();
     violations.sort();
     violations.dedup();
     report("Private words found", &violations)
+}
+
+/// Names this program and the list of words: with another of the two the search may find more.
+fn searcher() -> Result<String, String> {
+    let program = std::env::current_exe().map_err(|error| format!("this program: {error}"))?;
+    Ok(ids(&[program, LIST.into()])?.join(" "))
+}
+
+/// What git calls the content of these files.
+fn ids(paths: &[PathBuf]) -> Result<Vec<String>, String> {
+    let mut ids = Vec::new();
+    // A command line holds only so many names.
+    for some in paths.chunks(500) {
+        let mut arguments = vec!["hash-object", "--no-filters", "--"];
+        let names: Vec<_> = some.iter().map(|path| path.to_string_lossy()).collect();
+        arguments.extend(names.iter().map(AsRef::as_ref));
+        let output = files::output("git", &arguments)?;
+        ids.extend(String::from_utf8_lossy(&output).lines().map(ToOwned::to_owned));
+    }
+    if ids.len() == paths.len() { Ok(ids) } else { Err("git hash-object: not one id for each file".into()) }
+}
+
+/// Searches each content once, wherever it stands.
+struct Contents<'a> {
+    words: &'a [Regex],
+    poppler: Poppler,
+    /// Searched by an earlier run, without a find.
+    cleared: Cleared,
+    /// Searched by this run.
+    seen: HashSet<String>,
+}
+
+impl Contents<'_> {
+    fn is_done(&self, id: &str) -> bool {
+        self.seen.contains(id) || self.cleared.contains(id)
+    }
+
+    fn search(&mut self, id: &str, place: &str, bytes: &[u8], texts: &[Text]) -> Vec<String> {
+        let mut violations = search(self.words, place, bytes);
+        violations.extend(search_texts(self.words, place, texts));
+        self.seen.insert(id.into());
+        if violations.is_empty() {
+            self.cleared.add(id);
+        }
+        violations
+    }
 }
 
 /// The list items below a heading.
@@ -72,14 +143,16 @@ fn pattern(item: &str) -> Result<Regex, String> {
     Regex::new(&pattern).map_err(|error| error.to_string())
 }
 
-fn search_files(words: &[Regex], poppler: &mut Poppler) -> Result<Vec<String>, String> {
+fn search_files(contents: &mut Contents, paths: &[PathBuf]) -> Result<Vec<String>, String> {
     let mut violations = Vec::new();
-    for path in files::of_repository()? {
+    for (path, id) in paths.iter().zip(ids(paths)?) {
         let name = path.display().to_string();
-        let bytes = std::fs::read(&path).map_err(|error| format!("{name}: {error}"))?;
-        violations.extend(search(words, &format!("name of {name}"), name.as_bytes()));
-        violations.extend(search(words, &name, &bytes));
-        violations.extend(search_texts(words, &name, &poppler.read_file(&path, &bytes)));
+        violations.extend(search(contents.words, &format!("name of {name}"), name.as_bytes()));
+        if !contents.is_done(&id) {
+            let bytes = std::fs::read(path).map_err(|error| format!("{name}: {error}"))?;
+            let texts = contents.poppler.read_file(path, &bytes);
+            violations.extend(contents.search(&id, &name, &bytes, &texts));
+        }
     }
     Ok(violations)
 }
@@ -130,18 +203,19 @@ fn search_refs(words: &[Regex], author: Option<&str>) -> Result<Vec<String>, Str
     Ok(refs.split(|byte| *byte == 0).flat_map(|one| search_ref(words, author, one)).collect())
 }
 
-/// All versions of all files in all branches, and all commits. `folder` is the one of git.
+/// All versions of the files in these commits, and the commits. `folder` is the one of git.
 fn search_history(
-    words: &[Regex],
+    contents: &mut Contents,
     author: Option<&str>,
     folder: &str,
-    poppler: &Poppler,
+    commits: &str,
 ) -> Result<Vec<String>, String> {
+    let words = contents.words;
     let format = "--format=%h%n%an <%ae>%n%cn <%ce>%n%B%x00";
-    let commits = files::output("git", &["--git-dir", folder, "log", "--all", format])?;
+    let log = files::output("git", &["--git-dir", folder, "log", commits, format])?;
     let mut violations: Vec<String> =
-        commits.split(|byte| *byte == 0).flat_map(|commit| search_commit(words, author, commit)).collect();
-    let objects = files::output("git", &["--git-dir", folder, "rev-list", "--objects", "--all"])?;
+        log.split(|byte| *byte == 0).flat_map(|commit| search_commit(words, author, commit)).collect();
+    let objects = files::output("git", &["--git-dir", folder, "rev-list", "--objects", commits])?;
     let mut reader = Command::new("git")
         .args(["--git-dir", folder, "cat-file", "--batch"])
         .stdin(Stdio::piped())
@@ -154,13 +228,17 @@ fn search_history(
     let mut from = std::io::BufReader::new(from);
     for line in String::from_utf8_lossy(&objects).lines() {
         let (id, path) = line.split_once(' ').unwrap_or((line, ""));
+        let place = format!("{path} in the history ({})", &id[..id.len().min(10)]);
+        // A folder has a name too, and holds nothing else.
+        violations.extend(search(words, &format!("name of {place}"), path.as_bytes()));
+        if contents.is_done(id) {
+            continue;
+        }
         let (kind, bytes) =
             object(&mut to, &mut from, id).map_err(|error| format!("git cat-file {id}: {error}"))?;
         if kind == "blob" {
-            let place = format!("{path} in the history ({})", &id[..id.len().min(10)]);
-            violations.extend(search(words, &format!("name of {place}"), path.as_bytes()));
-            violations.extend(search(words, &place, &bytes));
-            violations.extend(search_texts(words, &place, &poppler.read_bytes(&bytes)?));
+            let texts = contents.poppler.read_bytes(&bytes)?;
+            violations.extend(contents.search(id, &place, &bytes, &texts));
         }
     }
     drop(to);
@@ -225,11 +303,12 @@ fn search_plain(words: &[Regex], place: &str, bytes: &[u8]) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse, public_author, search, search_commit, search_history, search_ref};
+    use super::{Contents, parse, public_author, search, search_commit, search_history, search_ref};
+    use crate::cleared::Cleared;
+    use crate::files::git;
     use crate::poppler::Poppler;
+    use std::collections::HashSet;
     use std::io::Write;
-    use std::path::Path;
-    use std::process::Command;
 
     const LIST: &str = "# Local\n- not this\n\n## Private words\n\n- Secret Course\n- /Z\\d{4}-\\d+/\n\n## More\n- nor this\n";
 
@@ -337,23 +416,9 @@ mod tests {
         .into_bytes()
     }
 
-    /// Runs git in a folder, free of the settings of the user and of a hook that runs the tests.
-    fn git(folder: &Path, arguments: &[&str]) {
-        let mut command = Command::new("git");
-        for (name, _) in std::env::vars_os() {
-            if name.to_string_lossy().starts_with("GIT_") {
-                command.env_remove(name);
-            }
-        }
-        command.env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_SYSTEM", "/dev/null");
-        command.args(["-c", "user.name=A", "-c", "user.email=a@example.org"]);
-        let output = command.current_dir(folder).args(arguments).output().unwrap();
-        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
-    }
-
     #[test]
     fn a_word_only_poppler_reads_is_found_in_a_replaced_pdf() {
-        let mut poppler = Poppler::find();
+        let poppler = Poppler::find();
         if !poppler.is_complete() {
             println!("not tested, pdftotext and pdfinfo (Poppler) are missing");
             return;
@@ -375,15 +440,20 @@ mod tests {
         }
         let words = parse(LIST).unwrap();
         let place = folder.join(".git").display().to_string();
-        let mut hits = search_history(&words, None, &place, &poppler).unwrap();
-        hits.sort();
-        // What was read as a file is not read again.
-        poppler.read_file(&folder.join("text.pdf"), &kerned);
-        let rest = search_history(&words, None, &place, &poppler).unwrap();
+        let cleared = Cleared::read(&folder.join("cleared"), "test");
+        let mut contents = Contents { words: &words, poppler, cleared, seen: HashSet::new() };
+        let mut look = || {
+            let mut hits = search_history(&mut contents, None, &place, "--all").unwrap();
+            hits.sort();
+            (hits, std::mem::take(&mut contents.seen).len())
+        };
+        let (hits, searched) = look();
+        // What was clean is not searched again; what was not must be found again.
+        let (again, rest) = look();
         std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!((again, searched, rest), (hits.clone(), 3, 2));
         assert_eq!(hits.len(), 2, "{hits:?}");
         assert!(hits[0].starts_with("info.pdf in the history (") && hits[0].contains("(pdfinfo)"));
         assert!(hits[1].starts_with("text.pdf in the history (") && hits[1].contains("(pdftotext)"));
-        assert_eq!(rest, hits[..1]);
     }
 }

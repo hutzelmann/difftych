@@ -2,6 +2,7 @@
 
 mod case;
 mod check;
+mod cleared;
 mod engine;
 mod files;
 mod imports;
@@ -10,7 +11,10 @@ mod lints;
 mod pdf;
 mod poppler;
 mod private;
+mod quick;
+mod scope;
 mod speed;
+mod tests_of;
 
 use std::process::ExitCode;
 
@@ -28,6 +32,8 @@ struct Arguments {
 enum Task {
     /// Run all checks and tests; everything must pass before a change is done
     Check,
+    /// While working: run only what the files changed since main can affect
+    Quick,
     /// Hold files to the limits of limits.toml and every crate to the lints
     Limits,
     /// Check which crate may use which
@@ -50,6 +56,7 @@ fn main() -> ExitCode {
     }
     let result = match Arguments::parse().task {
         Task::Check => check::run(),
+        Task::Quick => quick::run(),
         Task::Limits => limits::run(),
         Task::Imports => imports::run(),
         Task::Private => private::run(),

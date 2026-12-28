@@ -62,8 +62,7 @@ struct Dependency {
 }
 
 pub fn run() -> Result<(), String> {
-    let json = files::output("cargo", &["metadata", "--format-version", "1", "--no-deps", "--locked"])?;
-    let mut violations = check(&json, RULES)?;
+    let mut violations = check(&files::metadata()?, RULES);
     let mut sources = Vec::new();
     for path in files::of_repository()? {
         if path.extension().is_some_and(|extension| extension == "rs") {
@@ -79,9 +78,7 @@ pub fn run() -> Result<(), String> {
     report("Crates use what they may not (xtask/src/imports.rs)", &violations)
 }
 
-fn check(metadata: &[u8], rules: &[(&str, &[&str])]) -> Result<Vec<String>, String> {
-    let metadata: Metadata =
-        serde_json::from_slice(metadata).map_err(|error| format!("cargo metadata: {error}"))?;
+fn check(metadata: &Metadata, rules: &[(&str, &[&str])]) -> Vec<String> {
     let mut violations = Vec::new();
     for package in &metadata.packages {
         let Some((_, allowed)) = rules.iter().find(|(name, _)| *name == package.name) else {
@@ -97,7 +94,7 @@ fn check(metadata: &[u8], rules: &[(&str, &[&str])]) -> Result<Vec<String>, Stri
             }
         }
     }
-    Ok(violations)
+    violations
 }
 
 /// Outside its crate hayro must not be named at all; what its crate shows, `engine` checks.
@@ -124,7 +121,7 @@ mod tests {
         let json = format!(
             r#"{{"packages": [{{"name": "{package}", "dependencies": [{{"name": "{dependency}", "req": "{req}"}}]}}]}}"#
         );
-        check(json.as_bytes(), RULES).unwrap().len()
+        check(&serde_json::from_str(&json).unwrap(), RULES).len()
     }
 
     #[test]

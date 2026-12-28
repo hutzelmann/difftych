@@ -14,10 +14,14 @@ alike.
 - `tests/cases/`: pairs of PDFs with what must come out; `tests/harness/`: checks them
 - `xtask/`: the checks; `openspec/`: what the software does (`specs/`) and planned changes
 
-## Command
+## Commands
 
-`cargo xtask check` runs all checks and tests. It passes before a change is done. Do not weaken a
-test or an expectation to get there.
+- `cargo xtask quick` while working, after every change: only what the files changed since main can
+  affect. It says what it left out.
+- `cargo xtask check` once, before a commit lands: all checks and tests, as in CI. It passes before
+  a change is done.
+
+Do not weaken a test or an expectation to get there. `CONTRIBUTING.md` says more.
 
 ## Rules
 

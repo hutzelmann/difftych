@@ -38,9 +38,7 @@ pub fn run() -> Result<(), String> {
             "difftych",
         ]),
     )?;
-    let json = files::output("cargo", &["metadata", "--format-version", "1", "--no-deps", "--locked"])?;
-    let metadata: Metadata =
-        serde_json::from_slice(&json).map_err(|error| format!("cargo metadata: {error}"))?;
+    let metadata: Metadata = files::metadata()?;
     let program = Path::new(&metadata.target_directory).join("speed/difftych");
     let mut slow = Vec::new();
     for (version, what) in VERSIONS {

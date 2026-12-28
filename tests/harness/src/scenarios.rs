@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
+use crate::case::{self, Loaded};
 use crate::waiting::Waiting;
 
 /// The name of a scenario: the capability and the heading.
@@ -86,6 +87,20 @@ fn parse(spec: &str, text: &str) -> Result<Scenarios, String> {
         }
     }
     Ok(scenarios)
+}
+
+/// `check` on the specs, cases and tests of a repository.
+pub fn check_repository(root: &Path) -> Result<Vec<String>, String> {
+    let scenarios = read(&root.join("openspec"))?;
+    if scenarios.is_empty() {
+        return Err("no scenarios found below openspec/".into());
+    }
+    let waiting = Waiting::read(&root.join("tests/waiting.toml"))?;
+    let mut cases = BTreeMap::new();
+    for (id, folder) in case::folders(&root.join("tests/cases"))? {
+        cases.insert(id, Loaded::read(&folder)?.case.scenarios());
+    }
+    Ok(check(&scenarios, &cases, &waiting, |name| test_exists(root, name)))
 }
 
 /// Every scenario needs exactly one kind of proof, and everything that names one must be right.

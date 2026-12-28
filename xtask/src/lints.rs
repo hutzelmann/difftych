@@ -3,6 +3,7 @@
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
 use regex::Regex;
 use serde::Deserialize;
@@ -37,9 +38,7 @@ pub fn check_manifests() -> Result<Vec<String>, String> {
         toml::from_str::<Table>(&text).map_err(|error| format!("{}: {error}", path.display()))
     };
     let mut violations = workspace_without_limits(&read(Path::new("Cargo.toml"))?);
-    let json = files::output("cargo", &["metadata", "--format-version", "1", "--no-deps", "--locked"])?;
-    let metadata: Metadata =
-        serde_json::from_slice(&json).map_err(|error| format!("cargo metadata: {error}"))?;
+    let metadata: Metadata = files::metadata()?;
     for Package { name, manifest_path } in metadata.packages {
         if !has_lints(&read(&manifest_path)?) {
             violations.push(format!("{name}: its Cargo.toml lacks `[lints] workspace = true`"));
@@ -81,8 +80,9 @@ fn level(lint: &Value) -> Option<&str> {
 /// What a text file of the repository does against the lints. All are read, not only `.rs`, since
 /// `include!` takes code from any file.
 pub fn check(path: &Path, text: &str) -> Vec<String> {
+    static PATTERN: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(OFF).ok());
     let mut violations = Vec::new();
-    if Regex::new(OFF).is_ok_and(|off| off.is_match(text)) {
+    if PATTERN.as_ref().is_some_and(|off| off.is_match(text)) {
         violations.push(format!("{}: switches off a limit for functions", path.display()));
     }
     let name = path.file_name().and_then(OsStr::to_str).unwrap_or_default();

@@ -7,37 +7,44 @@ use crate::{files, imports, limits, private, speed};
 /// Version CI installs; another one may know other rules.
 const DENY: &str = "0.22.3";
 
-type Step = (&'static str, fn() -> Result<(), String>);
-
-const STEPS: &[Step] = &[
-    ("format", || cargo(&["fmt", "--all", "--check"])),
-    ("lints", || {
-        cargo(&["clippy", "--quiet", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"])
-    }),
-    ("limits", limits::run),
-    ("imports", imports::run),
-    ("licences", licences),
-    ("private words", private::run),
-    ("specs", specs),
-    ("tests", || cargo(&["test", "--quiet", "--workspace", "--locked"])),
-    ("speed", speed::run),
-];
+/// A name and what it runs.
+pub type Step<'a> = (&'static str, Box<dyn Fn() -> Result<(), String> + 'a>);
 
 pub fn run() -> Result<(), String> {
     toolchain();
+    all(&[
+        ("format", Box::new(format)),
+        ("lints", Box::new(lints)),
+        ("limits", Box::new(limits::run)),
+        ("imports", Box::new(imports::run)),
+        ("licences", Box::new(licences)),
+        ("private words", Box::new(private::run)),
+        ("specs", Box::new(specs)),
+        ("tests", Box::new(|| cargo(&["test", "--quiet", "--workspace", "--locked"]))),
+        ("speed", Box::new(speed::run)),
+    ])?;
+    println!("all checks passed");
+    Ok(())
+}
+
+pub fn all(steps: &[Step]) -> Result<(), String> {
     let mut failed = Vec::new();
-    for (name, step) in STEPS {
+    for (name, step) in steps {
         println!("== {name}");
         if let Err(message) = step() {
             eprintln!("{message}");
             failed.push(*name);
         }
     }
-    if failed.is_empty() {
-        println!("all checks passed");
-        return Ok(());
-    }
-    Err(format!("FAILED: {}", failed.join(", ")))
+    if failed.is_empty() { Ok(()) } else { Err(format!("FAILED: {}", failed.join(", "))) }
+}
+
+pub fn format() -> Result<(), String> {
+    cargo(&["fmt", "--all", "--check"])
+}
+
+pub fn lints() -> Result<(), String> {
+    cargo(&["clippy", "--quiet", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"])
 }
 
 fn cargo(arguments: &[&str]) -> Result<(), String> {
@@ -65,7 +72,7 @@ fn licences() -> Result<(), String> {
     cargo(&["deny", "--log-level", "error", "check", "licenses", "bans", "sources"])
 }
 
-fn specs() -> Result<(), String> {
+pub fn specs() -> Result<(), String> {
     if !files::is_installed("openspec", "--version") {
         println!("specs: not validated, OpenSpec is not installed (npm install -g @fission-ai/openspec)");
         return Ok(());

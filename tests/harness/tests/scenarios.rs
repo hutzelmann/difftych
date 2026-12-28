@@ -2,21 +2,13 @@
 
 use std::collections::BTreeMap;
 
-use difftych_harness::case::{Case, Loaded, folders};
 use difftych_harness::repository;
 use difftych_harness::scenarios::{self, Scenario, Scenarios};
 use difftych_harness::waiting::Waiting;
 
 #[test]
 fn every_scenario_has_a_proof_and_every_case_a_scenario() {
-    let root = repository();
-    let found = scenarios::read(&root.join("openspec")).unwrap();
-    assert!(!found.is_empty(), "no scenarios found below openspec/");
-    let waiting = Waiting::read(&root.join("tests/waiting.toml")).unwrap();
-    let named = |(id, folder): (String, _)| (id, Case::scenarios(&Loaded::read(folder).unwrap().case));
-    let cases = folders(&root.join("tests/cases")).unwrap();
-    let cases = cases.iter().map(|(id, folder)| named((id.clone(), folder))).collect();
-    let failures = scenarios::check(&found, &cases, &waiting, |name| scenarios::test_exists(&root, name));
+    let failures = scenarios::check_repository(&repository()).unwrap();
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }
 
