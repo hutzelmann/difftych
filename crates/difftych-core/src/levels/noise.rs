@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use difftych_model::{Document, Target};
 
 use super::items::Side;
+use super::leaders::Entries;
 use super::links::Links;
 use super::slots::Slots;
 use super::{citations, page_numbers, references};
@@ -35,6 +36,8 @@ pub struct Facts<'f> {
     /// All pages that belong together, also those that look the same.
     pub partners: &'f BTreeSet<(usize, usize)>,
     pub running: &'f Running,
+    /// The lines of tables of contents and the like.
+    pub entries: &'f Entries,
 }
 
 /// Runs all rules that are on.

@@ -1,0 +1,21 @@
+id = "plain-contents-without-links"
+spec = "noise-rules"
+scenario = "Page numbers in a table of contents without links"
+source = ["before.tex", "after.tex"]
+
+# No entry is a link. The numbers behind the new entry count on with their titles: each stands where an
+# equal number stood, but that one belongs to another entry.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", before = ["7", "8", "9"], after = ["8", "9", "10"] }]
+
+[page.expect.before]
+shifted = [{ box = [34, 58, 282, 92], by = [0, 11.96] }, "7", "8", "9"]
+spots = [[34, 53, 40, 68], [290, 53, 300, 68]]
+
+[page.expect.after]
+# The new entry is changed with its dots and its number.
+changed = ["Heather", [76, 58, 282, 66], "7"]
+shifted = [{ box = [34, 70, 282, 104], by = [0, 11.96] }, "8", "9", "10"]

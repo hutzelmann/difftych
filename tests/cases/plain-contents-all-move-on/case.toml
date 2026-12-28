@@ -1,0 +1,17 @@
+id = "plain-contents-all-move-on"
+spec = "noise-rules"
+scenario = "All numbers of a table of contents move on without links"
+source = ["before.tex", "after.tex"]
+
+# Nothing on the list tells why all of its numbers went up, but the pages with these numbers belong together.
+[document]
+notes = [{ code = "renumbered", before = ["2", "3", "4"], after = ["3", "4", "5"], pages = [1] }]
+
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+
+[[page]]
+after = 2
+status = "added"

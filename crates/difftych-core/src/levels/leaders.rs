@@ -7,7 +7,7 @@
 
 mod pairs;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use difftych_model::{Content, LEADER, is_dot};
 
@@ -36,17 +36,26 @@ struct Leader {
     count: usize,
 }
 
+/// The lines of both documents from top to bottom, each as the only word behind its dots, if it is one, and
+/// which of them belong together. All others are removed or new.
+#[derive(Default)]
+pub struct Entries {
+    pub before: Vec<Option<usize>>,
+    pub after: Vec<Option<usize>>,
+    pub pairs: BTreeMap<usize, usize>,
+}
+
 /// Compares each line with that of the same title: gives up the partners its dots and what stands behind them
 /// have in other lines, and joins them with those of its own.
-pub fn settle(links: &mut Links<'_, '_>) {
+pub fn settle(links: &mut Links<'_, '_>) -> Entries {
     let (old, new) = (Leaders::new(links.sides.before), Leaders::new(links.sides.after));
     if old.all.is_empty() && new.all.is_empty() {
-        return;
+        return Entries::default();
     }
     let pairs = pairs::find(links, &old, &new);
     pairs::part_others(links, &old, &new, &pairs);
-    for (i, j) in pairs {
-        let (before, after) = (&old.all[i], &new.all[j]);
+    for (i, j) in &pairs {
+        let (before, after) = (&old.all[*i], &new.all[*j]);
         for (word, other) in before.behind().iter().zip(after.behind()) {
             let key = |side: &Side<'_>, word: usize| side.items[word].key;
             if key(links.sides.before, *word) == key(links.sides.after, *other)
@@ -60,6 +69,8 @@ pub fn settle(links: &mut Links<'_, '_>) {
             join_dots(links, before, after);
         }
     }
+    let words = |lines: &Leaders| lines.all.iter().map(Leader::only_behind).collect();
+    Entries { before: words(&old), after: words(&new), pairs }
 }
 
 /// Joins the dots that are left in two lines.
@@ -99,6 +110,10 @@ fn join_dots(links: &mut Links<'_, '_>, before: &Leader, after: &Leader) {
 impl Leader {
     fn behind(&self) -> &[usize] {
         &self.beside[self.ahead..]
+    }
+
+    fn only_behind(&self) -> Option<usize> {
+        if let [word] = self.behind() { Some(*word) } else { None }
     }
 
     /// The words that tell which line this is. The number in front of a title may pass to another one.

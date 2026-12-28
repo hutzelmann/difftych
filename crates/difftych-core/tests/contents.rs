@@ -133,9 +133,76 @@ fn the_number_of_a_chapter_without_dots_belongs_to_its_title() {
         [Dots("Rain", "2"), Gap("Ponds", "30"), Gap("Soil", "40"), Dots("Sand", "41"), Gap("Trees", "50")];
     let [old, new] = levels(&before, &after);
     let numbers = |levels: &[[Level; 3]]| levels.iter().map(|line| line[2]).collect::<Vec<_>>();
-    let changed = Level::Changed;
-    assert_eq!(numbers(&old), [Level::Unchanged, changed, changed, changed]);
-    assert_eq!(numbers(&new), [Level::Unchanged, changed, changed, changed, changed]);
+    // Those of the kept lines count on. Compared with what stood at their place, they would have no level.
+    let (same, moved) = (Level::Unchanged, Level::Shifted);
+    assert_eq!(numbers(&old), [same, moved, moved, moved]);
+    assert_eq!(numbers(&new), [same, Level::Changed, moved, moved, moved]);
     // Rain and Sand have dots, and only those of Sand moved.
     assert_eq!([old[0][1], old[2][1], new[3][1]], [Level::Unchanged, Level::Shifted, Level::Shifted]);
+}
+
+/// The numbers that have no mark or only a shift, in both directions.
+fn numbers_that_count_on(before: &[Entry], after: &[Entry]) -> Vec<&'static str> {
+    let own = |entries: &[Entry], levels: &[[Level; 3]]| -> Vec<&'static str> {
+        let lines = entries.iter().zip(levels).filter(|(_, line)| line[2] != Level::Changed);
+        lines.map(|(Dots(_, number) | Gap(_, number), _)| *number).collect()
+    };
+    let ([old, new], [back_new, back_old]) = (levels(before, after), levels(after, before));
+    assert_eq!(own(before, &old), own(before, &back_old), "the other way round");
+    assert_eq!(own(after, &new), own(after, &back_new), "the other way round");
+    own(before, &old)
+}
+
+#[test]
+fn numbers_count_on_behind_a_chapter_that_got_longer() {
+    let before =
+        [Dots("Rain", "2"), Dots("Wells", "4"), Dots("Sand", "7"), Dots("Clay", "9"), Dots("Dew", "12")];
+    let after =
+        [Dots("Rain", "2"), Dots("Wells", "4"), Dots("Sand", "8"), Dots("Clay", "10"), Dots("Dew", "13")];
+    assert_eq!(numbers_that_count_on(&before, &after), ["2", "4", "7", "9", "12"]);
+}
+
+#[test]
+fn a_number_that_changed_alone_does_not_count_on() {
+    let before = [Dots("Rain", "2"), Dots("Wells", "4"), Dots("Sand", "7"), Dots("Clay", "9")];
+    let mut after = before;
+    after[1] = Dots("Wells", "5");
+    assert_eq!(numbers_that_count_on(&before, &after), ["2", "7", "9"]);
+    // Nor when the line above it is new.
+    let after =
+        [Dots("Rain", "2"), Dots("Ponds", "3"), Dots("Wells", "5"), Dots("Sand", "7"), Dots("Clay", "9")];
+    assert_eq!(numbers_that_count_on(&before, &after), ["2", "7", "9"]);
+}
+
+#[test]
+fn numbers_in_a_list_of_prices_do_not_count_on() {
+    // All went up, and nothing above them tells why.
+    let before = [Dots("Tea", "2"), Dots("Cake", "3"), Dots("Soup", "5")];
+    let after = [Dots("Tea", "3"), Dots("Cake", "4"), Dots("Soup", "6")];
+    assert!(numbers_that_count_on(&before, &after).is_empty());
+    // They do not go up from line to line.
+    let before = [Dots("Tea", "5"), Dots("Cake", "3"), Dots("Soup", "7"), Dots("Rolls", "2")];
+    let after = [Dots("Tea", "5"), Dots("Cake", "4"), Dots("Soup", "8"), Dots("Rolls", "3")];
+    assert_eq!(numbers_that_count_on(&before, &after), ["5"]);
+    // They are no mere numbers.
+    let before = [Dots("Tea", "2.10"), Dots("Cake", "3.10"), Dots("Soup", "4.10")];
+    let after = [Dots("Tea", "2.10"), Dots("Cake", "4.10"), Dots("Soup", "5.10")];
+    assert_eq!(numbers_that_count_on(&before, &after), ["2.10"]);
+}
+
+#[test]
+fn the_last_number_counts_on_behind_a_new_entry() {
+    let before = [Dots("Rain", "2"), Dots("Wells", "4"), Dots("Sand", "7")];
+    let after = [Dots("Rain", "2"), Dots("Wells", "4"), Dots("Ponds", "7"), Dots("Sand", "8")];
+    assert_eq!(numbers_that_count_on(&before, &after), ["2", "4", "7"]);
+    // A new entry pushes nothing to an earlier page.
+    let after = [Dots("Rain", "2"), Dots("Wells", "4"), Dots("Ponds", "5"), Dots("Sand", "6")];
+    assert_eq!(numbers_that_count_on(&before, &after), ["2", "4"]);
+}
+
+#[test]
+fn two_numbers_that_go_up_are_no_list() {
+    let before = [Dots("Tea", "9"), Dots("Cake", "3"), Dots("Jam", "1")];
+    let after = [Dots("Tea", "9"), Dots("Rolls", "3"), Dots("Cake", "4"), Dots("Jam", "1")];
+    assert_eq!(numbers_that_count_on(&before, &after), ["9", "1"]);
 }

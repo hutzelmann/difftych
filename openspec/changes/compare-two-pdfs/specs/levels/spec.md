@@ -580,8 +580,8 @@ changed. A line that only got another title SHALL keep the level of the rest.
 #### Scenario: A chapter without dots is added to a table of contents
 - **WHEN** a chapter whose line has no dots is added among lines with dots, and gets the number that the next
   chapter had
-- **THEN** its title and number are changed, and so are the numbers of the chapters behind it, each compared
-  with the one its own chapter had
+- **THEN** its title and number are changed, and the numbers of the chapters behind it are only shifted, each
+  compared with the one its own chapter had
 - **TEST** `crates/difftych-core/tests/contents.rs::the_number_of_a_chapter_without_dots_belongs_to_its_title`
 
 ### Requirement: Borders of tables

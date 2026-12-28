@@ -256,3 +256,40 @@ the number or letter of a lecture, SHALL count as changed when it changes.
 - **WHEN** a new appendix takes the letter A, and the pages "A-1" and "A-2" of the one behind it become
   "B-1" and "B-2"
 - **THEN** the pages of the old appendix are unchanged and a note names the numbers
+
+### Requirement: Numbers of a list that count on
+`page-numbers` SHALL cover the number of an entry of a table of contents that only counts on with its entry,
+with or without links: the numbers of the list go up from line to line, and this one moved because an entry
+was added or removed above it, or by the same as that of an entry beside it, or both numbers are those of
+pages that belong together. A number that changed otherwise SHALL be changed.
+
+#### Scenario: Page numbers in a table of contents without links
+- **WHEN** a new entry raises the numbers of the later ones by one, so that each stands where an equal number
+  stood, and no entry is a link
+- **THEN** the new entry is changed with its number, the numbers behind it are only shifted, and a note names them
+
+#### Scenario: A chapter gets longer in a table of contents without links
+- **WHEN** no entry is added, and the numbers from one entry on go up by the same
+- **THEN** these numbers count on
+- **TEST** `crates/difftych-core/tests/contents.rs::numbers_count_on_behind_a_chapter_that_got_longer`
+
+#### Scenario: All numbers of a table of contents move on without links
+- **WHEN** a page is inserted before the first entry, so that all numbers of the list go up by one, and no entry
+  is a link
+- **THEN** the page with the list is unchanged and a note names the numbers
+
+#### Scenario: The last number of a table of contents moves on
+- **WHEN** an entry is added right above the last one, whose number goes up
+- **THEN** that number counts on; if it goes down, it is changed
+- **TEST** `crates/difftych-core/tests/contents.rs::the_last_number_counts_on_behind_a_new_entry`
+
+#### Scenario: One number in a table of contents changes
+- **WHEN** the number of one entry changes, and those of the entries below it stay, also behind a new entry
+- **THEN** this number is changed
+- **TEST** `crates/difftych-core/tests/contents.rs::a_number_that_changed_alone_does_not_count_on`
+
+#### Scenario: Numbers in a list of prices
+- **WHEN** numbers behind dots go up, but all of them from the first line on, or in a list whose numbers do not
+  go up from line to line, or with decimals
+- **THEN** these numbers are changed
+- **TEST** `crates/difftych-core/tests/contents.rs::numbers_in_a_list_of_prices_do_not_count_on`

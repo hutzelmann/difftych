@@ -1,6 +1,8 @@
 //! The rule for page numbers. A number is one if it is the name the PDF gives its page and stands where
 //! page numbers do, if it is the name of a page and leads there, or if it stands in the header or footer
-//! and counts with the pages. "Task 3", "3 apples" and "(3)" behind a formula are none, even on page 3.
+//! and counts with the pages, or if it counts on with the others of a table of contents. "Task 3", "3 apples" and "(3)" behind a formula are none, even on page 3.
+
+mod contents;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -79,6 +81,11 @@ impl Known {
             let named = |other: &usize| is_named(links, facts, (&self.names, slots), (item, *other));
             if let Some(other) = ends.into_iter().find(named) {
                 join_kept(links, pairs, (item, other), found);
+            }
+        }
+        for (before, after) in contents::moved_on(links, facts, &self.names) {
+            if links.before()[before].is_none_or(|link| link.item != after) {
+                join_kept(links, pairs, (before, after), found);
             }
         }
         by_place(links, (facts, &self.counted), pairs, found);

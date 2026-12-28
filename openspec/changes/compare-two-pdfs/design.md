@@ -214,6 +214,13 @@ start difftych, read its answer and show it in their own way.
   if their number ends below or above that of a line with dots on the page. Known limits: a list without any
   dots is not seen as one. The number in front of a title is not looked at, so a 2.3 that passes to the new
   entry stays dark. An entry that is replaced by another one at its place counts as one with another title.
+- **A list tells that its numbers count on.** Without a link one number of a table of contents says nothing, so
+  the lines around it are asked: whole numbers that never go down in at least three lines, and behind a new
+  or removed entry, or in two entries one after the other, all moved by the same. If all numbers of a list
+  moved from its first line on, as when all prices go up, the pages with these numbers must belong together.
+  Known limits: whole prices sorted from low to high look the same, so if two in a row go up by the same, or
+  one behind a new line, they get the note and no mark. Roman numbers, and an entry that moved by another
+  number of pages than those beside it, are marked if no link leads to their page.
 - **A table that grew with its words** is a frame too: its borders get no mark, and it gets one note.
   A single line below a head belongs to a table when a space of 0.36 em, more than between two words,
   goes through the rows above and below it. In large type 0.18 em is enough if the cells of a column

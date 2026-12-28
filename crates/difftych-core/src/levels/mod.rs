@@ -150,9 +150,9 @@ pub fn compare(
     links.check("other partners");
     gaps::fill(&mut links);
     links.check("gaps");
-    leaders::settle(&mut links);
+    let entries = leaders::settle(&mut links);
     links.check("leaders");
-    let facts = Facts { documents, partners, running: &running };
+    let facts = Facts { documents, partners, running: &running, entries: &entries };
     let ruled = noise::ignore(&mut links, &facts, pairs, settings);
     links.check("noise");
     let rules = Sides { before: Rules::new(&old), after: Rules::new(&new) };
