@@ -1,0 +1,27 @@
+id = "plain-sentence-in-narrow-columns"
+spec = "levels"
+scenario = "A sentence is added in two columns that repeat themselves"
+source = ["before.tex", "after.tex"]
+
+# The gap between the columns is 10 pt, not much wider than one between two words. The last line of the
+# left column goes to the top of the right one.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+shifted = [
+  { box = [19.9, 238.6, 204.3, 259.1], by = [0, 11.96] },
+  { box = [19.9, 262.0, 204.3, 271.1], by = [194.27, -239.1] },
+  { box = [214.2, 22.9, 405.7, 199.4], by = [0, 11.96] },
+]
+spots = [[17, 236, 22, 249]]
+
+[page.expect.after]
+changed = ["Bring a pencil to the bridge"]
+shifted = [
+  { box = [19.9, 250.5, 204.3, 271.1], by = [0, 11.96] },
+  { box = [214.2, 22.9, 398.6, 32.0], by = [194.27, -239.1] },
+  { box = [214.2, 34.8, 405.7, 211.4], by = [0, 11.96] },
+]

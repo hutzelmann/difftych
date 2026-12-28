@@ -361,6 +361,12 @@ be changed, and so SHALL two single words that change places there: the line say
 - **THEN** the new word is changed, each word that moved is only shifted, and a note says that the
   text flows anew
 
+#### Scenario: A sentence is added in two columns that repeat themselves
+- **WHEN** a sentence is added in the left one of two columns whose paragraphs have many sentences in
+  common, and the last line of that column goes to the top of the other one
+- **THEN** only the new sentence is changed, the text above it is unchanged, and every line behind it is
+  only shifted, each to its own new place
+
 #### Scenario: A label in a diagram changes
 - **WHEN** a label in a drawn diagram gets longer and its box wider
 - **THEN** the new words of the label are changed; its box, the words in it that stayed and the

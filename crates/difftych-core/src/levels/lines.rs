@@ -12,6 +12,7 @@ use super::align::{align, align_rows};
 use super::items::Side;
 use super::links::{Links, far};
 use super::rows::Words;
+use super::runs;
 use super::travel::Named;
 use super::wording::Wording;
 
@@ -45,12 +46,13 @@ pub fn join(links: &mut Links<'_, '_>, named: &Named) {
     flow(links, named, &groups, EQUAL);
     // What follows joins what is only alike, so it has to know which rows were joined already.
     links.wording = Some(Wording::new(links));
-    let doubtful = similar(links, named, &groups, |side| &side.rows);
+    let doubtful = similar(links, named, &groups, [&before.rows, &after.rows]);
     flow(links, named, &groups, ALIKE);
     links.wording = Some(Wording::new(links));
     // Two columns make one row, but each has its own lines.
-    same(links, &all(&before.lines), &all(&after.lines));
-    similar(links, named, &groups, |side| &side.lines);
+    let [old, new] = [before, after].map(runs::column_by_column);
+    same(links, &all(&old), &all(&new));
+    similar(links, named, &groups, [&old, &new]);
     for (before, after) in doubtful {
         if links.is_free(before, after) {
             links.join(before, after);
@@ -60,7 +62,8 @@ pub fn join(links: &mut Links<'_, '_>, named: &Named) {
     links.wording = Some(Wording::new(links));
 }
 
-type Lines = BTreeMap<usize, Vec<Words>>;
+/// The rows or lines of each page.
+pub type Lines = BTreeMap<usize, Vec<Words>>;
 
 fn all(lines: &Lines) -> Vec<&Words> {
     lines.values().flatten().collect()
@@ -133,26 +136,25 @@ fn groups(links: &Links<'_, '_>) -> Vec<[Vec<usize>; 2]> {
 
 /// Joins what is the same in lines that are nearly the same and stand in the same order. Returns the
 /// words of which this is doubtful.
-fn similar<'s>(
-    links: &mut Links<'s, '_>,
+fn similar(
+    links: &mut Links<'_, '_>,
     named: &Named,
     groups: &[[Vec<usize>; 2]],
-    of: impl Fn(&'s Side<'_>) -> &'s Lines,
+    lines: [&Lines; 2],
 ) -> Vec<(usize, usize)> {
     let (before, after) = (links.sides.before, links.sides.after);
     let mut doubtful = Vec::new();
     for pages in groups {
-        let all = |lines: &'s Lines, pages: &[usize]| -> Vec<&'s Words> {
-            let (first, last) = (pages[0], pages[pages.len() - 1]);
-            lines.range(first.saturating_sub(1)..=last + 1).flat_map(|(_, lines)| lines).collect()
-        };
-        let weights = Weights::new(links, &all(of(before), &pages[0]), &all(of(after), &pages[1]));
-        let mut old =
-            with_beside(of(before), &pages[0], &named.before, |word| links.before()[word].is_none());
-        let mut new = with_beside(of(after), &pages[1], &named.after, |word| links.after()[word].is_none());
+        let near = [0, 1].map(|side| {
+            let (first, last) = (pages[side][0], pages[side][pages[side].len() - 1]);
+            let near = lines[side].range(first.saturating_sub(1)..=last + 1);
+            near.flat_map(|(_, lines)| lines).collect::<Vec<_>>()
+        });
+        let weights = Weights::new(links, &near[0], &near[1]);
+        let mut old = with_beside(lines[0], &pages[0], &named.before, |word| links.before()[word].is_none());
+        let mut new = with_beside(lines[1], &pages[1], &named.after, |word| links.after()[word].is_none());
         // The other text breaks before or behind such a word, so it says nothing about whole lines.
-        let (inner_old, inner_new) =
-            (inner(before, of(before), &pages[0]), inner(after, of(after), &pages[1]));
+        let (inner_old, inner_new) = (inner(before, lines[0], &pages[0]), inner(after, lines[1], &pages[1]));
         old.retain(|line| !is_rest(before, line, &inner_new));
         new.retain(|line| !is_rest(after, line, &inner_old));
         // What belongs to a line of another page stays free, until `flow` looks at it.

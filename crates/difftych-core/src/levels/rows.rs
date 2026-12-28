@@ -9,6 +9,12 @@ use super::items::Side;
 
 /// A wider gap divides a line, in em.
 const GAP: f32 = 1.2;
+/// A narrower gap divides columns of text too, if it goes through so many rows with so many words right
+/// beside it on each side. The space between two words is at most half an em in most lines, and not at one
+/// place in all.
+const GUTTER: f32 = 0.7;
+const ROWS: usize = 4;
+const TEXT: usize = 4;
 /// Words whose ways, so many times as long, round to the same whole numbers run the same way.
 const DIRECTIONS: f32 = 50.0;
 /// So many of the latest rows are asked whether a word is level with them.
@@ -117,7 +123,7 @@ pub fn order(words: &[&Word]) -> Order {
     for words in directions.into_values() {
         let rows = rows(words);
         all_rows.extend(rows.iter().map(|row| indices(row)));
-        let lines = lines(rows);
+        let lines = lines(&rows);
         all_lines.extend(lines.iter().map(|line| indices(&line.words)));
         let next = next_lines(&lines);
         for (line, next) in lines.iter().zip(next) {
@@ -206,13 +212,73 @@ fn join_bullets(rows: &mut Vec<Vec<Along>>) {
     rows.retain(|row| !row.is_empty());
 }
 
-/// Lines from top to bottom: rows, those with a wide gap as two.
-fn lines(rows: Vec<Vec<Along>>) -> Vec<Line> {
+/// The gap between two words of a row in em.
+fn gap(last: &Along, next: &Along) -> f32 {
+    (next.from - last.to) / next.size.max(last.size)
+}
+
+/// Whether enough words stand beside a strip, without another gap as wide between them: more than the number
+/// of a heading or a cell.
+fn is_text<'a>(words: impl Iterator<Item = &'a Along> + Clone) -> bool {
+    let room = |(a, b): (&Along, &Along)| gap(a, b).max(gap(b, a));
+    let pairs = words.clone().zip(words.clone().skip(1)).take(TEXT - 1);
+    words.take(TEXT).count() == TEXT && pairs.map(room).all(|gap| gap < GUTTER)
+}
+
+/// Whether the gap before word `at` of a row is one between two columns of text: a strip that stays free
+/// in the rows above and below.
+fn is_gutter(rows: &[Vec<Along>], row: usize, at: usize) -> bool {
+    let (last, next) = (rows[row][at - 1], rows[row][at]);
+    let least = GUTTER * next.size.max(last.size);
+    let mut strip = [last.to, next.from];
+    let mut found = 0;
+    // Nearest first above, then below. `false` where the strip or the text ends.
+    let mut look = |row: &[Along], beside: f32| {
+        if (row[0].down - beside).abs() > BELOW[1] * last.size.max(next.size) {
+            return false;
+        }
+        let middle = f32::midpoint(strip[0], strip[1]);
+        let cut = row.partition_point(|word| f32::midpoint(word.from, word.to) < middle);
+        let (left, right) = row.split_at(cut);
+        let free = [
+            left.iter().map(|word| word.to).fold(strip[0], f32::max),
+            right.iter().map(|word| word.from).fold(strip[1], f32::min),
+        ];
+        if free[1] - free[0] < least {
+            return false;
+        }
+        strip = free;
+        found += usize::from(is_text(left.iter().rev()) && is_text(right.iter()));
+        found < ROWS
+    };
+    let mut beside = last.down;
+    for row in rows[..=row].iter().rev() {
+        if !look(row, beside) {
+            break;
+        }
+        beside = row[0].down;
+    }
+    beside = last.down;
+    for row in &rows[row + 1..] {
+        if !look(row, beside) {
+            break;
+        }
+        beside = row[0].down;
+    }
+    found >= ROWS
+}
+
+/// Lines from top to bottom: rows, those with a wide gap or over two columns as two.
+fn lines(rows: &[Vec<Along>]) -> Vec<Line> {
     let mut lines = Vec::new();
-    for row in rows {
+    for (n, row) in rows.iter().enumerate() {
         let mut line: Vec<Along> = Vec::new();
-        for word in row {
-            if line.last().is_some_and(|last| word.from - last.to > GAP * word.size.max(last.size)) {
+        for (at, word) in row.iter().copied().enumerate() {
+            let is_end = |last: &Along| {
+                let gap = gap(last, &word);
+                gap > GAP || gap >= GUTTER && is_gutter(rows, n, at)
+            };
+            if line.last().is_some_and(is_end) {
                 lines.push(Line { words: std::mem::take(&mut line) });
             }
             line.push(word);
@@ -321,5 +387,25 @@ mod tests {
         for alone in [dot(10.0, 20.0, 4.5), dot(80.0, 20.0, 4.5), dot(40.0, 25.0, 4.5)] {
             assert_eq!(rows(&[alone, word(50.0, 20.0)]).len(), 2);
         }
+    }
+
+    /// How many lines rows make whose words stand at the given places, each 20 pt wide.
+    fn lines(rows: usize, across: &[f32]) -> usize {
+        let words: Vec<Word> = (0..rows)
+            .flat_map(|row| across.iter().map(move |x| word(*x, 20.0 + 12.0 * row as f32)))
+            .collect();
+        order(&words.iter().collect::<Vec<_>>()).lines.len()
+    }
+
+    #[test]
+    fn a_narrow_gap_between_two_texts_divides_the_rows() {
+        // Eight words in a row with 3 pt between them, and 9 pt in the middle.
+        let text = [0.0, 23.0, 46.0, 69.0, 98.0, 121.0, 144.0, 167.0];
+        assert_eq!(lines(4, &text), 8);
+        // Too few rows, or too few words on one side, as the number before a heading or a cell.
+        assert_eq!(lines(3, &text), 3);
+        assert_eq!(lines(6, &text[1..]), 6);
+        // Cells with such a gap between all of them.
+        assert_eq!(lines(6, &[0.0, 29.0, 58.0, 87.0, 116.0, 145.0, 174.0, 203.0]), 6);
     }
 }

@@ -45,6 +45,15 @@ start difftych, read its answer and show it in their own way.
   On a page centred from top to bottom the heading moves too. There a line went over if the gap
   below the heading opened or closed, and more of the two lines must be the same, since a new line
   may stand there as well.
+- **Columns of text.** Two columns make one row, and when only one of them moves, no row stays the same.
+  A gap of 1.2 em divides a row into lines. One of 0.7 em does so too, if it goes through four rows with
+  four words right beside it on each side: the space between two columns is often that narrow, and so
+  is one between words of a stretched line or between cells, but not in this way. Before all else runs of
+  equal lines are joined that follow each other in such a column. A run needs four lines of four words, and
+  no other run that shares a line with it may have more than half as many words; else the rows decide.
+  Single lines are then aligned one column after the other, but cells of a table with their row.
+  Known limit: where whole sentences occur many times, a word that stands twice in its line, mostly a short
+  one, may still take a partner from another such line, and then two words too many are changed.
 - **Partners by what stands around.** Many words and bullets occur several times. So each possible
   pair is weighed by the things around it that went the same way and by the words before and behind.
   Pairs with much support come first, then runs of words and drawings that went to another page, then

@@ -3,8 +3,9 @@
 //! In the order of [`compare`]; each step builds on the partners that the ones before it found:
 //!
 //! 1. `frames`, `objects`, `items`: words and drawings, with equal numbers for equal contents,
-//! 2. `lines`, `wording`: whole lines that stayed the same or nearly so, also over the end of a page, and
-//!    which rows of one wording are two rows and share cells by chance only,
+//! 2. `runs`, `lines`, `wording`: equal lines that follow each other in a text, then whole lines that stayed
+//!    the same or nearly so, also over the end of a page, and which rows of one wording are two rows and
+//!    share cells by chance only,
 //! 3. `partners`, first part (`sure`): partners on pages that belong together, by what stands around each
 //!    thing, as far as much speaks for them,
 //! 4. `stays`: titles, logos and bars that stand where they stood, also on a second partner page,
@@ -58,6 +59,7 @@ mod references;
 mod regions;
 mod rows;
 mod rules;
+mod runs;
 mod signs;
 mod slots;
 mod spots;
@@ -133,6 +135,8 @@ pub fn compare(
     let mut links = Links::new(&old, &new);
     let named = |side: usize| settings.pairs.iter().map(|pair| pair[side]).collect();
     let named = Sides { before: named(0), after: named(1) };
+    runs::join(&mut links);
+    links.check("runs");
     lines::join(&mut links, &named);
     links.check("lines");
     let search = Search::new(&links);
