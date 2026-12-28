@@ -522,6 +522,25 @@ gives. Pieces that are there only because of a changed word SHALL get no mark bu
   a new line is drawn elsewhere that looks like one of its pieces
 - **THEN** what went away and what is new is changed, and the other pieces have the shift of their words
 
+### Requirement: Dots that lead to a number
+Dots that fill a line up to what stands at its end, as in a table of contents, SHALL get no mark when there
+are only more or fewer of them, but the level that the shift of their line gives. They SHALL count as a word
+of their own, also when no space divides them from the words beside them. Dots that got another look, and
+those of a new or removed line, SHALL be changed.
+
+#### Scenario: An entry of a table of contents gets longer
+- **WHEN** a word is added to entries of a table of contents, so that fewer dots fit behind them, and the
+  page number of one of them changes
+- **THEN** the new words and that number are changed, and no dot is
+
+#### Scenario: Dots stand right beside their words
+- **WHEN** words are added to a line whose dots touch the words before them and the number behind
+- **THEN** the new words are changed, and neither the dots nor the number is
+
+#### Scenario: Dots to write on get longer
+- **WHEN** dots in the middle of a sentence get more, and push the words behind them on
+- **THEN** the new dots are changed
+
 ### Requirement: Borders of tables
 The borders of a table SHALL go with the rows and columns they stand at: a level line belongs to the
 row above it, an upright one to the column to its left, and the first line of a table stays its first.

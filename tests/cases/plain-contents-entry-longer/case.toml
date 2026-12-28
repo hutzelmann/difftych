@@ -1,0 +1,19 @@
+id = "plain-contents-entry-longer"
+spec = "levels"
+scenario = "An entry of a table of contents gets longer"
+source = ["before.tex", "after.tex"]
+
+# Fewer dots fit behind the longer titles, and none of them has a mark.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["14"]
+shifted = ["spring"]
+spots = [[73, 33, 79, 46], [112, 45, 118, 58], [87, 57, 93, 70]]
+
+[page.expect.after]
+changed = ["and light", "early", "rest", "17"]
+shifted = [{ text = "spring", by = [24.66, 0] }]

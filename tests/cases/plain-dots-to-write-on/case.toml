@@ -1,0 +1,19 @@
+id = "plain-dots-to-write-on"
+spec = "levels"
+scenario = "Dots to write on get longer"
+source = ["before.tex", "after.tex"]
+
+# Eight dots more. Which of them are the new ones cannot be told; the others go with the words.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+any = [[78.0, 22.0, 153.0, 33.0], { text = ". . . . . . . . . .", nth = 1 }]
+shifted = [{ text = "and it is green", by = [57.57, 0] }]
+
+[page.expect.after]
+changed = [{ text = ". . . . . . . .", nth = 1 }]
+any = [[136.0, 22.0, 211.0, 33.0], { text = ". . . . . . . . . .", nth = 9 }]
+shifted = [{ text = "and it is green", by = [57.57, 0] }]

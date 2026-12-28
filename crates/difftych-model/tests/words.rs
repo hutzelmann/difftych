@@ -263,3 +263,13 @@ fn rotated_text_reads_along_its_own_line() {
     assert_eq!(page.texts(), ["up", "and"]);
     assert_eq!(page.words()[0].end, Point::new(50.0, 180.0));
 }
+
+#[test]
+fn dots_that_fill_a_line_are_a_word_of_their_own() {
+    assert_eq!(Page::new().text(20.0, 50.0, "Soup......4.50").texts(), ["Soup", "......", "4.50"]);
+    assert_eq!(Page::new().text(20.0, 50.0, "Soup.....").texts(), ["Soup", "....."]);
+    // An ellipsis with a full stop, and the dots of numbers and names.
+    for one in ["Soup....", "...soup", "1.2.3.4.5.6", "e.g."] {
+        assert_eq!(Page::new().text(20.0, 50.0, one).texts(), [one]);
+    }
+}

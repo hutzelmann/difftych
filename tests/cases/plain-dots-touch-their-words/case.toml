@@ -1,0 +1,15 @@
+id = "plain-dots-touch-their-words"
+spec = "levels"
+scenario = "Dots stand right beside their words"
+source = ["before.tex", "after.tex"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+spots = [[61, 21, 66, 34]]
+
+[page.expect.after]
+changed = ["in a pot"]

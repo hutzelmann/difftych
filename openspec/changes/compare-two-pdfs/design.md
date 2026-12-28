@@ -194,6 +194,11 @@ start difftych, read its answer and show it in their own way.
   other pixels at each place, so images in masks are compared by their brightness in a few cells.
 - **A line that grew with its words**, such as the bar of a fraction, is treated in the same way. With
   another colour or thickness, or without changed words, it is changed.
+- **Dots that lead to a number** are as many as fit, so their number says nothing. Dots of one line belong
+  to those of the line that has its words. They fill a room if what stands behind them ends where it did,
+  went as far as the start of its line, or ends below or above that of another such line. A gap to write in
+  does not, so its new dots are marked. Five dots make such a line, since four are an ellipsis and a full stop.
+  Known limit: if hardly a dot fits any more, those that went away are marked.
 - **A table that grew with its words** is a frame too: its borders get no mark, and it gets one note.
   A single line below a head belongs to a table when a space of 0.36 em, more than between two words,
   goes through the rows above and below it. In large type 0.18 em is enough if the cells of a column

@@ -24,4 +24,4 @@ pub use drawing::{
 };
 pub use geometry::{Point, Rect};
 pub use shape::{FillRule, Segment, Shape};
-pub use words::{Word, words};
+pub use words::{LEADER, Word, is_dot, words};

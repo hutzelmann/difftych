@@ -10,7 +10,8 @@ use std::collections::HashMap;
 use crate::spacing::{self, Gap};
 use crate::{Content, Drawing, Element, Glyph, Mode, Point, Rect, Text};
 
-/// What stands between two spaces.
+/// What stands between two spaces. Dots that lead to a number, as in a table of contents, are a word of
+/// their own.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Word {
     /// Ligatures are written out. A glyph without a known text is U+FFFD.
@@ -39,8 +40,15 @@ const BACK: f32 = 0.3;
 const RAISE: f32 = 0.5;
 /// How far apart two glyphs are when one is painted over the other, also at most half a pt.
 const TWIN: f32 = 0.05;
+/// So many dots in a row fill a line. Four may be an ellipsis and a full stop.
+pub const LEADER: usize = 5;
 /// Side of the cells in which places are looked up, in pt.
 const CELL: f32 = 4.0;
+
+/// Whether a sign fills lines as in a table of contents.
+pub fn is_dot(sign: char) -> bool {
+    matches!(sign, '.' | '·' | '…')
+}
 
 /// The words of a drawing, in the order in which they are painted.
 pub fn words(drawing: &Drawing) -> Vec<Word> {
@@ -61,7 +69,11 @@ pub fn words(drawing: &Drawing) -> Vec<Word> {
     let runs = runs;
     let words = chains(&runs.runs, GAP);
     let words = spacing::join(&runs.runs, words);
-    words.iter().map(|parts| runs.word(parts)).collect()
+    words
+        .iter()
+        .flat_map(|parts| runs.pieces(parts))
+        .filter_map(|(piece, hidden)| runs.word(&piece, hidden))
+        .collect()
 }
 
 /// Whether a glyph can be seen.
@@ -177,15 +189,42 @@ impl<'a> Runs<'a> {
         twins.next().map(|placed| placed.index)
     }
 
-    fn word(&self, parts: &[usize]) -> Word {
-        let parts: Vec<&Run> = parts.iter().map(|i| &self.runs[*i]).collect();
+    /// The glyphs of a word and whether it is hidden, or those of its pieces if dots fill a part of it.
+    fn pieces(&self, parts: &[usize]) -> Vec<(Vec<u32>, bool)> {
+        let glyphs: Vec<(u32, bool)> = parts
+            .iter()
+            .map(|part| &self.runs[*part])
+            .flat_map(|run| run.elements.iter().map(|element| (*element, run.hidden)))
+            .collect();
+        let is_dot = |(index, _): &(u32, bool)| matches!(glyph(self.drawing, *index), Some(Glyph { text: Text::Char(sign), .. }) if is_dot(*sign));
+        let mut pieces: Vec<Vec<(u32, bool)>> = Vec::new();
+        let mut was_leader = true;
+        for piece in glyphs.chunk_by(|a, b| is_dot(a) == is_dot(b)) {
+            let is_leader = is_dot(&piece[0]) && piece.len() >= LEADER;
+            match pieces.last_mut().filter(|_| !is_leader && !was_leader) {
+                Some(last) => last.extend(piece),
+                None => pieces.push(piece.to_vec()),
+            }
+            was_leader = is_leader;
+        }
+        let hidden = |piece: &[(u32, bool)]| piece.iter().all(|(_, hidden)| *hidden);
+        pieces
+            .into_iter()
+            .map(|piece| (piece.iter().map(|(element, _)| *element).collect(), hidden(&piece)))
+            .collect()
+    }
+
+    fn word(&self, parts: &[u32], hidden: bool) -> Option<Word> {
         // The last twin comes first.
         let twins = |i: &u32| self.twins.get(i).into_iter().flatten().rev().copied();
         let with_twins = |i: &u32| std::iter::once(*i).chain(twins(i));
-        let elements: Vec<u32> = parts.iter().flat_map(|run| &run.elements).flat_map(with_twins).collect();
+        let elements: Vec<u32> = parts.iter().flat_map(with_twins).collect();
         let glyphs = || elements.iter().filter_map(|i| glyph(self.drawing, *i));
-        let first = parts[0].first;
-        let last = parts[parts.len() - 1].last;
+        let mut own = parts.iter().filter_map(|i| glyph(self.drawing, *i));
+        let mut text = String::new();
+        own.clone().for_each(|glyph| push_text(&mut text, &glyph.text));
+        let first = own.next()?;
+        let last = own.next_back().unwrap_or(first);
         let base = glyphs().fold(first, |base, next| if next.size > base.size { next } else { base });
         let (x, y) = direction(base);
         let on_baseline = |point: Point| {
@@ -196,8 +235,8 @@ impl<'a> Runs<'a> {
             |element| matches!(&element.content, Content::Glyph(glyph) if glyph.outline.ink.is_some()),
         );
         let (origin, end) = (on_baseline(first.origin), on_baseline(last.end));
-        Word {
-            text: parts.iter().map(|run| run.text.as_str()).collect(),
+        Some(Word {
+            text,
             ink: inked
                 .map(|element| element.ink)
                 .reduce(|all, ink| all.union(&ink))
@@ -206,9 +245,9 @@ impl<'a> Runs<'a> {
             origin,
             end,
             size: base.size,
-            hidden: parts.iter().all(|run| run.hidden),
+            hidden,
             elements,
-        }
+        })
     }
 }
 
