@@ -1,0 +1,26 @@
+id = "plain-contents-entry-removed"
+spec = "levels"
+scenario = "An entry is removed from a table of contents"
+source = ["../plain-contents-entry-added/before.typ", "../plain-contents-entry-added/after.typ"]
+build = "cd ../plain-contents-entry-added && typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+files = { before = "../plain-contents-entry-added/after.pdf", after = "../plain-contents-entry-added/before.pdf" }
+
+# Soil stands now where the removed entry stood, and has its number.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "page-numbers", before = ["8", "9", "10"], after = ["7", "8", "9"] }]
+
+[page.expect.before]
+changed = [[20.0, 93.0, 280.0, 100.0]]
+shifted = [[20.0, 105.0, 280.0, 138.0]]
+
+[page.expect.after]
+shifted = [[20.0, 93.0, 280.0, 126.0]]
+spots = [[17, 91, 24, 103]]
+
+[[page]]
+before = 7
+status = "removed"
+follows = 6

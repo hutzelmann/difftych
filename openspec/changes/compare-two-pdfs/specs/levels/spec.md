@@ -547,6 +547,43 @@ those of a new or removed line, SHALL be changed.
 - **WHEN** dots in the middle of a sentence get more, and push the words behind them on
 - **THEN** the new dots are changed
 
+### Requirement: The title of an entry decides
+The dots of a line and what stands behind them SHALL be compared with those of the line that has the same
+title, not with what stood at that place. Lines without dots among such lines, as those of chapters, SHALL
+be treated in the same way. All of a new or removed line but the number in front of its title SHALL be
+changed. A line that only got another title SHALL keep the level of the rest.
+
+#### Scenario: An entry is added to a table of contents
+- **WHEN** an entry is added to a table of contents whose entries are links, and it stands where the next
+  one stood and has the number that one had
+- **THEN** its title, its dots and its number are changed; the entries below are only shifted with their
+  dots, also where 9 becomes 10, and a note names the numbers that moved on
+
+#### Scenario: An entry is removed from a table of contents
+- **WHEN** such an entry is removed
+- **THEN** its title, its dots and its number are changed before, and the entries below are only shifted
+
+#### Scenario: Entries with equal numbers get longer below a new one
+- **WHEN** an entry is added above two others that get longer titles, and all three have the same number
+- **THEN** the new entry and the new words are changed, and the numbers of the other two are only shifted
+
+#### Scenario: An entry gets another title
+- **WHEN** the title of an entry is replaced and the entry keeps its place and its number
+- **THEN** the title is changed on both sides, and neither the dots nor the number is
+- **TEST** `crates/difftych-core/tests/contents.rs::a_line_with_another_title_keeps_its_dots_and_its_number`
+
+#### Scenario: One entry is removed and another one is added elsewhere
+- **WHEN** an entry is removed, and one with the same number is added behind the entry below it
+- **THEN** both are changed with their dots and numbers, and the entry between them is only shifted
+- **TEST** `crates/difftych-core/tests/contents.rs::a_new_line_takes_nothing_from_one_that_was_removed_elsewhere`
+
+#### Scenario: A chapter without dots is added to a table of contents
+- **WHEN** a chapter whose line has no dots is added among lines with dots, and gets the number that the next
+  chapter had
+- **THEN** its title and number are changed, and so are the numbers of the chapters behind it, each compared
+  with the one its own chapter had
+- **TEST** `crates/difftych-core/tests/contents.rs::the_number_of_a_chapter_without_dots_belongs_to_its_title`
+
 ### Requirement: Borders of tables
 The borders of a table SHALL go with the rows and columns they stand at: a level line belongs to the
 row above it, an upright one to the column to its left, and the first line of a table stays its first.

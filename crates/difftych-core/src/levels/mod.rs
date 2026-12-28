@@ -13,7 +13,7 @@
 //! 6. `partners`, second part (`rest`): what found no partner on another page either and has less that
 //!    speaks for it,
 //! 7. `gaps`, `signs`, `leaders`: single words between words that have a partner, formulas whose spaces
-//!    stretched with their line, and dots that fill a line, however many there are,
+//!    stretched with their line, and lines with dots, whose title tells what dots and number belong to,
 //! 8. `noise`: numbers that only counted on, by the rules `references`, `citations` and `page_numbers`
 //!    and the `slots` they stand in,
 //! 9. `rules`, `borders`, `heads`, `parts`: the lines of tables, by the rows and columns they belong to,
@@ -150,7 +150,7 @@ pub fn compare(
     links.check("other partners");
     gaps::fill(&mut links);
     links.check("gaps");
-    leaders::join(&mut links);
+    leaders::settle(&mut links);
     links.check("leaders");
     let facts = Facts { documents, partners, running: &running };
     let ruled = noise::ignore(&mut links, &facts, pairs, settings);

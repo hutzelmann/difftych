@@ -1,0 +1,24 @@
+id = "plain-contents-equal-numbers"
+spec = "levels"
+scenario = "Entries with equal numbers get longer below a new one"
+source = ["before.tex", "after.tex"]
+
+# Every 7 stands where another one stood. Only the one of Ponds is new.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+shifted = [[34.0, 34.8, 299.0, 68.0]]
+# One where the line of Ponds went in, for its title and its number, and one behind each title that got longer.
+spots = [[32, 33, 37, 46], [291, 33, 296, 46], [50, 33, 55, 46], [57, 45, 62, 58]]
+
+[page.expect.after]
+changed = [[34.0, 34.8, 299.0, 42.2], "and light", "in the wind"]
+shifted = [
+  { text = "Soil", by = [0, 11.95] }, { box = [293.0, 46.7, 299.0, 54.1], by = [0, 11.95] },
+  { text = "Trees", by = [0, 11.95] }, { box = [293.0, 58.7, 299.0, 66.1], by = [0, 11.95] },
+  { text = "Clay", by = [0, 11.95] }, { box = [293.0, 70.7, 299.0, 78.1], by = [0, 11.95] },
+]
+rest = "not_changed"

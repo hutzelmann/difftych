@@ -208,6 +208,12 @@ start difftych, read its answer and show it in their own way.
   went as far as the start of its line, or ends below or above that of another such line. A gap to write in
   does not, so its new dots are marked. Five dots make such a line, since four are an ellipsis and a full stop.
   Known limit: if hardly a dot fits any more, those that went away are marked.
+- **The title of such a line** decides what the rest of it is compared with, since the number and dots of a
+  new entry stand where those of the next one stood. Lines meet by the words of their titles, and one whose
+  title is all new meets the line that had its place between the same neighbours. Lines without dots count
+  if their number ends below or above that of a line with dots on the page. Known limits: a list without any
+  dots is not seen as one. The number in front of a title is not looked at, so a 2.3 that passes to the new
+  entry stays dark. An entry that is replaced by another one at its place counts as one with another title.
 - **A table that grew with its words** is a frame too: its borders get no mark, and it gets one note.
   A single line below a head belongs to a table when a space of 0.36 em, more than between two words,
   goes through the rows above and below it. In large type 0.18 em is enough if the cells of a column

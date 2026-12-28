@@ -1,0 +1,25 @@
+id = "plain-contents-entry-added"
+spec = "levels"
+scenario = "An entry is added to a table of contents"
+source = ["before.typ", "after.typ"]
+build = "typst compile --creation-timestamp 0 before.typ && typst compile --creation-timestamp 0 after.typ"
+
+# The new entry stands where Soil stood, and its number is the one that Soil had. The numbers below only
+# moved on; 10 is wider than 9, so fewer dots fit before it.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "page-numbers", before = ["7", "8", "9"], after = ["8", "9", "10"] }]
+
+[page.expect.before]
+shifted = [[20.0, 93.0, 280.0, 126.0]]
+spots = [[17, 91, 24, 103]]
+
+[page.expect.after]
+changed = [[20.0, 93.0, 280.0, 100.0]]
+shifted = [[20.0, 105.0, 280.0, 138.0]]
+
+[[page]]
+after = 7
+status = "added"
