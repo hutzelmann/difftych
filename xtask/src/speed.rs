@@ -30,16 +30,18 @@ pub fn run() -> Result<(), String> {
         println!("speed: not measured, this system does not tell the time of a program in /proc");
         return Ok(());
     }
-    files::succeeds(Command::new("cargo").args(["build", "--quiet", "--release", "--locked"]).args([
-        "--package",
-        "difftych-cli",
-        "--bin",
-        "difftych",
-    ]))?;
+    files::succeeds(
+        Command::new("cargo").args(["build", "--quiet", "--profile", "speed", "--locked"]).args([
+            "--package",
+            "difftych-cli",
+            "--bin",
+            "difftych",
+        ]),
+    )?;
     let json = files::output("cargo", &["metadata", "--format-version", "1", "--no-deps", "--locked"])?;
     let metadata: Metadata =
         serde_json::from_slice(&json).map_err(|error| format!("cargo metadata: {error}"))?;
-    let program = Path::new(&metadata.target_directory).join("release/difftych");
+    let program = Path::new(&metadata.target_directory).join("speed/difftych");
     let mut slow = Vec::new();
     for (version, what) in VERSIONS {
         let times = (0..RUNS).map(|_| time(&program, version)).collect::<Result<Vec<_>, _>>()?;

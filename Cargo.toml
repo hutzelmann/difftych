@@ -52,11 +52,41 @@ panic = "warn"
 todo = "warn"
 dbg_macro = "warn"
 
-# The tests compare made-up documents of 1000 pages. Without this they take twenty times as long, and
-# those that measure time say little about the program. All checks of a debug build stay on.
+# Without `lto = "off"` each change of an optimised crate goes through all of it again; places in
+# the code are enough for the traces of a panic.
+[profile.dev]
+lto = "off"
+debug = "line-tables-only"
+
+# The tests compare made-up documents of 1000 pages and read the PDFs of all cases. Without this they
+# take many times as long, and those that measure time say little about the program. Of the crates from
+# outside only those are here in which the tests spend their time. All checks of a debug build stay on.
 [profile.dev.package]
 difftych-core = { opt-level = 1 }
+difftych-hayro = { opt-level = 1 }
 difftych-model = { opt-level = 1 }
+ab_glyph_rasterizer = { opt-level = 1 }
+fearless_simd = { opt-level = 1 }
+hayro = { opt-level = 1 }
+hayro-cmap = { opt-level = 1 }
+hayro-font = { opt-level = 1 }
+hayro-interpret = { opt-level = 1 }
+hayro-syntax = { opt-level = 1 }
+image-webp = { opt-level = 1 }
+kurbo = { opt-level = 1 }
+miniz_oxide = { opt-level = 1 }
+png = { opt-level = 1 }
+read-fonts = { opt-level = 1 }
+rustc-hash = { opt-level = 1 }
+sha2 = { opt-level = 1 }
+skrifa = { opt-level = 1 }
+zlib-rs = { opt-level = 1 }
 
 [profile.release]
 lto = "thin"
+
+# For `cargo xtask speed`. The program is as fast without the last step, which takes most of the time
+# to build it.
+[profile.speed]
+inherits = "release"
+lto = "off"
