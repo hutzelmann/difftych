@@ -11,12 +11,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      # Actions are pinned to commits, since a tag can be moved.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Installs what rust-toolchain.toml pins.
       - run: rustup toolchain install
-      - uses: taiki-e/install-action@v2
+      - uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
         with: { tool: cargo-deny@0.22.3 }
       - run: npm install -g @fission-ai/openspec@2.4.2
+      # The tests hold the places of words against pdftotext.
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends poppler-utils
+      # The private words stand in no public place, so this says at the end that it skipped them.
       - run: cargo xtask check
         env: { OPENSPEC_TELEMETRY: "0" }
       - run: cargo deny check advisories
+  oldest-rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The version Cargo.toml promises. RUSTUP_TOOLCHAIN goes before rust-toolchain.toml.
+      - run: sed -n 's/^rust-version = "\(.*\)"$/RUSTUP_TOOLCHAIN=\1/p' Cargo.toml >> "$GITHUB_ENV"
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - run: rustc --version && cargo build --workspace --all-targets --locked
