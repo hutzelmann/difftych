@@ -7,6 +7,10 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.92"
 license = "MIT"
+repository = "https://github.com/hutzelmann/difftych"
+readme = "README.md"
+keywords = ["pdf", "diff", "compare", "latex", "slides"]
+categories = ["command-line-utilities", "text-processing"]
 publish = false
 
 [workspace.dependencies]
