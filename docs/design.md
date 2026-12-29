@@ -278,7 +278,9 @@ Worked around in `difftych-hayro`:
   space. They are joined where the same gap comes again and again and no two letters stand tight.
 - **Tight lines.** Some fonts, such as Pagella and Libertinus, have spaces that TeX shrinks to 0.16 em,
   less than a thin space. From 0.12 em such a gap is a space where a line has it again and again between
-  whole words and has no wider ones. A thin space in such a line, as in "50\,000", still joins.
+  whole words and has no wider ones. If the words alone do not tell, the gaps between a word and a number
+  count too, but not those as wide as a thin space, as in "20\,mm", unless two words have the same. A thin
+  space in such a line, as in "50\,000", still joins.
 - **Crashes.** Some broken PDFs make it panic or recurse deeply. Pages are read on threads with a
   large stack, and a crash makes the page unreadable, not the program end.
 - **Lost content.** At a wrong path operator hayro stops reading, other wrong ones it leaves out,
@@ -322,7 +324,10 @@ Open:
   when a font says nothing else. Glyphs stand where MuPDF puts them in any case. With another way in
   the font the end of a word is off, and glyphs more than 1.18 em apart become words of one letter.
 - **Two words alone** with a gap below 0.18 em are read as one, since a thin space looks the same. A line
-  needs three words of two letters or more to show that it is set tightly.
+  needs three words of two letters or more to show that it is set tightly; numbers of two digits or more
+  may stand for some of them, but a gap between two numbers tells nothing. Where the
+  spaces are as wide as a thin space, a date such as "12.\,3.\,2024" is read as three words and
+  "bed 12 45 roses" has one number "1245".
 - **Spaced letters** above 0.4 em stay single. So do short words such as "THE" from 0.22 em when TeX
   sets them alone, since "A B C" with spaces looks the same. Five or more single letters alone in a
   line, with even spaces and no space glyphs, are taken for one word.

@@ -1,0 +1,18 @@
+id = "plain-numbers-in-a-tight-line"
+spec = "levels"
+scenario = "A number changes in a tightly set line"
+source = ["before.tex", "after.tex"]
+
+# In the first line, whose spaces are narrower than usual, numbers and words take turns. Only the number of
+# the roses is another one. The numbers written with a thin space stay whole.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["6418"]
+
+[page.expect.after]
+changed = ["6478"]

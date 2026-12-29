@@ -1,8 +1,8 @@
 //! Spaces that are narrower than usual, in a justified line that was set too tight.
 //!
 //! Such a space can be as narrow as a thin space or the gap between spaced letters. What tells it
-//! apart is the rest of its line: whole words stand on both sides, the same gap comes again and again,
-//! and the words of the line have no wider ones between them.
+//! apart is the rest of its line: whole words stand on both sides, or a word and a number, the same gap
+//! comes again and again, and the words of the line have no wider ones between them.
 
 use std::collections::{HashMap, HashSet};
 
@@ -95,24 +95,69 @@ fn is_in_line(a: &Glyph, b: &Glyph) -> bool {
     same_size && apart(a, b).is_some_and(|(_, across)| across < 0.1 * a.size)
 }
 
+/// What a part of a line is, as far as it tells of the spaces around it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Part {
+    /// It has two letters that hold together.
+    Word,
+    /// Two digits or more that hold together, as in "39", "2.4" and "(1997)".
+    Number,
+    Other,
+}
+
+impl Part {
+    /// Only signs in line with `base` count. The letters of an index say nothing: a formula may have
+    /// thin spaces between such signs.
+    fn of(part: &[Sign], base: &Glyph) -> Self {
+        let in_line = |sign: &&Sign| is_in_line(sign.glyph, base);
+        let is_close = |sign: &Sign| sign.gap.is_some_and(|gap| gap.width < CLOSE);
+        let has = |test: fn(char) -> bool| move |sign: &&Sign| sign.glyph.text.first_char().is_some_and(test);
+        let letters = |sign: &Sign| is_close(sign) && sign.gap.is_some_and(|gap| gap.letters);
+        if part.iter().filter(in_line).any(letters) {
+            Self::Word
+        } else if part.iter().filter(in_line).filter(has(|char| char.is_ascii_digit())).count() >= 2
+            && !part.iter().any(|sign| has(char::is_alphabetic)(&sign))
+            && part[..part.len() - 1].iter().all(is_close)
+        {
+            Self::Number
+        } else {
+            Self::Other
+        }
+    }
+}
+
 /// The spaces of a line, if it is a tight one.
 fn spaces(line: &[Sign]) -> Option<Spaces> {
     let ends = |sign: &Sign| sign.gap.is_none_or(|gap| gap.width >= NARROWEST);
     let parts: Vec<&[Sign]> = line.split_inclusive(ends).collect();
-    let is_close = |sign: &Sign| sign.gap.is_some_and(|gap| gap.letters && gap.width < CLOSE);
-    // The letters of an index say nothing: a formula may have thin spaces between such signs.
-    let mut widths: Vec<f32> = parts
-        .windows(2)
-        .filter_map(|pair| {
-            let last = pair[0].last()?;
-            let is_word =
-                |part: &[Sign]| part.iter().any(|sign| is_close(sign) && is_in_line(sign.glyph, last.glyph));
-            let width = last.gap?.width;
-            (!last.is_in_list(width) && is_word(pair[0]) && is_word(pair[1])).then_some(width)
-        })
-        .collect();
+    let (mut words, mut numbers) = (Vec::new(), Vec::new());
+    for pair in parts.windows(2) {
+        let Some((last, gap)) = pair[0].last().and_then(|last| Some((last, last.gap?))) else { continue };
+        if last.is_in_list(gap.width) {
+            continue;
+        }
+        match (Part::of(pair[0], last.glyph), Part::of(pair[1], last.glyph)) {
+            (Part::Word, Part::Word) => words.push(gap.width),
+            // Not between two numbers: "50\,000" has a thin space.
+            (Part::Word, Part::Number) | (Part::Number, Part::Word) => numbers.push(gap.width),
+            _ => {}
+        }
+    }
+    // As in "20\,mm" and "Fig.\,12", if no two words have such a space too.
+    let is_thin =
+        |width: f32| (width - THIN).abs() < EXACT && !words.iter().any(|other| (other - width).abs() < SAME);
+    numbers.retain(|width| !is_thin(*width));
+    // Numbers are asked only where the words alone do not tell.
+    let spaces = most(words.clone()).or_else(|| most([words, numbers].concat()))?;
+    // Between spaced letters the same gap is also inside the words.
+    let letters = || line.iter().filter_map(|sign| sign.gap).filter(|gap| gap.letters);
+    let spaced = letters().filter(|gap| spaces.holds(gap.width)).count();
+    (spaces.from < GAP && letters().filter(|gap| gap.width < CLOSE).count() > spaced).then_some(spaces)
+}
+
+/// The width that most of the gaps have.
+fn most(mut widths: Vec<f32>) -> Option<Spaces> {
     widths.sort_by(f32::total_cmp);
-    // The width that most of them have.
     let (mut most, mut end) = (0..0, 0);
     for start in 0..widths.len() {
         while widths.get(end).is_some_and(|width| *width < widths[start] + SAME) {
@@ -122,12 +167,8 @@ fn spaces(line: &[Sign]) -> Option<Spaces> {
             most = start..end;
         }
     }
-    let same = widths.get(most.clone()).filter(|same| same.len() >= 2 && 2 * same.len() > widths.len())?;
-    let spaces = Spaces { from: same[0], to: same[same.len() - 1] };
-    // Between spaced letters the same gap is also inside the words.
-    let letters = || line.iter().filter_map(|sign| sign.gap).filter(|gap| gap.letters);
-    let spaced = letters().filter(|gap| spaces.holds(gap.width)).count();
-    (spaces.from < GAP && letters().filter(|gap| gap.width < CLOSE).count() > spaced).then_some(spaces)
+    let same = widths.get(most).filter(|same| same.len() >= 2 && 2 * same.len() > widths.len())?;
+    Some(Spaces { from: same[0], to: same[same.len() - 1] })
 }
 
 impl Spaces {

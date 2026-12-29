@@ -259,6 +259,53 @@ fn very_narrow_spaces_of_a_justified_line_end_words() {
 }
 
 #[test]
+fn numbers_between_the_words_of_a_tight_line_tell_of_its_spaces() {
+    // At the width of a thin space two words must have the same gap.
+    let lines =
+        ["runs 39 although 6418 already", "Beds 2.4 and 12, then (1997) too", "bed 12 has 45 red roses"];
+    for (gap, lines) in [(1.3, &lines[..]), (1.5, &lines[..]), (1.75, &lines[..]), (1.667, &lines[2..])] {
+        for line in lines {
+            let mut page = Page::new();
+            tight(&mut page, 50.0, gap, line);
+            assert_eq!(page.texts().join(" "), *line, "{gap}");
+        }
+    }
+}
+
+#[test]
+fn a_thin_space_beside_a_number_tells_nothing() {
+    let mut page = Page::new();
+    tight(&mut page, 50.0, 1.667, "20 mm 30 mm 40 mm");
+    tight(&mut page, 70.0, 1.667, "Fig. 12 Fig. 14 Fig. 16");
+    // Nor do numbers alone, single digits and an index, whatever the width.
+    tight(&mut page, 90.0, 1.5, "10 000 20 000 30 000");
+    tight(&mut page, 110.0, 1.5, "at 5 km 7 km");
+    for i in 0..3 {
+        let x = 10.0 + 23.5 * i as f32;
+        page.text(x, 130.0, "so").glyph(x + 10.0, 132.0, 7.0, Text::Char('1'), FILL);
+        page.glyph(x + 13.5, 132.0, 7.0, Text::Char('2'), FILL);
+        page.glyph(x + 17.0, 132.0, 7.0, Text::Char('3'), FILL);
+    }
+    let words = ["20mm30mm40mm", "Fig.12Fig.14Fig.16", "100002000030000", "at5km7km"];
+    assert_eq!(page.texts()[..4], words);
+    // In a line with narrower spaces a thin space joins as before.
+    let mut page = Page::new();
+    tight(&mut page, 50.0, 1.4, "runs 39 although 6418");
+    let end = 10.0 + 90.0 + 3.0 * 1.4;
+    page.text(end + 1.4, 50.0, "50").text(end + 13.067, 50.0, "000").text(end + 29.467, 50.0, "12.");
+    page.text(end + 46.134, 50.0, "3.").text(end + 57.801, 50.0, "2024").text(end + 79.201, 50.0, "10");
+    page.text(end + 90.868, 50.0, "%");
+    assert_eq!(page.texts(), ["runs", "39", "although", "6418", "50000", "12.3.2024", "10%"]);
+}
+
+#[test]
+fn spaces_as_wide_as_a_thin_space_join_numbers_and_divide_dates() {
+    let mut page = Page::new();
+    tight(&mut page, 50.0, 1.667, "all the red roses on 12. 3. 2024 in beds 12 45 too");
+    assert_eq!(page.texts().join(" "), "all the red roses on 12. 3. 2024 in beds 1245 too");
+}
+
+#[test]
 fn a_wider_space_after_a_comma_ends_a_word_of_a_tight_line() {
     let mut page = Page::new();
     page.text(10.0, 50.0, "well,")
