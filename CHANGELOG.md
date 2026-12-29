@@ -2,7 +2,7 @@
 
 What changed for those who use difftych, the newest version first.
 
-## Unreleased
+## 0.1.1
 
 - A new note `reordered` tells when lines of a page stand in another order, with the boxes of those that moved. The
   levels are as before.
