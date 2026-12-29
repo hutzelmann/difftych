@@ -1,27 +1,168 @@
 # difftych
 
-difftych compares two PDFs and shows what changed, at three levels:
+difftych compares two PDFs and shows what changed. It reads the text and the drawings in them instead
+of comparing pixels. So an inserted line does not light up everything below it, and a slightly other
+colour is not missed.
 
-- **unchanged**: it looks the same and stands at the same place
-- **only shifted**: it looks the same and stands somewhere else
-- **changed**: it is new, gone, or looks different
+![Two versions of a slide side by side. The new list item is bright. The items it pushed down are half lit. The rest is dim.](docs/example.png)
 
-It reads the content of the PDFs, their text and drawings, instead of comparing pixels. So an
-inserted line does not light up everything below it, and a changed colour or link is not missed.
-It works with the PDFs of any generator; LaTeX and Marp come first.
+Before is on the left, after on the right. "The zinnia …" is new, so it is bright. The bright spot on
+the left shows where it went in. The cedar moved down and the daisy went to the next page, so both are
+half lit. All else stayed and is dim.
 
-## State
+## The three levels
 
-Under construction: difftych finds which pages belong together and which of them differ. It does not
-yet say what differs on a page, so all of such a page is called changed. The lists of links,
-bookmarks and metadata are still empty. What it will do is written in
-[openspec/changes/compare-two-pdfs](openspec/changes/compare-two-pdfs/proposal.md).
+| Level | Meaning | In a picture |
+| --- | --- | --- |
+| changed | it is new, gone, or looks different | bright, as the page is |
+| only shifted | it looks the same and stands somewhere else, also on another page | half lit |
+| unchanged | it looks the same and stands at the same place | dim, on a dark page grey |
+
+What moves by less than 10 pt counts as unchanged, unless it gets another place among its neighbours,
+such as two small lines that swap. A note tells of the shift.
+
+A page that is new or gone is shown as it is. So is a pair of pages when changes light most of one of them.
+
+## What it does
+
+- It finds which pages belong together, also when pages were added, removed, moved or split.
+- It marks words, formulas, tables, drawings and images.
+- It lists links, bookmarks, title and author that changed.
+- It tells in notes what has no mark, such as another page size, hidden text or the value of a form field.
+- It gives the same answer each time. It needs no network and leaves your PDFs as they are.
+
+It works with PDFs of any program. It was made for LaTeX and Marp first, and is also tested with Typst and
+LibreOffice.
+
+## What it does not do
+
+- It is no viewer. It writes data (JSON) or pictures, and you or another program show them.
+- It does not read scans. An image with other pixels counts as changed as a whole.
+- It does not judge the meaning. A corrected typo and a wrong number are both just changed.
+- It does not open PDFs that ask for a password.
+
+## Installation
+
+So far there is only the way from source. You need Rust, best through [rustup](https://rustup.rs), which
+fetches the right version by itself. In the folder of the source:
 
 ```sh
-difftych compare before.pdf after.pdf   # writes the result as JSON
-difftych pictures before.pdf after.pdf --to folder   # draws the pages that differ
-difftych compare before.pdf after.pdf --only-after 3   # compares all, lists one page
+cargo install --path crates/difftych-cli --locked
 ```
+
+This takes a few minutes. Afterwards `difftych --version` should answer. difftych is tested on Linux only.
+
+## Use
+
+Draw the pages that differ, each pair in one picture:
+
+```sh
+difftych pictures before.pdf after.pdf --to pictures --layout both
+```
+
+Write what changed as JSON, for another program:
+
+```sh
+difftych compare before.pdf after.pdf > result.json
+```
+
+The picture above comes from a test case in this repository:
+
+```sh
+difftych pictures tests/cases/plain-centred-item-flows/before.pdf tests/cases/plain-centred-item-flows/after.pdf --to pictures --layout both --format png
+```
+
+### Options of both commands
+
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `--shift-limit <PT>` | what moves by less than this counts as unchanged, see [above](#the-three-levels) | 10 |
+| `--without-rule <NAME>` | mark what this rule leaves out, see [below](#numbers-that-only-count-on) | all rules are on |
+| `--only-before <PAGE>`, `--only-after <PAGE>` | compare all, but list or draw only the pairs with this page of the earlier or later PDF | all pages |
+| `--pair <BEFORE:AFTER>` | compare these two pages with each other, whatever they hold | difftych finds the pairs |
+| `--time-limit <SECONDS>` | the most processor time, of all threads together; for pictures it counts anew after each pair | 120 |
+| `--memory-limit <MB>` | the most memory | 2000 |
+
+`--without-rule`, `--only-before`, `--only-after` and `--pair` may be given several times. Pages count from 1.
+Beyond a limit difftych ends with a message. A limit never changes an answer.
+
+```sh
+difftych compare before.pdf after.pdf --only-after 3 --only-after 4
+difftych compare before.pdf after.pdf --shift-limit 2
+difftych pictures before.pdf after.pdf --to pictures --pair 3:5
+```
+
+With `--pair` only the named pairs are drawn. Text that went to another page then counts as removed, and text
+that came from one as new. To see one page as part of the whole, take `--only-after`.
+
+### Options of `pictures`
+
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `--to <FOLDER>` | where the pictures go; needed. The folder is made if it is missing, and pictures of the same name in it are overwritten | |
+| `--layout <LAYOUT>` | `sides`: one picture for each page; `both`: before and after in one; `all`: all three | `sides` |
+| `--format <FORMAT>` | `webp` or `png`; both keep every pixel, WebP files are smaller | `webp` |
+| `--dpi <NUMBER>` | pixels per inch | 144 |
+| `--plain` | the pages as they are, without the levels | |
+
+```sh
+difftych pictures before.pdf after.pdf --to pictures --layout all --format png --dpi 200
+```
+
+## Numbers that only count on
+
+A new page raises all later page numbers. Such numbers would light up on every page and hide what
+matters. So three rules leave them unmarked. A note names the old and the new numbers.
+
+| Rule | What it leaves out |
+| --- | --- |
+| `page-numbers` | printed page numbers that moved on with their page, also in a table of contents and as "3 of 12" |
+| `citations` | citations such as "[4]" that still name the same work after the list of references got other numbers |
+| `references` | "??" that became a number, or the other way round, as LaTeX writes it between two runs |
+
+All other numbers are marked, also those of tasks, figures and sections. To have the numbers of a rule marked
+too, switch it off:
+
+```sh
+difftych compare before.pdf after.pdf --without-rule page-numbers --without-rule citations
+```
+
+## Known limits
+
+**A change that may get no mark**
+
+- A list of at least three whole numbers that never go down, such as sorted prices, looks like a table of
+  contents. If two of them in a row go up by the same, or one right behind a new line, difftych takes them for
+  page numbers. The note still names them.
+- In a table of contents the number in front of a title, such as "2.3", gets no mark when it passes to a new entry.
+- When another table takes the place of an old one, a number that both have may stay unmarked.
+- "Side 2" or "Sheet 2" in a header that counts with the pages is taken for a page number.
+
+**A small move that gets only a note**
+
+- A block, such as a list or a listing, that moves sideways by less than 10 pt gets a mark only if it
+  was flush with the lines around it before or after. A lower `--shift-limit` marks such moves.
+
+**A mark too many**
+
+- The number of all pages is marked on every page when no sign or word links it to the page number, as in "1   4".
+- Without links in the PDF, Roman page numbers in a table of contents are marked when they move on.
+- In a text that repeats whole sentences, a word or two beside a change may be marked too.
+
+**Things it cannot read**
+
+- A damaged page is compared as far as it can be read, and a note says so. A file of which pages or the end
+  are missing is refused.
+- In pictures the value of a form field is missing if the PDF does not hold a drawing of it. Some rare
+  effects of transparency are drawn in a simpler way.
+- A page with hundreds of thousands of tiny things may reach the time limit.
+
+[design.md](openspec/changes/compare-two-pdfs/design.md) lists all known limits with their reasons, for developers.
+
+## Using it from another program
+
+- [Using difftych from another program](docs/from-another-program.md): exit codes, pictures or your own light
+- [The result format](docs/result-format.md): each field of the JSON, with an example
 
 ## Working on it
 

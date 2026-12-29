@@ -1,0 +1,145 @@
+# Using difftych from another program
+
+Start `difftych`, wait for it to end, look at the exit code, read the JSON. There is no server and no
+library to bind.
+
+## Exit codes
+
+| Code | Meaning | Standard output | Standard error |
+| --- | --- | --- | --- |
+| 0 | done, whether or not the PDFs differ | one JSON document | empty, or warnings about damaged content |
+| 1 | it failed: a file is missing, is no PDF, is cut off, or a limit was reached | empty | which file and why |
+| 2 | it was called in a wrong way: an unknown option, or a page the PDF does not have | empty | what is wrong |
+
+Text on standard error is for people. Do not search it for words, they may change.
+
+If `pictures` fails, some pictures may already lie in the folder. Use only those the list on standard
+output names.
+
+## A small example
+
+This Python program prints the pages that differ:
+
+```python
+import json
+import subprocess
+import sys
+
+run = subprocess.run(
+    ["difftych", "compare", "before.pdf", "after.pdf"], capture_output=True, encoding="utf-8"
+)
+if run.returncode != 0:
+    sys.exit(run.stderr)
+result = json.loads(run.stdout)
+if result["format"] != "difftych-result" or result["version"] != 1:
+    sys.exit("this program does not know this version of the result")
+for pair in result["pages"]:
+    print(pair["before"], "→", pair["after"], pair["status"])
+    for note in pair["notes"]:
+        print("   ", note["text"])
+```
+
+## What to rely on
+
+- Look at `format` and `version` first. Ignore fields you do not know. Show the `text` of a note whose `code`
+  you do not know. [The result format](result-format.md) names every field.
+- The same files, options and version of difftych give the same bytes. So you can keep a result under the
+  two checksums, the options and the version.
+- A page can be in several pairs, as when it was split. The first pair that names it is its best one, unless
+  the page also stands in `unchanged`.
+- To show one page, use `--only-before` or `--only-after`. The whole documents are still compared, so text
+  that went to another page is found. With `--pair` it is not.
+
+## Pictures or regions?
+
+**Pictures.** `difftych pictures` draws the pages and you show the files. This is the simple way.
+
+```sh
+difftych pictures before.pdf after.pdf --to pictures --layout sides
+```
+
+Standard output is a list of what was drawn:
+
+```json
+{
+  "format": "difftych-pictures",
+  "version": 1,
+  "dpi": 144.0,
+  "pictures": [
+    {
+      "before": 1,
+      "after": 1,
+      "levels": true,
+      "light": { "before": "dimmed", "after": "dimmed" },
+      "size": [478, 398],
+      "files": { "before": "1-1-before.webp", "after": "1-1-after.webp" }
+    },
+    {
+      "before": 2,
+      "after": 2,
+      "levels": true,
+      "light": { "before": "dimmed", "after": "dimmed" },
+      "size": [478, 398],
+      "files": { "before": "2-2-before.webp", "after": "2-2-after.webp" }
+    }
+  ]
+}
+```
+
+- `before` and `after` are the page numbers, null for a missing side.
+- `files` has the names in the folder: `before`, `after` and `both`, as far as they were asked for. Take the
+  names from here.
+- `size` is the width and height of one side in pixels. Both sides of a pair have the same size.
+- `levels` is false for a plain picture.
+- `light` says for each page whether it is dimmed, or why not:
+
+| `light` | Meaning |
+| --- | --- |
+| `dimmed` | the levels are drawn |
+| `added`, `removed` | the page has no partner |
+| `no-mark` | neither page of the pair has a region; there is only a note |
+| `mostly-lit` | changes light more than 60 % of this page |
+| `other-mostly-lit` | they do so on the other page of the pair |
+| `plain` | the picture is without the levels |
+
+Pairs with a mark or a note are drawn, and pages that are new or gone. A page that only stands at another place in the
+document is not. Named pairs are always drawn.
+
+**Regions.** `difftych compare` gives the boxes of what changed or shifted, and you draw them over pages you show
+yourself. This is the better way if you already have a PDF viewer, or want another look.
+A box is `[left, top, right, bottom]` in pt from the top left corner of the page as a viewer shows it. If you
+show a page `w` pixels wide, multiply each number by `w` over the width in `size`.
+
+## Drawing the light yourself
+
+These steps give the same look as `difftych pictures`. All lengths are in pt, so scale them with the page.
+
+1. **Is there something to dim?** An added or removed page and a pair without any region are drawn as they are.
+2. **The shape of the changes.** Take all points that are at most 24 pt away from a `changed` box. Then fill the
+   islands: what this shape encloses belongs to it. Let the shape go on beyond the edges of the page, by 18 pt or
+   more. What lies open towards an edge of the page is no island.
+3. **Too much light?** If this shape covers more than 60 % of one page, draw both pages of the pair as they are.
+4. **The shape of the shifts.** Take all points that are at most 8 pt away from a `shifted` box.
+5. **Soft edges.** Blur the first shape with a Gaussian blur with a standard deviation of 6 pt, the second one
+   with 3 pt. Divide by 0.98 and cut at 1. This gives `C` and `S`, each from 0 to 1.
+6. **The light** of a point is `L`, the greater one of `C` and `S / 2`.
+7. **On a light page** multiply red, green and blue by `0.55 + 0.45 × L`.
+8. **On a dark page** fade to grey instead, since dimming can hardly be seen there. With `m`, the mean of red,
+   green and blue of the pixel, from 0 to 255, each of the three colours `c` becomes `g + (c − g) × L`, where
+   `g = 0.45 × m + 0.55 × 128`.
+
+A page is dark when more than half of its pixels have a mean `m` below 70. Judge this for each page alone, on the
+page as it is.
+
+## On a server
+
+- Set `--time-limit` and `--memory-limit`. Time is that of the processor, of all threads together, and not
+  that of a clock. So also set a limit of your own for the clock.
+- Leave about 100 MB of room above `--memory-limit`, since memory is only looked at every few milliseconds.
+- difftych does the work in a second process. If you end the first one, the second one ends too.
+- A hostile PDF can make that second process abort. You still get exit code 1 and a message. The system
+  may write a core dump, so you may want to switch these off.
+
+```sh
+difftych compare before.pdf after.pdf --time-limit 30 --memory-limit 1000
+```

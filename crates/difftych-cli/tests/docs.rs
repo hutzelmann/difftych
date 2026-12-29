@@ -1,0 +1,206 @@
+//! What README.md and docs/ say about the program is true.
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+use serde_json::Value;
+
+const README: &str = "README.md";
+const PROGRAMS: &str = "docs/from-another-program.md";
+const RESULT: &str = "docs/result-format.md";
+const DOCUMENTS: [&str; 3] = [README, PROGRAMS, RESULT];
+/// The documents show this case.
+const CASE: &str = "tests/cases/plain-centred-item-flows";
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn text(document: &str) -> String {
+    std::fs::read_to_string(root().join(document)).expect("the document is there")
+}
+
+/// The blocks of code in this language.
+fn blocks(document: &str, language: &str) -> Vec<String> {
+    let text = text(document);
+    let start = format!("\n```{language}\n");
+    let opened = text.split(&start).skip(1);
+    opened.map(|rest| rest.split_once("\n```").expect("the block ends").0.to_owned()).collect()
+}
+
+/// A folder of its own with the files the documents name: two PDFs of some pages and the case.
+fn folder(name: &str) -> PathBuf {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("docs-{name}"));
+    let _ = std::fs::remove_dir_all(&folder);
+    let case = folder.join(CASE);
+    std::fs::create_dir_all(&case).expect("the folder can be made");
+    let copy = |from: &str, to: PathBuf| {
+        std::fs::copy(root().join(from), to).expect("the PDF can be copied");
+    };
+    copy("tests/cases/P4-removed-and-added/before.pdf", folder.join("before.pdf"));
+    copy("tests/cases/P4-removed-and-added/after.pdf", folder.join("after.pdf"));
+    for side in ["before.pdf", "after.pdf"] {
+        copy(&format!("{CASE}/{side}"), case.join(side));
+    }
+    folder
+}
+
+/// Runs a program in this folder that finds `difftych` as an installed one.
+fn run(program: &str, arguments: &[&str], folder: &Path) -> std::io::Result<Output> {
+    let own = Path::new(env!("CARGO_BIN_EXE_difftych")).parent().expect("a folder").to_owned();
+    let others = std::env::var_os("PATH").unwrap_or_default();
+    let path = std::env::join_paths(std::iter::once(own).chain(std::env::split_paths(&others)));
+    Command::new(program)
+        .args(arguments)
+        .current_dir(folder)
+        .env("PATH", path.expect("a list of folders"))
+        .output()
+}
+
+fn succeeded(output: &Output, what: &str) {
+    assert!(output.status.success(), "{what}: {}", String::from_utf8_lossy(&output.stderr));
+}
+
+fn json(text: &[u8]) -> Value {
+    serde_json::from_slice(text).expect("JSON")
+}
+
+#[test]
+fn every_command_runs_as_written() {
+    let folder = folder("commands");
+    let mut count = 0;
+    for document in DOCUMENTS {
+        for line in blocks(document, "sh").iter().flat_map(|block| block.lines()) {
+            // Installing takes minutes; so only its folder is looked at.
+            if let Some(rest) = line.strip_prefix("cargo install --path ") {
+                let package = rest.split_whitespace().next().expect("a folder");
+                assert!(root().join(package).join("Cargo.toml").exists(), "{line}");
+                continue;
+            }
+            assert!(line.starts_with("difftych "), "{document}: {line}");
+            succeeded(&run("sh", &["-c", line], &folder).expect("sh starts"), line);
+            count += 1;
+        }
+    }
+    assert!(count >= 10, "only {count} commands were found");
+    assert!(json(&std::fs::read(folder.join("result.json")).unwrap())["pages"].is_array());
+}
+
+#[test]
+fn the_example_program_runs_where_python_is_installed() {
+    let folder = folder("python");
+    let programs = blocks(PROGRAMS, "python");
+    assert_eq!(programs.len(), 1);
+    let Ok(output) = run("python3", &["-X", "utf8", "-c", &programs[0]], &folder) else {
+        println!("python3 is not installed, the example was not run");
+        return;
+    };
+    succeeded(&output, "the example program");
+    assert!(String::from_utf8_lossy(&output.stdout).contains(" → "), "{output:?}");
+}
+
+#[test]
+fn the_example_result_is_what_the_program_gives() {
+    let folder = folder("result");
+    let (example, command) = (blocks(RESULT, "json"), blocks(RESULT, "sh"));
+    assert_eq!((example.len(), command.len()), (1, 1));
+    let output = run("sh", &["-c", &command[0]], &folder).expect("sh starts");
+    succeeded(&output, &command[0]);
+    let given = String::from_utf8(output.stdout).expect("text");
+    assert_eq!(json(example[0].as_bytes()), json(given.as_bytes()), "{RESULT} should show:\n{given}");
+}
+
+#[test]
+fn the_example_list_of_pictures_is_what_the_program_gives() {
+    let folder = folder("list");
+    let example = blocks(PROGRAMS, "json");
+    assert_eq!(example.len(), 1);
+    let command = format!("difftych pictures {CASE}/before.pdf {CASE}/after.pdf --to pictures");
+    let output = run("sh", &["-c", &command], &folder).expect("sh starts");
+    succeeded(&output, &command);
+    let given = String::from_utf8(output.stdout).expect("text");
+    assert_eq!(json(example[0].as_bytes()), json(given.as_bytes()), "{PROGRAMS} should show:\n{given}");
+}
+
+/// Width, height and pixels.
+fn picture(path: &Path) -> (u32, u32, Vec<u8>) {
+    let file = std::io::BufReader::new(std::fs::File::open(path).expect("the picture is there"));
+    let mut reader = png::Decoder::new(file).read_info().expect("a PNG file");
+    let mut pixels = vec![0; reader.output_buffer_size().expect("a small picture")];
+    let frame = reader.next_frame(&mut pixels).expect("a whole PNG file");
+    (frame.width, frame.height, pixels)
+}
+
+#[test]
+fn the_picture_is_what_the_program_draws() {
+    let folder = folder("picture");
+    let all = blocks(README, "sh").join("\n");
+    let command = all.lines().find(|line| line.contains(CASE)).expect("the README says how it was made");
+    succeeded(&run("sh", &["-c", command], &folder).expect("sh starts"), command);
+    let shown = picture(&root().join("docs/example.png"));
+    let drawn = picture(&folder.join("pictures/1-1-both.png"));
+    assert_eq!((shown.0, shown.1), (drawn.0, drawn.1));
+    // Another computer may round otherwise.
+    let far = shown.2.iter().zip(&drawn.2).map(|(a, b)| a.abs_diff(*b)).max();
+    assert!(far <= Some(2), "make docs/example.png anew: {command}");
+}
+
+/// All options such as `--pair` in a text.
+fn options(text: &str) -> BTreeSet<String> {
+    let is_part = |sign: char| sign.is_ascii_lowercase() || sign == '-';
+    let words = text.split(|sign: char| !is_part(sign));
+    words
+        .filter(|word| word.starts_with("--") && !word.trim_matches('-').is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+#[test]
+fn the_documents_name_all_options_and_no_others() {
+    let help = |command: &str| {
+        let output = run("difftych", &[command, "--help"], &root()).expect("difftych starts");
+        String::from_utf8(output.stdout).expect("text")
+    };
+    let mut known = options(&(help("compare") + &help("pictures")));
+    assert!(known.remove("--help"));
+    let readme = options(&text(README));
+    let missing: Vec<_> = known.difference(&readme).collect();
+    assert!(missing.is_empty(), "README.md does not name {missing:?}");
+    // Those of cargo, and one that needs no explanation.
+    known.extend(["--path", "--locked", "--version"].map(str::to_owned));
+    for document in DOCUMENTS {
+        let named = options(&text(document));
+        let unknown: Vec<_> = named.difference(&known).collect();
+        assert!(unknown.is_empty(), "{document} names {unknown:?}, which difftych does not have");
+    }
+}
+
+/// The headings as GitHub names them in links.
+fn anchors(document: &str) -> BTreeSet<String> {
+    let text = text(document);
+    let headings = text.lines().filter(|line| line.starts_with('#'));
+    let name = |line: &str| {
+        let title = line.trim_start_matches('#').trim().to_lowercase().replace(' ', "-");
+        title.chars().filter(|sign| sign.is_alphanumeric() || *sign == '-').collect()
+    };
+    headings.map(name).collect()
+}
+
+#[test]
+fn every_link_leads_somewhere() {
+    for document in DOCUMENTS {
+        let folder = Path::new(document).parent().expect("a folder");
+        let text = text(document);
+        let targets = text.split("](").skip(1).filter_map(|rest| rest.split(')').next());
+        for target in targets.filter(|target| !target.starts_with("https://")) {
+            let (file, anchor) = target.split_once('#').map_or((target, None), |(f, a)| (f, Some(a)));
+            let path = if file.is_empty() { PathBuf::from(document) } else { folder.join(file) };
+            assert!(root().join(&path).exists(), "{document}: {target}");
+            if let Some(anchor) = anchor {
+                let path = path.to_str().expect("a plain path");
+                assert!(anchors(path).contains(anchor), "{document}: {target}");
+            }
+        }
+    }
+}
