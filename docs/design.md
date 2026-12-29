@@ -328,6 +328,14 @@ Open:
   may stand for some of them, but a gap between two numbers tells nothing. Where the
   spaces are as wide as a thin space, a date such as "12.\,3.\,2024" is read as three words and
   "bed 12 45 roses" has one number "1245".
+- **Other limits of tight lines.** Where the spaces are exactly as wide as a thin space, a space where a
+  thin space is usual is taken for one: in "z. B. for 10 % of d. h." the parts of "z. B.", "10 %" and
+  "d. h." stay together. Words in another font size inside a tight line may stay glued: in a line with
+  spaces of 0.15 em, a change of one word of "{\small in the old stone garden}" lights all five. A tracked
+  word whose letter gaps are as wide as the spaces of a tight line beside it is read as single letters:
+  if "NOTES" in the next table cell becomes "NOTED", only the last letter is lit. Spaces of exactly
+  0.12 em may be read either way: changing "Stem" to "Stew" in such a line may light words that did not
+  change.
 - **Spaced letters** above 0.4 em stay single. So do short words such as "THE" from 0.22 em when TeX
   sets them alone, since "A B C" with spaces looks the same. Five or more single letters alone in a
   line, with even spaces and no space glyphs, are taken for one word.
