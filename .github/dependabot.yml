@@ -1,0 +1,9 @@
+# The actions are pinned to commits, and GitHub gives no alerts for those.
+# Crates are left out: an update needs `cargo xtask licences`, and CI looks for advisories each week.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }
+    commit-message: { prefix: build }

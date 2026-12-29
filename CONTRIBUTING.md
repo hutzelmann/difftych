@@ -2,6 +2,9 @@
 
 The rules for the code are in [AGENTS.md](AGENTS.md). They hold for people and coding agents alike.
 
+A pull request, one from Dependabot too, is not merged on GitHub: the public repository is written only
+from the maintainer's copy, so the change is taken over there.
+
 ## Setup
 
 - Rust through [rustup](https://rustup.rs), which installs the version `rust-toolchain.toml` pins

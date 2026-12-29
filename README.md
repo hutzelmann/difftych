@@ -1,8 +1,7 @@
 # difftych
 
-difftych compares two PDFs and shows what changed. It reads the text and the drawings in them instead
-of comparing pixels. So an inserted line does not light up everything below it, and a slightly other
-colour is not missed.
+See what changed between two PDFs, from their text and drawings instead of pixels. So an inserted line
+does not light up everything below it, and a slightly other colour is not missed.
 
 ![Two versions of a slide side by side. The new list item is bright. The items it pushed down are half lit. The rest is dim.](docs/example.png)
 
