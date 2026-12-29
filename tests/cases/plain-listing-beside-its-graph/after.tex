@@ -9,29 +9,29 @@
 % A listing on the left and the graph of its steps on the right.
 \newcommand{\program}[5]{\begin{picture}(400,1)
   \code{0}{10}{Listing and graph of #1}
-  \code{0}{50}{int cost(void) \{}
-  \code{12}{64}{int #2 = read();}
-  \code{12}{78}{int low = 30;}
-  \code{12}{92}{int high = low * 2;}
-  \code{12}{106}{int price = low;}
-  \code{12}{120}{if (#2 == #5)}
-  \code{24}{134}{price = high;}
-  \code{12}{148}{int #3 = read();}
-  \code{12}{162}{return #3 * price;}
+  \code{0}{50}{void knit(void) \{}
+  \code{12}{64}{#2 = cast(on);}
+  \code{12}{78}{needles(4.5);}
+  \code{12}{92}{rib(edge, 12);}
+  \code{12}{106}{mark(left, right);}
+  \code{12}{120}{while (#2 < #5)}
+  \code{24}{134}{purl(across);}
+  \code{12}{148}{#3 = choose(red);}
+  \code{12}{162}{sew(border);}
   \code{0}{176}{\}}
-  \node{180}{74}{int #2 = read();}
-  \node{330}{74}{int low = 30;}
-  \node{190}{108}{if (#2 == #5)}
-  \node{300}{108}{int high = low * 2;}
-  \node{190}{142}{price = high;}
-  \node{310}{142}{int price = low;}
-  \node{170}{176}{int #3 = read();}
-  \node{290}{176}{return #3 * price;}
+  \node{190}{74}{#2 = cast(on);}
+  \node{330}{74}{needles(4.5);}
+  \node{190}{108}{while (#2 < #5)}
+  \node{300}{108}{rib(edge, 12);}
+  \node{190}{142}{purl(across);}
+  \node{310}{142}{mark(left, right);}
+  \node{170}{176}{#3 = choose(red);}
+  \node{290}{176}{sew(border);}
   \node{210}{91}{to #2}
   \node{205}{125}{yes}
 \end{picture}\newpage}
 \begin{document}
-\program{parcels}{mode}{qty}{factor}{FAST}
-\program{tickets}{zone}{seats}{share}{NIGHT}
-\program{lamps}{state}{watts}{hours}{DIM}
+\program{scarves}{row}{yarn}{fringe}{90}
+\program{mittens}{thumb}{wool}{cuff}{14}
+\program{socks}{heel}{thread}{toe}{22}
 \end{document}

@@ -3,8 +3,9 @@ spec = "levels"
 scenario = "A line stands in a listing and in a diagram"
 source = ["before.tex", "after.tex"]
 
-# A program and the graph of its steps, with the same statements in type of 10 and 6 pt. Both get new lines, and
-# one statement moves far down in both. "to mode" moves by less than the limit.
+# A program and the graph of its steps, with the same statements in type of 10 and 6 pt. Both lose and get
+# statements, and one moves far down in both. The loop has a bracket behind it in the first listing only, so its
+# line there is nearly the same as its three others. "to row" moves by less than the limit.
 # Whether the bracket at the end is the old one nobody can tell.
 [document]
 notes = []
@@ -18,29 +19,29 @@ notes = [{ code = "small-shift", by = [9.96, -2.99] }, "reordered"]
 [page.expect.before]
 rest = "changed"
 shifted = [
-  { text = "mode = read();", nth = 1, by = [32.88, 13.95] },
-  { text = "qty = read();", nth = 1, by = [32.88, 83.69] },
-  { text = "if (mode == FAST)", nth = 1, by = [11.96, 27.90] },
-  { text = "mode = read();", nth = 2, by = [22.67, 0] },
-  { text = "qty = read();", nth = 2, by = [-136.74, 101.62] },
-  { text = "if (mode == FAST)", nth = 2, by = [19.93, -6.97] },
+  { text = "row = cast(on);", nth = 1, by = [11.96, 13.95] },
+  { text = "yarn = choose(red);", nth = 1, by = [11.96, 83.69] },
+  { text = "while (row < 90)", nth = 1, by = [11.96, 27.90] },
+  { text = "row = cast(on);", nth = 2, by = [19.93, 0] },
+  { text = "yarn = choose(red);", nth = 2, by = [-149.42, 101.62] },
+  { text = "while (row < 90)", nth = 2, by = [19.93, -6.97] },
   { text = "yes", by = [14.94, -9.96] },
 ]
-unchanged = ["Listing and graph of parcels", "to mode"]
+unchanged = ["Listing and graph of scarves", "to row"]
 any = ["}"]
 
 [page.expect.after]
 rest = "changed"
 shifted = [
-  { text = "mode = read();", nth = 1, by = [32.88, 13.95] },
-  { text = "qty = read();", nth = 1, by = [32.88, 83.69] },
-  { text = "if (mode == FAST)", nth = 1, by = [11.96, 27.90] },
-  { text = "mode = read();", nth = 2, by = [22.67, 0] },
-  { text = "qty = read();", nth = 2, by = [-136.74, 101.62] },
-  { text = "if (mode == FAST)", nth = 2, by = [19.93, -6.97] },
+  { text = "row = cast(on);", nth = 1, by = [11.96, 13.95] },
+  { text = "yarn = choose(red);", nth = 1, by = [11.96, 83.69] },
+  { text = "while (row < 90)", nth = 1, by = [11.96, 27.90] },
+  { text = "row = cast(on);", nth = 2, by = [19.93, 0] },
+  { text = "yarn = choose(red);", nth = 2, by = [-149.42, 101.62] },
+  { text = "while (row < 90)", nth = 2, by = [19.93, -6.97] },
   { text = "yes", by = [14.94, -9.96] },
 ]
-unchanged = ["Listing and graph of parcels", "to mode"]
+unchanged = ["Listing and graph of scarves", "to row"]
 any = ["}"]
 
 [[page]]
@@ -52,29 +53,29 @@ notes = [{ code = "small-shift", by = [9.96, -2.99] }, "reordered"]
 [page.expect.before]
 rest = "changed"
 shifted = [
-  { text = "zone = read();", nth = 1, by = [32.88, 13.95] },
-  { text = "seats = read();", nth = 1, by = [32.88, 83.69] },
-  { text = "if (zone == NIGHT)", nth = 1, by = [11.96, 27.90] },
-  { text = "zone = read();", nth = 2, by = [22.67, 0] },
-  { text = "seats = read();", nth = 2, by = [-136.74, 101.62] },
-  { text = "if (zone == NIGHT)", nth = 2, by = [19.93, -6.97] },
+  { text = "thumb = cast(on);", nth = 1, by = [11.96, 13.95] },
+  { text = "wool = choose(red);", nth = 1, by = [11.96, 83.69] },
+  { text = "while (thumb < 14)", nth = 1, by = [11.96, 27.90] },
+  { text = "thumb = cast(on);", nth = 2, by = [19.93, 0] },
+  { text = "wool = choose(red);", nth = 2, by = [-149.42, 101.62] },
+  { text = "while (thumb < 14)", nth = 2, by = [19.93, -6.97] },
   { text = "yes", by = [14.94, -9.96] },
 ]
-unchanged = ["Listing and graph of tickets", "to zone"]
+unchanged = ["Listing and graph of mittens", "to thumb"]
 any = ["}"]
 
 [page.expect.after]
 rest = "changed"
 shifted = [
-  { text = "zone = read();", nth = 1, by = [32.88, 13.95] },
-  { text = "seats = read();", nth = 1, by = [32.88, 83.69] },
-  { text = "if (zone == NIGHT)", nth = 1, by = [11.96, 27.90] },
-  { text = "zone = read();", nth = 2, by = [22.67, 0] },
-  { text = "seats = read();", nth = 2, by = [-136.74, 101.62] },
-  { text = "if (zone == NIGHT)", nth = 2, by = [19.93, -6.97] },
+  { text = "thumb = cast(on);", nth = 1, by = [11.96, 13.95] },
+  { text = "wool = choose(red);", nth = 1, by = [11.96, 83.69] },
+  { text = "while (thumb < 14)", nth = 1, by = [11.96, 27.90] },
+  { text = "thumb = cast(on);", nth = 2, by = [19.93, 0] },
+  { text = "wool = choose(red);", nth = 2, by = [-149.42, 101.62] },
+  { text = "while (thumb < 14)", nth = 2, by = [19.93, -6.97] },
   { text = "yes", by = [14.94, -9.96] },
 ]
-unchanged = ["Listing and graph of tickets", "to zone"]
+unchanged = ["Listing and graph of mittens", "to thumb"]
 any = ["}"]
 
 [[page]]
@@ -86,27 +87,27 @@ notes = [{ code = "small-shift", by = [9.96, -2.99] }, "reordered"]
 [page.expect.before]
 rest = "changed"
 shifted = [
-  { text = "state = read();", nth = 1, by = [32.88, 13.95] },
-  { text = "watts = read();", nth = 1, by = [32.88, 83.69] },
-  { text = "if (state == DIM)", nth = 1, by = [11.96, 27.90] },
-  { text = "state = read();", nth = 2, by = [22.67, 0] },
-  { text = "watts = read();", nth = 2, by = [-136.74, 101.62] },
-  { text = "if (state == DIM)", nth = 2, by = [19.93, -6.97] },
+  { text = "heel = cast(on);", nth = 1, by = [11.96, 13.95] },
+  { text = "thread = choose(red);", nth = 1, by = [11.96, 83.69] },
+  { text = "while (heel < 22)", nth = 1, by = [11.96, 27.90] },
+  { text = "heel = cast(on);", nth = 2, by = [19.93, 0] },
+  { text = "thread = choose(red);", nth = 2, by = [-149.42, 101.62] },
+  { text = "while (heel < 22)", nth = 2, by = [19.93, -6.97] },
   { text = "yes", by = [14.94, -9.96] },
 ]
-unchanged = ["Listing and graph of lamps", "to state"]
+unchanged = ["Listing and graph of socks", "to heel"]
 any = ["}"]
 
 [page.expect.after]
 rest = "changed"
 shifted = [
-  { text = "state = read();", nth = 1, by = [32.88, 13.95] },
-  { text = "watts = read();", nth = 1, by = [32.88, 83.69] },
-  { text = "if (state == DIM)", nth = 1, by = [11.96, 27.90] },
-  { text = "state = read();", nth = 2, by = [22.67, 0] },
-  { text = "watts = read();", nth = 2, by = [-136.74, 101.62] },
-  { text = "if (state == DIM)", nth = 2, by = [19.93, -6.97] },
+  { text = "heel = cast(on);", nth = 1, by = [11.96, 13.95] },
+  { text = "thread = choose(red);", nth = 1, by = [11.96, 83.69] },
+  { text = "while (heel < 22)", nth = 1, by = [11.96, 27.90] },
+  { text = "heel = cast(on);", nth = 2, by = [19.93, 0] },
+  { text = "thread = choose(red);", nth = 2, by = [-149.42, 101.62] },
+  { text = "while (heel < 22)", nth = 2, by = [19.93, -6.97] },
   { text = "yes", by = [14.94, -9.96] },
 ]
-unchanged = ["Listing and graph of lamps", "to state"]
+unchanged = ["Listing and graph of socks", "to heel"]
 any = ["}"]

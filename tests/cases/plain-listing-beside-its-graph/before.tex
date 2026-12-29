@@ -9,24 +9,24 @@
 % A listing on the left and the graph of its steps on the right.
 \newcommand{\program}[5]{\begin{picture}(400,1)
   \code{0}{10}{Listing and graph of #1}
-  \code{0}{50}{#2 = read();}
-  \code{0}{64}{#3 = read();}
-  \code{0}{78}{#4 = 1.0;}
-  \code{0}{92}{if (#2 == #5) \{}
-  \code{12}{106}{#4 = 2.0;}
+  \code{0}{50}{#2 = cast(on);}
+  \code{0}{64}{#3 = choose(red);}
+  \code{0}{78}{wind(ball);}
+  \code{0}{92}{while (#2 < #5) \{}
+  \code{12}{106}{slip(#4);}
   \code{0}{120}{\}}
-  \code{0}{134}{show(#3 * #4);}
-  \node{170}{74}{#2 = read();}
-  \node{320}{74}{#3 = read();}
-  \node{170}{115}{if (#2 == #5)}
-  \node{270}{115}{#4 = 1.0;}
-  \node{170}{156}{#4 = 2.0;}
-  \node{300}{156}{show(#3 * #4);}
+  \code{0}{134}{wash(#3, cold);}
+  \node{170}{74}{#2 = cast(on);}
+  \node{320}{74}{#3 = choose(red);}
+  \node{170}{115}{while (#2 < #5)}
+  \node{270}{115}{wind(ball);}
+  \node{170}{156}{slip(#4);}
+  \node{300}{156}{wash(#3, cold);}
   \node{200}{94}{to #2}
   \node{190}{135}{yes}
 \end{picture}\newpage}
 \begin{document}
-\program{parcels}{mode}{qty}{factor}{FAST}
-\program{tickets}{zone}{seats}{share}{NIGHT}
-\program{lamps}{state}{watts}{hours}{DIM}
+\program{scarves}{row}{yarn}{fringe}{90}
+\program{mittens}{thumb}{wool}{cuff}{14}
+\program{socks}{heel}{thread}{toe}{22}
 \end{document}
