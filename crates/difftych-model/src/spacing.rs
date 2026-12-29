@@ -5,11 +5,11 @@
 //! the gaps between words are clearly wider. In a row of single letters, "a b c", the gaps are
 //! spaces, and the words beside them are set tight.
 
+use crate::Glyph;
 use crate::words::{Run, chains, in_order};
-use crate::{Glyph, Text};
 
 /// All lengths are in em. The widest spacing that is looked for.
-const WIDEST: f32 = 0.4;
+pub(crate) const WIDEST: f32 = 0.4;
 /// The narrowest one: what is below holds together by itself, whatever the kerns.
 const NARROWEST: f32 = 0.1;
 /// Gaps that differ by less are the same.
@@ -29,10 +29,10 @@ const LETTERS: usize = 5;
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Gap {
     /// In em, along the line.
-    width: f32,
+    pub width: f32,
     /// Letters or digits on both sides; other signs have gaps of their own, as in "a = b".
     plain: bool,
-    letters: bool,
+    pub letters: bool,
     /// From an upper-case letter to a lower-case one.
     falls: bool,
 }
@@ -44,10 +44,10 @@ impl Gap {
         let length = along_x.hypot(along_y);
         let along = if length > 0.0 { (x * along_x + y * along_y) / length } else { x.hypot(y) };
         let both = |test: fn(char) -> bool| {
-            first_char(&last.text).is_some_and(test) && first_char(&next.text).is_some_and(test)
+            last.text.first_char().is_some_and(test) && next.text.first_char().is_some_and(test)
         };
-        let falls = first_char(&last.text).is_some_and(char::is_uppercase)
-            && first_char(&next.text).is_some_and(char::is_lowercase);
+        let falls = last.text.first_char().is_some_and(char::is_uppercase)
+            && next.text.first_char().is_some_and(char::is_lowercase);
         let (plain, letters) = (both(char::is_alphanumeric), both(char::is_alphabetic));
         Self { width: along / next.size, plain, letters, falls }
     }
@@ -59,15 +59,6 @@ impl Gap {
 
     fn is(&self, spacing: f32) -> bool {
         (self.width - spacing).abs() < SAME
-    }
-}
-
-/// Ligatures count as the letter they start with.
-fn first_char(text: &Text) -> Option<char> {
-    match text {
-        Text::Unknown => None,
-        Text::Char(char) => Some(*char),
-        Text::String(text) => text.chars().next(),
     }
 }
 

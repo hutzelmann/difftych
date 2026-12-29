@@ -23,6 +23,11 @@ under or through it or a bar behind it on one side only, looks different.
 - **WHEN** a word is replaced by another one
 - **THEN** the old word is changed before, the new word is changed after, all else is unchanged
 
+#### Scenario: A number changes in a tightly set line
+- **WHEN** a justified line is set so tightly that its spaces are as narrow as a thin space, and one number
+  in it changes
+- **THEN** the number is changed on both sides, all other words of the line are unchanged
+
 #### Scenario: Text pushed down
 - **WHEN** a line is inserted at the top of a page
 - **THEN** the new line is changed and everything below it is only shifted

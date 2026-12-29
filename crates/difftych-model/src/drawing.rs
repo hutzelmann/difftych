@@ -74,6 +74,15 @@ pub enum Text {
 }
 
 impl Text {
+    /// Ligatures count as the letter they start with.
+    pub(crate) fn first_char(&self) -> Option<char> {
+        match self {
+            Self::Unknown => None,
+            Self::Char(char) => Some(*char),
+            Self::String(text) => text.chars().next(),
+        }
+    }
+
     pub fn is_space(&self) -> bool {
         match self {
             Self::Unknown => false,

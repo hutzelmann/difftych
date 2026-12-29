@@ -11,6 +11,7 @@ mod drawing;
 mod geometry;
 mod shape;
 mod spacing;
+mod tight;
 mod words;
 
 pub use coarse::Coarse;

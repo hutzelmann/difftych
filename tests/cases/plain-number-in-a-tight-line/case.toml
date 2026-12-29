@@ -1,0 +1,17 @@
+id = "plain-number-in-a-tight-line"
+spec = "levels"
+scenario = "A number changes in a tightly set line"
+source = ["before.tex", "after.tex"]
+
+# The first line is full, so its spaces are narrower than usual. Only the number of the bed is another one.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["1.6"]
+
+[page.expect.after]
+changed = ["1.4"]

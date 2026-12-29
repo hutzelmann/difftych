@@ -239,6 +239,90 @@ fn spaced_letters_may_be_painted_twice_and_in_any_order() {
     assert_eq!(page.words()[0].elements, [2, 4, 3, 5, 0, 6, 1, 7]);
 }
 
+/// Words in 10 pt with a gap between them, in pt too.
+fn tight(page: &mut Page, y: f32, gap: f32, text: &str) {
+    let mut x = 10.0;
+    for word in text.split(' ') {
+        page.text(x, y, word);
+        x += 5.0 * word.chars().count() as f32 + gap;
+    }
+}
+
+#[test]
+fn very_narrow_spaces_of_a_justified_line_end_words() {
+    for gap in [1.3, 1.5, 1.6, 1.667, 1.75, 1.79, 2.1] {
+        let mut page = Page::new();
+        let line = "Compare the graph with that of Task 2.4 a) and (more or less) the rest, too.";
+        tight(&mut page, 50.0, gap, line);
+        assert_eq!(page.texts().join(" "), line, "{gap}");
+    }
+}
+
+#[test]
+fn a_wider_space_after_a_comma_ends_a_word_of_a_tight_line() {
+    let mut page = Page::new();
+    page.text(10.0, 50.0, "well,")
+        .text(36.77, 50.0, "the")
+        .text(53.37, 50.0, "red")
+        .text(69.97, 50.0, "rose");
+    assert_eq!(page.texts(), ["well,", "the", "red", "rose"]);
+}
+
+#[test]
+fn a_thin_space_in_a_tight_line_does_not_end_a_word() {
+    for gap in [1.55, 1.667] {
+        let mut page = Page::new();
+        page.text(10.0, 50.0, "all").text(25.0 + gap, 50.0, "the").text(40.0 + 2.0 * gap, 50.0, "red");
+        page.text(55.0 + 3.0 * gap, 50.0, "50").text(66.667 + 3.0 * gap, 50.0, "000");
+        page.text(81.667 + 4.0 * gap, 50.0, "z.").text(93.333 + 4.0 * gap, 50.0, "B.");
+        page.text(103.333 + 5.0 * gap, 50.0, "roses");
+        assert_eq!(page.texts(), ["all", "the", "red", "50000", "z.B.", "roses"], "{gap}");
+    }
+}
+
+#[test]
+fn a_part_of_a_tight_line_has_its_spaces_too() {
+    let mut page = Page::new();
+    // Far from the rest, as after a picture in the line; the last line tells nothing of its spaces.
+    tight(&mut page, 50.0, 1.6, "all the red roses");
+    page.text(200.0, 50.0, "Task").text(221.6, 50.0, "2.4").text(10.0, 70.0, "Task").text(31.6, 70.0, "2.4");
+    assert_eq!(page.texts(), ["all", "the", "red", "roses", "Task", "2.4", "Task2.4"]);
+}
+
+#[test]
+fn narrow_gaps_without_a_tight_line_do_not_end_words() {
+    let mut page = Page::new();
+    // The last two are units in a line with usual spaces, and one narrow gap alone.
+    tight(&mut page, 50.0, 1.6, "a b c d e f");
+    tight(&mut page, 70.0, 1.6, "42.2 43.1 43.2");
+    tight(&mut page, 90.0, 1.6, "two words");
+    page.text(10.0, 110.0, "ab").text(21.6, 110.0, "cm").text(34.9, 110.0, "or").text(48.2, 110.0, "ab");
+    page.text(59.8, 110.0, "mm").text(73.1, 110.0, "long");
+    // A formula: names in a list, and letters with an index of two letters.
+    tight(&mut page, 130.0, 1.667, "{log, exp, sin}");
+    for i in 0..3 {
+        let x = 10.0 + 23.667 * i as f32;
+        page.text(x, 150.0, "K").glyph(x + 5.0, 152.0, 7.0, Text::Char('A'), FILL);
+        page.glyph(x + 8.5, 152.0, 7.0, Text::Char('B'), FILL).text(x + 12.0, 150.0, ",");
+        page.text(x + 18.667, 150.0, "x");
+    }
+    let words = ["abcdef", "42.243.143.2", "twowords", "abcm", "or", "abmm", "long", "{log,exp,sin}"];
+    assert_eq!(page.texts()[..8], words);
+    assert_eq!(page.texts()[8..], ["KAB,xKAB,xKAB,x"]);
+}
+
+#[test]
+fn spaced_words_with_kerns_stay_whole() {
+    let mut page = Page::new();
+    // A spacing of 0.15 em; kerns close three of the gaps.
+    page.spaced(10.0, 50.0, 1.5, "HEA").spaced(29.5, 50.0, 1.5, "VYW").spaced(49.0, 50.0, 1.5, "AVE");
+    page.spaced(68.5, 50.0, 1.5, "SOF").text(88.0, 50.0, "T");
+    page.text(16.5, 70.0, "A");
+    page.text(10.0, 90.0, "TA").spaced(21.5, 90.0, 1.5, "BLET").text(47.5, 90.0, "TA").text(59.0, 90.0, "TA");
+    page.spaced(70.5, 90.0, 1.5, "BLES");
+    assert_eq!(page.texts(), ["HEAVYWAVESOFT", "A", "TABLETTATABLES"]);
+}
+
 #[test]
 fn ligatures_are_written_out_and_unknown_glyphs_are_named() {
     let mut page = Page::new();

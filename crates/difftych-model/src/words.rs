@@ -3,11 +3,13 @@
 //! A PDF does not say where a word ends. TeX writes no spaces, other programs do, and the order of
 //! drawing need not be the order of reading. So a glyph belongs to a word when it stands where the
 //! word goes on: on the same baseline, or raised or lowered as an exponent is, without a gap. Where
-//! the letters themselves are spaced, [`crate::spacing`] finds the words.
+//! the letters themselves are spaced, [`crate::spacing`] finds the words, and [`crate::tight`] where a
+//! justified line has very narrow spaces.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::spacing::{self, Gap};
+use crate::tight;
 use crate::{Content, Drawing, Element, Glyph, Mode, Point, Rect, Text};
 
 /// What stands between two spaces. Dots that lead to a number, as in a table of contents, are a word of
@@ -31,9 +33,9 @@ pub struct Word {
     pub hidden: bool,
 }
 
-/// All lengths are in em. A wider gap is a space: TeX shrinks one to 0.22, and a thin space
-/// (0.17) stays inside a word, as in "z.\,B.".
-const GAP: f32 = 0.18;
+/// All lengths are in em. A wider gap is a space: TeX shrinks one to 0.22 in its own fonts, and a thin
+/// space (0.17) stays inside a word, as in "z.\,B.". In other fonts a space may shrink further.
+pub(crate) const GAP: f32 = 0.18;
 /// How far a glyph may start before the one it follows, as a letter does below its accent.
 const BACK: f32 = 0.3;
 /// How far a glyph may be raised or lowered; an exponent is by 0.41.
@@ -52,22 +54,13 @@ pub fn is_dot(sign: char) -> bool {
 
 /// The words of a drawing, in the order in which they are painted.
 pub fn words(drawing: &Drawing) -> Vec<Word> {
-    let mut runs = Runs { drawing, runs: Vec::new(), places: HashMap::new(), twins: HashMap::new() };
-    let mut open = false;
-    for (i, element) in drawing.elements.iter().enumerate() {
-        let Content::Glyph(glyph) = &element.content else { continue };
-        if glyph.text.is_space() {
-            if let Some(run) = runs.runs.last_mut().filter(|_| open) {
-                run.closed = true;
-            }
-            open = false;
-            continue;
-        }
-        runs.add(i as u32, glyph, Sight::of(drawing, element, glyph), open);
-        open = true;
+    let mut runs = Runs::of(drawing, &HashSet::new());
+    let mut words = chains(&runs.runs, GAP);
+    let before_spaces = tight::before_spaces(&runs.runs, &words);
+    if !before_spaces.is_empty() {
+        runs = Runs::of(drawing, &before_spaces);
+        words = chains(&runs.runs, GAP);
     }
-    let runs = runs;
-    let words = chains(&runs.runs, GAP);
     let words = spacing::join(&runs.runs, words);
     words
         .iter()
@@ -120,13 +113,22 @@ pub(crate) struct Run<'a> {
     pub last: &'a Glyph,
     /// Between its glyphs.
     pub gaps: Vec<Gap>,
-    text: String,
+    glyphs: Vec<&'a Glyph>,
     /// Of the first and of the last glyph.
     sight: [Sight; 2],
     /// No glyph of it can be seen.
     hidden: bool,
     /// A space glyph follows.
     pub closed: bool,
+    /// A space follows, with or without a glyph.
+    ended: bool,
+}
+
+impl<'a> Run<'a> {
+    /// With their places in the drawing.
+    pub fn glyphs(&self) -> impl Iterator<Item = (u32, &'a Glyph)> {
+        self.elements.iter().copied().zip(self.glyphs.iter().copied())
+    }
 }
 
 struct Placed<'a> {
@@ -145,32 +147,54 @@ struct Runs<'a> {
 }
 
 impl<'a> Runs<'a> {
+    /// `before_spaces` are glyphs with a space after them that the PDF does not write.
+    fn of(drawing: &'a Drawing, before_spaces: &HashSet<u32>) -> Self {
+        let mut runs = Runs { drawing, runs: Vec::new(), places: HashMap::new(), twins: HashMap::new() };
+        let mut open = false;
+        for (i, element) in drawing.elements.iter().enumerate() {
+            let Content::Glyph(glyph) = &element.content else { continue };
+            if glyph.text.is_space() {
+                if let Some(run) = runs.runs.last_mut().filter(|_| open) {
+                    (run.closed, run.ended) = (true, true);
+                }
+                open = false;
+                continue;
+            }
+            runs.add(i as u32, glyph, Sight::of(drawing, element, glyph), open);
+            open = true;
+            if before_spaces.contains(&(i as u32)) {
+                runs.runs.last_mut().into_iter().for_each(|run| run.ended = true);
+            }
+        }
+        runs
+    }
+
     /// `open` tells that no space came after the last glyph.
     fn add(&mut self, index: u32, next: &'a Glyph, sight: Sight, open: bool) {
         if let Some(twin) = self.twin(next, sight) {
             self.twins.entry(twin).or_default().push(index);
             return;
         }
-        let fits = |run: &&mut Run| open && run.sight[1].goes_with(sight) && follows(run.last, next);
+        let fits =
+            |run: &&mut Run| open && !run.ended && run.sight[1].goes_with(sight) && follows(run.last, next);
         if let Some(run) = self.runs.last_mut().filter(fits) {
             run.elements.push(index);
             run.gaps.push(Gap::between(run.last, next));
             run.last = next;
             run.sight[1] = sight;
             run.hidden &= sight != Sight::Seen;
-            push_text(&mut run.text, &next.text);
+            run.glyphs.push(next);
         } else {
-            let mut text = String::new();
-            push_text(&mut text, &next.text);
             self.runs.push(Run {
                 elements: vec![index],
                 first: next,
                 last: next,
                 gaps: Vec::new(),
-                text,
+                glyphs: vec![next],
                 sight: [sight; 2],
                 hidden: sight != Sight::Seen,
                 closed: false,
+                ended: false,
             });
         }
         let placed = Placed { glyph: next, index, sight };
@@ -259,7 +283,7 @@ pub(crate) fn chains(runs: &[Run], widest: f32) -> Vec<Vec<usize>> {
         starts.entry(cell(run.first.origin)).or_default().push(i);
     }
     let mut pairs = Vec::new();
-    for (i, run) in runs.iter().enumerate().filter(|(_, run)| !run.closed) {
+    for (i, run) in runs.iter().enumerate().filter(|(_, run)| !run.ended) {
         let last = run.last;
         for j in around(last.end, widest * last.size).filter_map(|cell| starts.get(&cell)).flatten() {
             let next = runs[*j].first;
@@ -296,7 +320,7 @@ pub(crate) fn in_order(chains: &mut [Vec<usize>]) {
 
 /// How far `next` starts from the end of `last` along the line and across it, in pt; nothing when
 /// it runs another way.
-fn apart(last: &Glyph, next: &Glyph) -> Option<(f32, f32)> {
+pub(crate) fn apart(last: &Glyph, next: &Glyph) -> Option<(f32, f32)> {
     let ((x, y), (next_x, next_y)) = (direction(last), direction(next));
     let (right, down) = (next.origin.x - last.end.x, next.origin.y - last.end.y);
     (x * next_x + y * next_y > 0.999).then_some((right * x + down * y, (down * x - right * y).abs()))
@@ -322,7 +346,7 @@ fn follows(last: &Glyph, next: &Glyph) -> bool {
 }
 
 /// Where the text runs, as a vector of length 1.
-fn direction(glyph: &Glyph) -> (f32, f32) {
+pub(crate) fn direction(glyph: &Glyph) -> (f32, f32) {
     let (x, y) = (glyph.end.x - glyph.origin.x, glyph.end.y - glyph.origin.y);
     let (x, y) = if x.hypot(y) > 0.01 * glyph.size { (x, y) } else { (glyph.matrix[0], glyph.matrix[1]) };
     let length = x.hypot(y);

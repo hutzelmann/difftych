@@ -267,6 +267,9 @@ Worked around in `difftych-hayro`:
 - **Words.** hayro gives glyphs; `difftych-model` builds words from their places. The edge of the page
   does not divide a word, a clip does. From 0.18 em the gap between spaced letters is as wide as a
   space. They are joined where the same gap comes again and again and no two letters stand tight.
+- **Tight lines.** Some fonts, such as Pagella and Libertinus, have spaces that TeX shrinks to 0.16 em,
+  less than a thin space. From 0.12 em such a gap is a space where a line has it again and again between
+  whole words and has no wider ones. A thin space in such a line, as in "50\,000", still joins.
 - **Crashes.** Some broken PDFs make it panic or recurse deeply. Pages are read on threads with a
   large stack, and a crash makes the page unreadable, not the program end.
 - **Lost content.** At a wrong path operator hayro stops reading, other wrong ones it leaves out,
@@ -309,6 +312,8 @@ Open:
 - **Vertical text** comes without the way to the next glyph; one em is assumed, which is the rule
   when a font says nothing else. Glyphs stand where MuPDF puts them in any case. With another way in
   the font the end of a word is off, and glyphs more than 1.18 em apart become words of one letter.
+- **Two words alone** with a gap below 0.18 em are read as one, since a thin space looks the same. A line
+  needs three words of two letters or more to show that it is set tightly.
 - **Spaced letters** above 0.4 em stay single. So do short words such as "THE" from 0.22 em when TeX
   sets them alone, since "A B C" with spaces looks the same. Five or more single letters alone in a
   line, with even spaces and no space glyphs, are taken for one word.

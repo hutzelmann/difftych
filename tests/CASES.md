@@ -145,6 +145,7 @@ Those of the first table were wrong when they were found; `waiting.toml` lists t
 | --- | --- |
 | Shaded bullets of a Beamer theme light up when their item moves | `plain-round-bullets-move` |
 | A formula lights up when its justified line is stretched | `plain-formula-in-stretched-line` |
+| A whole justified line lights up when one number changes, since its spaces are very narrow | `plain-number-in-a-tight-line` |
 | The head of a table in large type lights up when a middle column gets wider | `plain-table-line-in-large-type` |
 | The upright lines of a table light up when a row goes to the next page | `plain-table-goes-over-the-page` |
 | A whole table lights up since a row on the next page makes it wider | `plain-table-part-gets-wider` |
