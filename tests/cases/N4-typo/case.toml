@@ -9,7 +9,7 @@ after = 1
 status = "changed"
 
 [page.expect.before]
-changed = ["Defintion:"]
+changed = ["Remnder:"]
 
 [page.expect.after]
-changed = ["Definition:"]
+changed = ["Reminder:"]

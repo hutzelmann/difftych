@@ -11,7 +11,7 @@ after = 1
 status = "changed"
 
 [page.expect.before]
-changed = ["8:99"]
+changed = ["3:97"]
 
 [page.expect.after]
-changed = ["8:103"]
+changed = ["3:102"]

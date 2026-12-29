@@ -8,8 +8,8 @@ source = ["before.tex", "after.tex"]
 code = "renumbered"
 rule = "page-numbers"
 pages = [1]
-before = ["8:99"]
-after = ["8:103"]
+before = ["3:97"]
+after = ["3:102"]
 
 [[page]]
 before = 1

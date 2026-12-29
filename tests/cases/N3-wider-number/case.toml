@@ -8,4 +8,4 @@ source = ["before.tex", "after.tex"]
 before = 1
 after = 1
 status = "unchanged"
-notes = [{ code = "renumbered", text = "8:103" }, { code = "small-shift", by = [4.98, 0] }]
+notes = [{ code = "renumbered", text = "3:102" }, { code = "small-shift", by = [4.98, 0] }]
