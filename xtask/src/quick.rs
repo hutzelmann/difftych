@@ -40,7 +40,8 @@ fn check_some(
         ("private words", Box::new(|| private::run_since(base, &there(changed)))),
         ("scenarios", Box::new(proofs)),
     ];
-    let mut left_out = vec!["speed".to_owned(), "licences".into(), "private words in the history".into()];
+    let mut left_out =
+        vec!["speed".to_owned(), "licences and their texts".into(), "private words in the history".into()];
     if changed.iter().any(|file| file.starts_with("openspec/")) {
         steps.push(("specs", Box::new(check::specs)));
     } else {

@@ -6,6 +6,7 @@ mod cleared;
 mod engine;
 mod files;
 mod imports;
+mod licences;
 mod limits;
 mod lints;
 mod pdf;
@@ -38,6 +39,8 @@ enum Task {
     Limits,
     /// Check which crate may use which
     Imports,
+    /// Make the file with the licences of all crates and data in the program anew
+    Licences,
     /// Look for the private words of openspec/local.md in files, commits, branches and tags
     Private,
     /// Hold the time for comparing a lecture of 90 pages to its limit
@@ -59,6 +62,7 @@ fn main() -> ExitCode {
         Task::Quick => quick::run(),
         Task::Limits => limits::run(),
         Task::Imports => imports::run(),
+        Task::Licences => licences::write(),
         Task::Private => private::run(),
         Task::Speed => speed::run(),
         Task::Case { action } => case::run(&action),

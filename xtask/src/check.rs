@@ -2,7 +2,7 @@
 
 use std::process::Command;
 
-use crate::{files, imports, limits, private, speed};
+use crate::{files, imports, licences, limits, private, speed};
 
 /// Version CI installs; another one may know other rules.
 const DENY: &str = "0.22.3";
@@ -17,7 +17,8 @@ pub fn run() -> Result<(), String> {
         ("lints", Box::new(lints)),
         ("limits", Box::new(limits::run)),
         ("imports", Box::new(imports::run)),
-        ("licences", Box::new(licences)),
+        ("licences", Box::new(allowed)),
+        ("licence texts", Box::new(licences::check)),
         ("private words", Box::new(private::run)),
         ("specs", Box::new(specs)),
         ("tests", Box::new(|| cargo(&["test", "--quiet", "--workspace", "--locked"]))),
@@ -65,7 +66,7 @@ fn toolchain() {
 
 /// Licences, banned crates and sources. Security advisories need the network and change by
 /// themselves, so only CI looks at them.
-fn licences() -> Result<(), String> {
+fn allowed() -> Result<(), String> {
     if files::output("cargo", &["deny", "--version"]).is_err() {
         return Err(format!("cargo-deny is missing: cargo install cargo-deny --version {DENY} --locked"));
     }

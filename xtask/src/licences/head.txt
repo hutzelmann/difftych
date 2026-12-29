@@ -1,0 +1,16 @@
+Licences of what difftych is built with
+
+difftych itself is under the MIT licence, see the file LICENSE. The program also holds
+the crates and the data below, under the licences given here. The numbers lead to the
+texts at the end.
+
+The crates are those of the program on all systems, so a program built for one system
+holds fewer. Where a crate leaves the choice between Apache-2.0 and another licence,
+the other one is taken and only its text is given.
+
+The program also holds the standard library of Rust (https://www.rust-lang.org), under
+MIT or Apache-2.0. Its notices come with Rust, in the file COPYRIGHT-library.html.
+
+This file is made by `cargo xtask licences`; do not edit it. `cargo xtask check` fails
+when it no longer fits Cargo.lock.
+

@@ -13,6 +13,10 @@ Then `cargo xtask check` must pass. What is optional and missing is named and le
 After adding a dependency or a crate run `cargo update --workspace --offline` first, so that
 `Cargo.lock` fits; otherwise the check stops before it starts.
 
+`THIRD-PARTY-LICENSES.txt` holds the licence texts of all crates and data in the program. After any
+change of `Cargo.lock` run `cargo xtask licences` and commit the file. When hayro embeds new data, or a
+crate comes without a licence text, the command says where to name it.
+
 | Check | Looks at | Alone |
 | --- | --- | --- |
 | format | `cargo fmt` | `cargo fmt --all` |
@@ -20,6 +24,7 @@ After adding a dependency or a crate run `cargo update --workspace --offline` fi
 | limits | length of files, lints for functions in force | `cargo xtask limits` |
 | imports | which crate may use what | `cargo xtask imports` |
 | licences | licences, banned crates, sources | `cargo deny check licenses bans sources` |
+| licence texts | whether `THIRD-PARTY-LICENSES.txt` fits `Cargo.lock` | `cargo xtask licences` makes it anew |
 | private words | files, history, commits, branches, tags | `cargo xtask private` |
 | specs | form of the specs | `openspec validate --all --strict` |
 | tests | all tests, cases included | `cargo test --workspace` |

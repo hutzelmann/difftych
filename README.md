@@ -177,4 +177,5 @@ in [tests](tests/README.md).
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The program holds crates, fonts and other data under licences of their own; a copy of it
+must come with [their texts](THIRD-PARTY-LICENSES.txt).
