@@ -397,6 +397,11 @@ be changed, and so SHALL two single words that change places there: the line say
 - **THEN** only the new sentence is changed, the text above it is unchanged, and every line behind it is
   only shifted, each to its own new place
 
+#### Scenario: A listing moves beside a line that it has too
+- **WHEN** a listing on a ground goes beside a line that stays and that it has as well, and there this line
+  stands at a height between two lines of the listing
+- **THEN** the line that stayed is unchanged, and the listing with all its lines is only shifted
+
 #### Scenario: A line stands in a listing and in a diagram
 - **WHEN** a line stands in a listing and, in smaller type, in the diagram beside it, and both go to other
   places past other lines, on three pages

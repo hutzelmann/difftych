@@ -60,6 +60,9 @@ start difftych, read its answer and show it in their own way.
   equal lines are joined that follow each other in such a column. A run needs four lines of four words, and
   no other run that shares a line with it may have more than half as many words; else the rows decide.
   Single lines are then aligned one column after the other, but cells of a table with their row.
+  From a row that occurs once, equal rows are joined on, up and down. The next row may be one of another column
+  that only stands at a height between two rows of this text. So where the way changes from one row to the
+  next, a row goes no further if an equal one stands at its own place on the other page.
   A listing and a diagram beside it often have the same lines in type of two sizes. When these move past
   others, the order leaves room for one of them only, and by their words either would do. So a line whose
   size differs by a fifth or more is no partner where one as good in the very same size is there, and once one

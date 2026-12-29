@@ -10,7 +10,7 @@ use std::iter::successors;
 
 use super::align::{align, align_rows};
 use super::items::Side;
-use super::links::{Links, apart, far};
+use super::links::{Links, alike, apart, far};
 use super::rows::Words;
 use super::runs;
 use super::travel::Named;
@@ -87,26 +87,39 @@ fn same(links: &mut Links<'_, '_>, old: &[&Words], new: &[&Words]) {
     }
     ask_at_ends(links, old, new, found.values());
     let mut once: Vec<(usize, usize)> = found
-        .into_values()
-        .filter_map(|[old, new]| (old.len() == 1 && new.len() == 1).then(|| (old[0], new[0])))
+        .values()
+        .filter(|[old, new]| old.len() == 1 && new.len() == 1)
+        .map(|[old, new]| (old[0], new[0]))
         .filter(|(i, j)| are_free(links, old[*i], new[*j]))
         .filter(|(i, j)| old[*i].len() >= FEWEST || far(links.way(old[*i][0], new[*j][0])) <= PUSHED)
         .collect();
     once.sort_unstable();
     once.iter().for_each(|(i, j)| join_words(links, old[*i], new[*j]));
-    let fits = |links: &Links<'_, '_>, i: usize, j: usize| {
+    let way = |links: &Links<'_, '_>, i: usize, j: usize| links.way(old[i][0], new[j][0]);
+    // The next row may be one of another column, which only stands between those of this text. Such a row
+    // goes another way, and it belongs to the equal one at its own place.
+    let stays = |links: &Links<'_, '_>, i: usize, j: usize| {
+        far(way(links, i, j)) <= PUSHED && are_free(links, old[i], new[j])
+    };
+    let leaves = |links: &Links<'_, '_>, i: usize, j: usize| {
+        let [olds, news] = &found[&(group(before, old[i]), keys(before, old[i]))];
+        let has_stayed = olds.iter().any(|i| stays(links, *i, j)) || news.iter().any(|j| stays(links, i, *j));
+        has_stayed && !stays(links, i, j)
+    };
+    let fits = |links: &Links<'_, '_>, last: (usize, usize), i: usize, j: usize| {
         group(before, old[i]) == group(after, new[j])
             && are_free(links, old[i], new[j])
             && keys(before, old[i]) == keys(after, new[j])
+            && (alike(way(links, last.0, last.1), way(links, i, j), PUSHED) || !leaves(links, i, j))
     };
     for (first, second) in once {
         let (mut i, mut j) = (first + 1, second + 1);
-        while i < old.len() && j < new.len() && fits(links, i, j) {
+        while i < old.len() && j < new.len() && fits(links, (i - 1, j - 1), i, j) {
             join_words(links, old[i], new[j]);
             (i, j) = (i + 1, j + 1);
         }
         let (mut i, mut j) = (first, second);
-        while i > 0 && j > 0 && fits(links, i - 1, j - 1) {
+        while i > 0 && j > 0 && fits(links, (i, j), i - 1, j - 1) {
             join_words(links, old[i - 1], new[j - 1]);
             (i, j) = (i - 1, j - 1);
         }

@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage[paperwidth=360pt, paperheight=220pt, margin=20pt]{geometry}
+\usepackage{xcolor}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\unitlength}{1pt}
+\setlength{\fboxsep}{5pt}
+\newcommand{\listing}{\colorbox{black!10}{\parbox[t]{110pt}{\ttfamily return width\\ total += step\\ print the list}}}
+\begin{document}
+\begin{picture}(320,170)
+\put(0,140){\texttt{total += step}}
+\put(180,146){\listing}
+\end{picture}
+\end{document}

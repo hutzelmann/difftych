@@ -1,0 +1,19 @@
+id = "plain-box-moves-beside-an-equal-line"
+spec = "levels"
+scenario = "A listing moves beside a line that it has too"
+source = ["before.tex", "after.tex"]
+
+# The line at the left stays. On the later page it stands at a height between the first two lines of the listing, so
+# from top to bottom it comes right behind "return width". The listing goes 180 of TeX's points to the right and 96 up.
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+
+[page.expect.before]
+unchanged = [{ text = "total += step", nth = 1 }]
+shifted = [{ box = [19.9, 128.4, 139.5, 170.6], by = [179.33, -95.64] }]
+
+[page.expect.after]
+unchanged = [{ text = "total += step", nth = 1 }]
+shifted = [{ box = [199.3, 32.8, 318.8, 74.9], by = [179.33, -95.64] }]
