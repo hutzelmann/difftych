@@ -123,6 +123,67 @@ fn the_example_list_of_pictures_is_what_the_program_gives() {
     assert_eq!(json(example[0].as_bytes()), json(given.as_bytes()), "{PROGRAMS} should show:\n{given}");
 }
 
+/// The JSON that a command gives for a case.
+fn answer(command: &str, case: &str, arguments: &[&str], folder: &Path) -> Value {
+    let [before, after] =
+        ["before.pdf", "after.pdf"].map(|side| root().join("tests/cases").join(case).join(side));
+    let files = [before.to_str().expect("a plain path"), after.to_str().expect("a plain path")];
+    let output = run("difftych", &[&[command], &files[..], arguments].concat(), folder).expect("it starts");
+    succeeded(&output, case);
+    json(&output.stdout)
+}
+
+#[test]
+fn the_options_look_as_written() {
+    let folder = folder("options");
+    let shown = |field: &str, arguments: &[&str], example: &str| {
+        assert!(text(RESULT).contains(&format!("`{example}`")), "{RESULT} does not show {example}");
+        let result = answer("compare", "P4-removed-and-added", arguments, &folder);
+        assert_eq!(result["options"][field], json(example.as_bytes()));
+    };
+    shown("pairs", &["--pair", "3:5"], r#"[{ "before": 3, "after": 5 }]"#);
+    shown("without_rules", &["--without-rule", "citations"], r#"["citations"]"#);
+    for (field, option) in [("only_before", "--only-before"), ("only_after", "--only-after")] {
+        shown(field, &[option, "4", option, "3", option, "4"], "[3, 4]");
+        let without = answer("compare", "P4-removed-and-added", &[], &folder);
+        assert!(without["options"].get(field).is_none());
+    }
+}
+
+#[test]
+fn the_pair_that_shares_the_most_comes_before_the_order_of_the_later_pdf() {
+    let folder = folder("order");
+    let pairs = |arguments: &[&str]| -> Vec<[Option<u64>; 2]> {
+        let result = answer("compare", "M16-page-split", arguments, &folder);
+        let pages = result["pages"].as_array().expect("a list");
+        pages.iter().map(|pair| ["before", "after"].map(|side| pair[side].as_u64())).collect()
+    };
+    assert_eq!(pairs(&[]), [[Some(1), Some(2)], [Some(1), Some(1)]]);
+    // A named page has its named pairs only, and the others are still listed.
+    assert_eq!(pairs(&["--pair", "1:1"]), [[Some(1), Some(1)], [None, Some(2)]]);
+}
+
+#[test]
+fn pictures_of_unequal_pages_are_filled_up_as_written() {
+    const GREY: [u8; 3] = [0xe4; 3];
+    assert!(text(PROGRAMS).contains("`#e4e4e4`"));
+    let folder = folder("unequal");
+    let arguments = ["--to", "pictures", "--layout", "all", "--format", "png"];
+    let answer = answer("pictures", "M22-wider-page", &arguments, &folder);
+    let size = &answer["pictures"][0]["size"];
+    let [width, height] = [0, 1].map(|i| size[i].as_u64().expect("a number") as u32);
+    let [before, after, both] =
+        ["before", "after", "both"].map(|side| picture(&folder.join(format!("pictures/1-1-{side}.png"))));
+    assert_eq!([(before.0, before.1), (after.0, after.1)], [(width, height); 2]);
+    assert_eq!((both.0, both.1), (2 * width + 24, height));
+    let at = |picture: &(u32, u32, Vec<u8>), x: u32| picture.2[x as usize * 3..][..3].to_vec();
+    // The earlier page is the narrower one.
+    assert_eq!(at(&before, width - 1), GREY);
+    assert_ne!(at(&before, 0), GREY);
+    assert_ne!(at(&after, width - 1), GREY);
+    assert!((width..width + 24).all(|x| at(&both, x) == GREY));
+}
+
 /// Width, height and pixels.
 fn picture(path: &Path) -> (u32, u32, Vec<u8>) {
     let file = std::io::BufReader::new(std::fs::File::open(path).expect("the picture is there"));

@@ -99,7 +99,7 @@ The answer comes in one line. Here it is with line breaks:
 | `format` | always `"difftych-result"` |
 | `version` | the version of this format, 1 |
 | `difftych` | the version of the program |
-| `options` | what the caller chose, or the defaults: `shift_limit`, `without_rules`, `pairs`; `only_before` and `only_after` only if such pages were chosen |
+| `options` | [what the caller chose](#options), or the defaults |
 | `before`, `after` | the `sha256` of each file and its number of `pages` |
 | `notes` | [notes](#notes) about the whole result |
 | `unchanged` | pages with nothing to say about them, as runs: `count` pairs in a row that start with the pages `before` and `after` |
@@ -109,10 +109,26 @@ The answer comes in one line. Here it is with line breaks:
 New fields and new codes of notes may come without a new `version`. Ignore what you do not know. A new `status`
 or `level` raises `version`.
 
+## Options
+
+| Field | Meaning |
+| --- | --- |
+| `shift_limit` | the number of `--shift-limit` |
+| `without_rules` | the names given with `--without-rule`, such as `["citations"]` |
+| `pairs` | the pairs given with `--pair`, such as `[{ "before": 3, "after": 5 }]` for `--pair 3:5` |
+| `only_before`, `only_after` | the pages given with `--only-before` and `--only-after`, such as `[3, 4]`; the field is missing if there are none |
+
+Each list names nothing twice and has a fixed order, however the options were given.
+
 ## Pairs of pages
 
-`pages` follows the order of the later PDF. A removed page stands behind the page it would follow. A page may be
-in several pairs, as when it was split. Of these the pair that shares the most comes first.
+`pages` follows the order of the later PDF. A removed page stands behind the page it would follow.
+
+A page may be in several pairs, as when it was split. Of these the pair that shares the most comes first, and
+this rule wins over the order of the later PDF. If most of page 1 went to the later page 2, the pair 1 and 2 stands
+before the pair 1 and 1. Pairs that share equally much keep the order of the later PDF.
+
+With `--pair` a named page stands only in its named pairs. All other pages are paired and listed as always.
 
 | Field | Meaning |
 | --- | --- |
@@ -184,9 +200,20 @@ These have no mark on a page. Each entry has `before` and `after`, null for a si
 
 | List | `before` and `after` | Other fields |
 | --- | --- | --- |
-| `links` | where the link leads: an address, or a page as `"page 7"` | `status`; `text`, the words of the link, if it has any; `page`, the page it stands on |
+| `links` | [where the link leads](#where-a-link-leads) | `status`; `text`, the words of the link, if it has any; `page`, the page it stands on |
 | `outline` | the title of the bookmark | `status`; `page`, the page it leads to |
 | `metadata` | the value | `field`: `Title`, `Author`, `Subject`, `Keywords`, `Creator` or `Producer` |
 
 `status` is `added`, `removed` or `changed`. `page` has `before` and `after`, null for a missing side. A link to a page that
 only got another number is not listed.
+
+### Where a link leads
+
+| Text | Meaning |
+| --- | --- |
+| `https://example.org` | an address |
+| `page 7` | a page of the same PDF |
+| `nowhere (section.1)` | a place that the PDF does not have, with its name; only `nowhere` if it has no name |
+| `Launch notes.txt` | any other action: its kind in the PDF and what it names |
+
+These texts are for people. An address could read like one of the others.

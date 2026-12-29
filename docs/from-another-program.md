@@ -89,7 +89,12 @@ Standard output is a list of what was drawn:
 - `before` and `after` are the page numbers, null for a missing side.
 - `files` has the names in the folder: `before`, `after` and `both`, as far as they were asked for. Take the
   names from here.
-- `size` is the width and height of one side in pixels. Both sides of a pair have the same size.
+- `size` is the width and height of one side in pixels. Both sides of a pair have the same size. If the pages
+  differ in size, it is the greater width and the greater height. Each page then stands at the top left, and the rest
+  is a light grey, `#e4e4e4`, that is never dimmed.
+- A `both` picture has before on the left, after on the right and 12 pt of the same grey between them. So it is twice
+  the width of `size` plus a sixth of `dpi` wide, 24 pixels at 144, and as high as `size`. The place of a missing
+  side stays grey.
 - `levels` is false for a plain picture.
 - `light` says for each page whether it is dimmed, or why not:
 
@@ -103,7 +108,7 @@ Standard output is a list of what was drawn:
 | `plain` | the picture is without the levels |
 
 Pairs with a mark or a note are drawn, and pages that are new or gone. A page that only stands at another place in the
-document is not. Named pairs are always drawn.
+document is not, even if `--only-before` or `--only-after` names it. Pairs given with `--pair` are always drawn.
 
 **Regions.** `difftych compare` gives the boxes of what changed or shifted, and you draw them over pages you show
 yourself. This is the better way if you already have a PDF viewer, or want another look.
@@ -133,8 +138,8 @@ page as it is.
 
 ## On a server
 
-- Set `--time-limit` and `--memory-limit`. Time is that of the processor, of all threads together, and not
-  that of a clock. So also set a limit of your own for the clock.
+- Set `--time-limit`, in whole seconds, and `--memory-limit`, in whole MB. Time is that of the processor, of
+  all threads together, and not that of a clock. So also set a limit of your own for the clock.
 - Leave about 100 MB of room above `--memory-limit`, since memory is only looked at every few milliseconds.
 - difftych does the work in a second process. If you end the first one, the second one ends too.
 - A hostile PDF can make that second process abort. You still get exit code 1 and a message. The system
