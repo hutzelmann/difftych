@@ -46,12 +46,14 @@ pub fn moved_on(links: &Links<'_, '_>, facts: &Facts<'_>, names: &Sides<Names>) 
         before: Titles::new(old, &names.before, facts.running),
         after: Titles::new(new, &names.after, facts.running),
     };
+    let own = |(before, after): (usize, usize)| (old.items[before].page, new.items[after].page);
     let kept = entries.pairs.iter().filter_map(|(i, j)| {
         let is_long = lists.before[*i].1.max(lists.after[*j].1) >= LIST;
         let by = numbers.after[*j]? - numbers.before[*i]?;
         let (one, other) = (&entries.before[*i], &entries.after[*j]);
         let words = (one.number?, other.number?);
         let pages = if is_long && by != 0 {
+            facts.belong.ask_all(own(words));
             (titles.before.pages(&one.title, words.0), titles.after.pages(&other.title, words.1))
         } else {
             Default::default()
@@ -61,7 +63,7 @@ pub fn moved_on(links: &Links<'_, '_>, facts: &Facts<'_>, names: &Sides<Names>) 
     let kept: Vec<Kept> = kept.collect();
     let are_partners = |one: &Kept| {
         let (pages, others) = &one.pages;
-        pages.iter().any(|i| others.iter().any(|j| facts.partners.contains(&(*i, *j))))
+        pages.iter().any(|i| others.iter().any(|j| facts.belong.together(own(one.words), (*i, *j))))
     };
     let one_list = |a: &Kept, b: &Kept| {
         lists.before[a.lines.0] == lists.before[b.lines.0]

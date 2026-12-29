@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use cpu_time::ThreadTime;
-use difftych_core::{Comparison, Overview, Pages, Plan, Settings, Status};
+use difftych_core::{Comparison, Overview, PagePair, Pages, Plan, Settings, Status};
 use difftych_model::{
     Blend, Color, Content, Digest, Document, Drawing, Element, FillRule, Glyph, Hasher, Mode, Outline, Page,
     PageInfo, Paint, Point, Rect, Rotation, Text, words,
@@ -55,6 +55,13 @@ fn page(lines: &[String]) -> Page {
 
 type Lines = Vec<String>;
 
+/// The page with a number near its lower edge.
+fn numbered(mut lines: Lines, number: usize) -> Lines {
+    lines.resize(17, String::new());
+    lines.push(number.to_string());
+    lines
+}
+
 /// Page `number` of a document in which much repeats, as in real ones.
 fn text(number: usize) -> Lines {
     let mut lines = vec![format!("Topic number{}", number / 3)];
@@ -99,6 +106,22 @@ fn compare(before: &[Lines], after: &[Lines], with_digests: bool, settings: &Set
     let (old_pages, new_pages) =
         (only(old_pages, &plan.to_read().before), only(new_pages, &plan.to_read().after));
     plan.compare(&old_pages, &new_pages)
+}
+
+/// What the few pages say about one named pair, and the whole documents.
+fn named(before: &[Lines], after: &[Lines], pair: [usize; 2]) -> (Option<Comparison>, PagePair) {
+    let ((old, old_pages), (new, new_pages)) = (read(before, false), read(after, false));
+    let settings = Settings { pairs: vec![pair.map(|page| page - 1)], ..Settings::default() };
+    let plan = Plan::new(&old, &new, &settings);
+    let few = plan.for_named().expect("few pages are enough");
+    assert!(few.before.len() + few.after.len() < (before.len() + after.len()) / 4, "{few:?}");
+    let some = |pages: &Pages, wanted: &[usize]| -> Pages {
+        wanted.iter().map(|number| (*number, pages[number].clone())).collect()
+    };
+    let alone = plan.compare_named(&some(&old_pages, &few.before), &some(&new_pages, &few.after));
+    let whole = plan.compare(&old_pages, &new_pages).pages;
+    let is_it = |one: &PagePair| [one.before, one.after] == pair.map(Some);
+    (alone, whole.into_iter().find(is_it).expect("a named pair with a mark or a note"))
 }
 
 /// Every pair as before and after, from 1.
@@ -173,6 +196,20 @@ fn a_named_pair_holds_whatever_the_pages_say() {
         assert_eq!(alone(&comparison, Status::Removed), [5, 6]);
         assert_eq!(alone(&comparison, Status::Added), [2]);
     }
+}
+
+#[test]
+fn a_named_pair_needs_few_pages() {
+    let pages = |lines: Vec<Lines>| -> Vec<Lines> {
+        lines.into_iter().enumerate().map(|(n, lines)| numbered(lines, n + 1)).collect()
+    };
+    let before = pages((0..200).map(text).collect());
+    let mut lines: Vec<Lines> = [text(999)].into_iter().chain((0..200).map(text)).collect();
+    lines[100][2] = "another line".into();
+    let (alone, whole) = named(&before, &pages(lines), [100, 101]);
+    let alone = alone.expect("no rule asks for more").pages;
+    assert_eq!(alone, [whole]);
+    assert_eq!(alone[0].notes.iter().map(|note| note.code).collect::<Vec<_>>(), ["renumbered"]);
 }
 
 #[test]

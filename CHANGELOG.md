@@ -4,6 +4,8 @@ What changed for those who use difftych, the newest version first.
 
 ## Unreleased
 
+- `difftych pictures --pair` reads only a small part of a long document, unless a rule needs more. With some
+  hundred slides this takes a fifth to a tenth of the processor time. `compare --pair` is as before.
 - `--pair 3-7:5-9` names pages in turn: 3 with 5, 4 with 6 and so on.
 - Fixed: `difftych pictures` left out the mark of a citation that names another work now, when the list of
   references stood on a page without a change. `compare` had it right.

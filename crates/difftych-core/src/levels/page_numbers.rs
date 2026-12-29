@@ -191,11 +191,11 @@ fn is_named(
         return false;
     }
     let own = (old.items[before].page, new.items[after].page);
-    let is_own = from.contains(&own.0) && to.contains(&own.1) && facts.partners.contains(&own);
+    let is_own = from.contains(&own.0) && to.contains(&own.1) && facts.belong.together(own, own);
     // "3:07" can hardly be anything else.
     let is_plain = |name: &str| name.chars().all(char::is_alphanumeric);
     if !is_plain(a.1) || !is_plain(b.1) {
-        return is_own || from.iter().any(|i| to.iter().any(|j| facts.partners.contains(&(*i, *j))));
+        return is_own || from.iter().any(|i| to.iter().any(|j| facts.belong.together(own, (*i, *j))));
     }
     if is_own && names.before.given && names.after.given {
         if !stands_free(old, before) || !stands_free(new, after) {
@@ -218,7 +218,7 @@ fn is_named(
     };
     let from = leads(facts.documents.before, old, before, from);
     let to = leads(facts.documents.after, new, after, to);
-    from.zip(to).is_some_and(|pages| facts.partners.contains(&pages))
+    from.zip(to).is_some_and(|pages| facts.belong.together(own, pages))
 }
 
 /// Whether no word beside a number says that it counts something else.

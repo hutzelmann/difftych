@@ -331,3 +331,20 @@ fn a_printed_number_names_its_page_too() {
     let after = [Dots("Rain", "1"), Dots("Wells", "3"), Dots("Sand", "7"), Dots("Clay", "9")];
     assert_eq!(dark_numbers(&before, &after, Behind::Printed), ["1", "3", "6", "8"]);
 }
+
+#[test]
+fn numbers_on_a_named_page_ask_for_the_pages_they_name() {
+    let before = [Dots("Rain", "2"), Dots("Wells", "3"), Dots("Sand", "4"), Dots("Clay", "5")];
+    let mut moved = before;
+    moved[2..].copy_from_slice(&[Dots("Sand", "5"), Dots("Clay", "6")]);
+    let settings = Settings { pairs: vec![[0, 0]], ..Settings::default() };
+    let asks = |after: &[Entry]| {
+        let (old, new) = (read(&before, Behind::Titles), read(after, Behind::Titles));
+        let first = |pages: &Pages| Pages::from([(0, pages[&0].clone())]);
+        Plan::new(&old.0, &new.0, &settings).compare_named(&first(&old.1), &first(&new.1)).is_none()
+    };
+    assert!(asks(&moved));
+    let mut renamed = before;
+    renamed[1] = Dots("Ponds", "3");
+    assert!(!asks(&renamed), "no number differs");
+}

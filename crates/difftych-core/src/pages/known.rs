@@ -13,6 +13,9 @@ const CERTAIN: usize = 4;
 /// So many pages at each end of such a run are read as well. They show what stands on all pages of
 /// the document, such as a footer.
 const BESIDE: usize = 2;
+/// So many pages all over the document tell what stands on many of them, when only some pairs are wanted. A
+/// footer that is on more than half of the pages is hardly ever on fewer than half of these.
+const SPREAD: usize = 24;
 /// So many partners of a page are looked at when many pages are equal.
 const MOST: usize = 64;
 
@@ -52,6 +55,30 @@ impl Known {
 
     pub fn to_read(&self) -> &Sides<Vec<usize>> {
         &self.to_read
+    }
+
+    /// What is read of [`Self::to_read`] when only the named pairs are wanted: these, the pages beside them,
+    /// on which a table may go on, and some all over the document. `None` when that would save little.
+    pub fn for_named(&self) -> Option<Sides<Vec<usize>>> {
+        let differ = || self.named.iter().filter(|(i, j)| !self.are_equal(*i, *j));
+        if differ().next().is_none() {
+            return Some(Sides::default());
+        }
+        let some = |all: &[usize], named: BTreeSet<usize>| -> Vec<usize> {
+            let mut pages: BTreeSet<usize> =
+                (0..SPREAD).map(|n| all[n * (all.len() - 1) / (SPREAD - 1)]).collect();
+            for page in &named {
+                let from = all.partition_point(|other| other + BESIDE < *page);
+                pages.extend(all[from..].iter().take_while(|other| **other <= page + BESIDE));
+            }
+            pages.into_iter().collect()
+        };
+        let pages = Sides {
+            before: some(&self.to_read.before, differ().map(|(i, _)| *i).collect()),
+            after: some(&self.to_read.after, differ().map(|(_, j)| *j).collect()),
+        };
+        let count = |pages: &Sides<Vec<usize>>| pages.before.len() + pages.after.len();
+        (2 * count(&pages) <= count(&self.to_read)).then_some(pages)
     }
 
     /// The equal pages that are not read, unless told otherwise.

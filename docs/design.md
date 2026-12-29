@@ -176,6 +176,15 @@ start difftych, read its answer and show it in their own way.
   at every resolution, and its cost does not grow with it.
 - **Pictures are a command of their own.** A caller that draws the light itself, as a viewer in a
   browser can, needs only the result. The other one gets files and a short list of them.
+- **Few pages for named pairs.** `pictures --pair` draws pages the caller knows, so most others are not read:
+  only two on each side, on which a table may go on, and 24 all over each document, at equal distances among those
+  that the whole comparison reads. They stand for all when it is asked what is on half of the pages, that is
+  headers, footers and page numbers. Whatever else a rule wants to know of other pages is not guessed: which pages
+  belong together, the lists of references, the titles behind a table of contents. The rule itself asks, and
+  then the whole documents are compared. If the few pages were more than half of all, all are read at once.
+  `compare --pair` lists all pages, so it reads them.
+  Known limit: what is on nearly half of the pages may be a footer among the few pages and not among all, or the
+  other way round.
 - **WebP without loss.** The encoder is written in Rust and knows no other way. A page with a photo
   takes more room than a lossy file would.
 - **Command line and JSON are the interface.** Starting the program is cheap, so there is no

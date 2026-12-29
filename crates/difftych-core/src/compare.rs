@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use difftych_model::{Digest, Document, Page};
 
 use crate::facts::{self, Partners};
-use crate::levels::{self, Findings, Quiet};
+use crate::levels::{self, Belong, Findings, Part, Quiet};
 use crate::listing;
 use crate::look;
 use crate::pages::{self, Known, Matched};
@@ -86,7 +86,31 @@ impl<'a> Plan<'a> {
         more
     }
 
+    /// The pages [`Plan::compare_named`] needs, from 0 and in order. `None` when they are not much fewer than
+    /// those of [`Plan::to_read`].
+    pub fn for_named(&self) -> Option<Sides<Vec<usize>>> {
+        self.known.for_named()
+    }
+
+    /// Only the named pairs, by the pages of [`Plan::for_named`]. A pair that is not in the answer has no
+    /// difference. `None` when a rule needs pages that are not there: then only [`Plan::compare`] can tell.
+    pub fn compare_named(&self, before: &Pages, after: &Pages) -> Option<Comparison> {
+        let part = Part::new(&self.settings.pairs, self.known.all_equal());
+        let mut pages = self.compare_as(before, after, Some(&part)).pages;
+        let is_named = |pair: &PagePair| {
+            let pages = pair.before.zip(pair.after);
+            pages.is_some_and(|(i, j)| self.settings.pairs.contains(&[i - 1, j - 1]))
+        };
+        pages.retain(is_named);
+        (!part.is_lacking()).then(|| Comparison { pages, ..Comparison::default() })
+    }
+
     pub fn compare(&self, before: &Pages, after: &Pages) -> Comparison {
+        self.compare_as(before, after, None)
+    }
+
+    /// `part` is given when not all pages are there that a comparison needs.
+    fn compare_as(&self, before: &Pages, after: &Pages, part: Option<&Part>) -> Comparison {
         let matched = pages::matched(&self.known, before, after);
         let mut comparison = Comparison::default();
         let differ: Vec<(usize, usize)> = matched
@@ -101,7 +125,7 @@ impl<'a> Plan<'a> {
         };
         let partners: Partners = matched.pairs.iter().map(|pair| (pair.before, pair.after)).collect();
         let documents = Sides { before: &self.sides.before.document, after: &self.sides.after.document };
-        let known = (documents, &partners);
+        let known = (documents, &Belong { all: &partners, part });
         let (findings, notes) = levels::compare(&differ, &single, (before, after), known, self.settings);
         let mut findings: BTreeMap<(usize, usize), Findings> = differ.into_iter().zip(findings).collect();
         comparison.notes = notes;

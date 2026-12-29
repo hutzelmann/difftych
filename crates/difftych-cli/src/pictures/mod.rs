@@ -2,15 +2,15 @@
 
 mod image;
 mod look;
+mod read;
 
 use std::collections::BTreeMap;
-use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 
-use difftych_core::{Comparison, Plan, Sides};
+use difftych_core::{Plan, Sides};
 use difftych_light::{Mask, Pixels, shine};
 use serde::Serialize;
 
@@ -20,6 +20,7 @@ use crate::watch::Watch;
 use crate::{Failure, Format, Layout, Pictures};
 use image::Image;
 use look::{Drawn, Light};
+use read::Compared;
 
 /// Between two pages in one picture, in pt.
 const GAP: f32 = 12.0;
@@ -97,34 +98,22 @@ fn drawn(arguments: &Pictures, sides: Sides<&Side<'_>>, watch: &Watch) -> Result
         return Ok(plain());
     }
     let plan = Plan::new(&sides.before.overview, &sides.after.overview, &settings);
-    let (mut old, mut no_old) = sides.before.read_what_can_be(&plan.to_read().before);
-    let (mut new, mut no_new) = sides.after.read_what_can_be(&plan.to_read().after);
-    let more = plan.also_to_read(&old, &new);
-    let (also_old, also_no_old) = sides.before.read_what_can_be(&more.before);
-    let (also_new, also_no_new) = sides.after.read_what_can_be(&more.after);
-    (old.extend(also_old), new.extend(also_new));
-    (no_old.extend(also_no_old), no_new.extend(also_no_new));
-    let failures: Vec<&String> = no_old.values().chain(no_new.values()).collect();
-    if let (Some(message), true) = (failures.first(), pairs.is_empty()) {
-        // Which pages belong together is not known then.
-        return Err(Failure::Work((*message).clone()));
-    }
-    for message in failures {
-        eprintln!("difftych: {message}");
-    }
-    watch.work(compare::names(sides.before, sides.after));
-    let compared: Result<Comparison, _> = catch_unwind(AssertUnwindSafe(|| plan.compare(&old, &new)));
-    let numbers = |pages: &BTreeMap<usize, String>| pages.keys().map(|page| page + 1).collect();
-    let mut drawn = match compared {
-        Ok(comparison) if pairs.is_empty() => look::listed(&comparison),
-        Ok(comparison) => {
-            let unreadable = Sides { before: numbers(&no_old), after: numbers(&no_new) };
-            look::named(&pairs, &comparison, &unreadable)
+    let mut drawn = if pairs.is_empty() {
+        let comparison = read::whole(&plan, sides, watch)?.comparison;
+        look::listed(&comparison.ok_or_else(|| Failure::Work("the comparison failed".into()))?)
+    } else {
+        let Compared { comparison, unreadable } = read::named(&plan, sides, watch);
+        for message in unreadable.before.values().chain(unreadable.after.values()) {
+            eprintln!("difftych: {message}");
         }
-        Err(_) if pairs.is_empty() => return Err(Failure::Work("the comparison failed".into())),
-        Err(_) => {
-            eprintln!("difftych: the comparison failed, the pictures are plain");
-            plain()
+        let numbers = |pages: &BTreeMap<usize, String>| pages.keys().map(|page| page + 1).collect();
+        let unreadable = Sides { before: numbers(&unreadable.before), after: numbers(&unreadable.after) };
+        match comparison {
+            Some(comparison) => look::named(&pairs, &comparison, &unreadable),
+            None => {
+                eprintln!("difftych: the comparison failed, the pictures are plain");
+                plain()
+            }
         }
     };
     if arguments.plain {

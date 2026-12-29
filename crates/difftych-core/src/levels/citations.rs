@@ -181,6 +181,8 @@ impl Numbering {
         if let (Some(from), Some(to)) = names {
             return from == to;
         }
+        // The lists may stand on any page.
+        facts.belong.ask_all((sides.before.items[old.words[0]].page, sides.after.items[new.words[0]].page));
         old.numbers.iter().zip(&new.numbers).all(|(from, to)| {
             let place = |side: &Side<'_>, one: &Citation, at| (side.items[one.words[0]].page, at);
             let entries = (
@@ -231,8 +233,8 @@ fn same_pages(sides: Sides<&Side<'_>>, facts: &Facts<'_>) -> Sides<Vec<(usize, u
         found.entries.iter().map(entry).collect()
     };
     Sides {
-        before: entries(sides.before, facts.partners.iter().map(|pair| pair.0).collect()),
-        after: entries(sides.after, facts.partners.iter().map(|pair| pair.1).collect()),
+        before: entries(sides.before, facts.belong.all.iter().map(|pair| pair.0).collect()),
+        after: entries(sides.after, facts.belong.all.iter().map(|pair| pair.1).collect()),
     }
 }
 

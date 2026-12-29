@@ -29,6 +29,7 @@
 
 mod align;
 mod bars;
+mod belong;
 mod blocks;
 mod borders;
 mod causes;
@@ -76,6 +77,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use difftych_model::Document;
 
 pub use align::align;
+pub use belong::{Belong, Part};
 use items::{Keys, Side};
 use links::{Link, Links, far};
 use marks::Marks;
@@ -113,13 +115,13 @@ pub struct Findings {
 }
 
 /// Compares pairs of pages that differ, from 0, and gives notes for all of them together. Pages in
-/// `alone` have no partner; text may have come from them or gone there. `partners` are all pages that
-/// belong together, also those that look the same.
+/// `alone` have no partner; text may have come from them or gone there. `belong` tells which
+/// pages belong together, also those that look the same.
 pub fn compare(
     pairs: &[(usize, usize)],
     alone: &Sides<Vec<usize>>,
     (before, after): (&Pages, &Pages),
-    (documents, partners): (Sides<&Document>, &BTreeSet<(usize, usize)>),
+    (documents, belong): (Sides<&Document>, &Belong<'_>),
     settings: &Settings,
 ) -> (Vec<Findings>, Vec<Note>) {
     if pairs.is_empty() {
@@ -152,7 +154,7 @@ pub fn compare(
     links.check("gaps");
     let entries = leaders::settle(&mut links);
     links.check("leaders");
-    let facts = Facts { documents, partners, running: &running, entries: &entries };
+    let facts = Facts { documents, belong, running: &running, entries: &entries };
     let ruled = noise::ignore(&mut links, &facts, pairs, settings);
     links.check("noise");
     let rules = Sides { before: Rules::new(&old), after: Rules::new(&new) };

@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use difftych_model::{Document, Target};
 
+use super::belong::Belong;
 use super::items::Side;
 use super::leaders::Entries;
 use super::links::Links;
@@ -33,8 +34,7 @@ pub struct Ruled {
 /// What the rules look at.
 pub struct Facts<'f> {
     pub documents: Sides<&'f Document>,
-    /// All pages that belong together, also those that look the same.
-    pub partners: &'f BTreeSet<(usize, usize)>,
+    pub belong: &'f Belong<'f>,
     pub running: &'f Running,
     /// The lines of tables of contents and the like.
     pub entries: &'f Entries,
