@@ -37,7 +37,8 @@ LibreOffice.
 ## What it does not do
 
 - It is no viewer. It writes data (JSON) or pictures, and you or another program show them.
-- It does not read scans. An image with other pixels counts as changed as a whole.
+- It does not read scans. An image with other pixels counts as changed as a whole, also
+  one that was only stored in a smaller size.
 - It does not judge the meaning. A corrected typo and a wrong number are both just changed.
 - It does not open PDFs that ask for a password.
 

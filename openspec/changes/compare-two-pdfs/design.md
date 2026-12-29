@@ -139,7 +139,11 @@ start difftych, read its answer and show it in their own way.
 - **Drawings are compared as drawings.** The same shape may be written down in another way, a pen may
   be turned over, a Type 3 letter may be drawn larger and shrunk again, and a profile may say no more
   than sRGB. None of this can be seen, so it is no change. An image with other pixels has changed as a
-  whole.
+  whole. Its pixels are compared as a screen shows them, in 8 bits: RGB that is all grey is grey, a palette
+  or fewer bits are undone, and a mask that hides nothing is none.
+  Known limits: images in CMYK or with a profile other than sRGB, and JPEG 2000, are compared as they are
+  stored. An image that a program made smaller has other pixels and is marked, though it hardly looks
+  different.
 - **Which thing is on top** counts only where one covers the other; then the smaller one is changed.
   Equal things painted several times at one place are partners in the order of painting; crosswise they
   would seem to have passed what lies between them.
@@ -299,8 +303,8 @@ Open:
   line, with even spaces and no space glyphs, are taken for one word.
 - **Fonts that are not embedded** are stretched to their width, so the end of a word may be off.
 - **Damaged JPEGs.** The decoder fills in what is missing. A JPEG that is cut or has a wrong byte gives
-  a problem only when nothing of it can be decoded. JPEG 2000, JBIG2 and fax images are decoded only
-  when a page is drawn, so reading a page does not tell of broken ones.
+  a problem only when nothing of it can be decoded. Reading a page does not
+  tell of broken JPEG 2000, JBIG2 and fax images, only drawing it does.
 - **Damage that still reads well**, such as another digit in a number or a misspelt entry that may be
   left out, cannot be told from what the author wrote. Nor can damage in a packed list of the objects
   of the file when the list then no longer names itself.

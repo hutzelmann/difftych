@@ -2,8 +2,11 @@
 
 use flate2::{Decompress, FlushDecompress, Status};
 use hayro_interpret::hayro_syntax::Filter;
-use hayro_interpret::hayro_syntax::object::stream::ImageDecodeParams;
+use hayro_interpret::hayro_syntax::object::stream::{FilterResult, ImageDecodeParams};
 use hayro_interpret::hayro_syntax::object::{Array, Dict, Name, Object, Stream};
+
+use crate::picture::MOST_PIXELS;
+use crate::pixels::{entry, whole};
 
 /// From good to bad.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -17,10 +20,10 @@ pub(crate) enum State {
 
 impl State {
     pub(crate) fn of(stream: &Stream<'_>) -> Self {
-        Self::of_unpacked(stream, stream.decoded_data().ok().as_deref())
+        Self::of_unpacked(stream, unpack(stream).as_ref().map(|unpacked| &*unpacked.data))
     }
 
-    /// For data that is unpacked already; `None` when that did not work.
+    /// For data that [`unpack`] gave already; `None` when that did not work.
     ///
     /// hayro gives what it could unpack of damaged data without a word, so compare the checksum.
     pub(crate) fn of_unpacked(stream: &Stream<'_>, data: Option<&[u8]>) -> Self {
@@ -31,10 +34,9 @@ impl State {
             if flate && !fits_its_checksum(&stream.raw_data()) {
                 return Self::Damaged;
             }
-            let decoded = stream.decoded_image(&jpeg_settings(stream.dict()));
-            return if decoded.is_ok() { Self::Whole } else { Self::Lost };
+            return if data.is_some() { Self::Whole } else { Self::Lost };
         }
-        // Not unpacked here; hayro warns of them when it draws them.
+        // Nothing is known of them here; hayro warns of them when it draws them.
         if filters.iter().any(|filter| other_picture.contains(filter)) {
             return Self::Whole;
         }
@@ -71,6 +73,38 @@ impl State {
             false if data.is_empty() => Self::Lost,
             false => Self::Damaged,
         }
+    }
+}
+
+/// The data without its packing. Images of one bit keep one bit for each pixel. `None` when that does
+/// not work, for JPEG 2000, and for a fax image that claims to be larger than any page that is drawn.
+pub(crate) fn unpack<'a>(stream: &Stream<'a>) -> Option<FilterResult<'a>> {
+    let filters = stream.filters();
+    let dict = stream.dict();
+    let mut settings = ImageDecodeParams::default();
+    if filters.contains(&Filter::JpxDecode) {
+        return None;
+    } else if filters.contains(&Filter::DctDecode) {
+        settings = jpeg_settings(dict);
+    } else if filters.contains(&Filter::Jbig2Decode) || filters.contains(&Filter::CcittFaxDecode) {
+        let size = [whole(dict, b"Width", b"W")?, whole(dict, b"Height", b"H")?];
+        let is_fax = filters.contains(&Filter::CcittFaxDecode);
+        if size[0].checked_mul(size[1])? as f32 > MOST_PIXELS || is_fax && columns(dict) != Some(size[0]) {
+            return None;
+        }
+        settings.is_indexed = true;
+        settings.height = u32::try_from(size[1]).ok()?;
+    }
+    stream.decoded_image(&settings).ok()
+}
+
+/// How wide a fax image is by the parameters of the last packing.
+fn columns(dict: &Dict<'_>) -> Option<usize> {
+    let of = |parameters: &Dict<'_>| Some(whole(parameters, b"Columns", b"Columns").unwrap_or(1728));
+    match entry(dict, b"DecodeParms", b"DP")? {
+        Object::Dict(parameters) => of(&parameters),
+        Object::Array(list) => of(&list.iter::<Object<'_>>().last()?.into_dict()?),
+        _ => None,
     }
 }
 

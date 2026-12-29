@@ -1,0 +1,66 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=160pt, margin=20pt]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\pdfcompresslevel=0
+% Every image has 8 bits for each part of a colour, and all colours are RGB.
+\newcommand{\pixels}[2]{\immediate\pdfobj stream attr{/Type /XObject /Subtype /Image #1}{#2>}}
+\newcommand{\eight}{/Width 8 /Height 8 }
+\newcommand{\hex}{ /Filter /ASCIIHexDecode}
+% Shows the last image 60 pt wide and high.
+\newcommand{\place}{%
+  \setbox0=\hbox to 60pt{\vrule width 0pt height 60pt \pdfliteral{60 0 0 60 0 0 cm /Image Do}\hfil}%
+  \immediate\pdfxform resources{/XObject << /Image \the\pdflastobj\space 0 R >>} 0
+  \leavevmode\pdfrefxform\pdflastxform\hspace{20pt}}
+% One blue pixel, cut out by the last image.
+\newcommand{\blue}{\edef\mask{ /SMask \the\pdflastobj\space 0 R}%
+  \pixels{/Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 \hex\mask}{1e5aa0}\place}
+\begin{document}
+Three images that are stored in another way.
+
+\vspace{20pt}
+\pixels{\eight /ColorSpace /DeviceRGB /BitsPerComponent 8 \hex}{111111333333555555777777999999bbbbbbddddddffffff
+333333555555777777999999bbbbbbddddddffffff111111
+555555777777999999bbbbbbddddddffffff111111333333
+777777999999bbbbbbddddddffffff111111333333555555
+999999bbbbbbddddddffffff111111333333555555777777
+bbbbbbddddddffffff111111333333555555777777999999
+ddddddffffff111111333333555555777777999999bbbbbb
+ffffff111111333333555555777777999999bbbbbbdddddd}\place
+\pixels{\eight /ColorSpace /DeviceRGB /BitsPerComponent 8 \hex}{f0c83cf0c83c1e5aa01e5aa0f0c83cf0c83c1e5aa01e5aa0
+f0c83cf0c83c1e5aa01e5aa0f0c83cf0c83c1e5aa01e5aa0
+1e5aa01e5aa0f0c83cf0c83c1e5aa01e5aa0f0c83cf0c83c
+1e5aa01e5aa0f0c83cf0c83c1e5aa01e5aa0f0c83cf0c83c
+f0c83cf0c83c1e5aa01e5aa0f0c83cf0c83c1e5aa01e5aa0
+f0c83cf0c83c1e5aa01e5aa0f0c83cf0c83c1e5aa01e5aa0
+1e5aa01e5aa0f0c83cf0c83c1e5aa01e5aa0f0c83cf0c83c
+1e5aa01e5aa0f0c83cf0c83c1e5aa01e5aa0f0c83cf0c83c}\place
+\pixels{\eight /ColorSpace /DeviceGray /BitsPerComponent 8 \hex}{000000ffff000000
+0000ffffffff0000
+00ffffffffffff00
+ffffffffffffffff
+ffffffffffffffff
+00ffffffffffff00
+0000ffffffff0000
+000000ffff000000}\blue
+\newpage
+Two images with one other pixel.
+
+\vspace{20pt}
+\pixels{\eight /ColorSpace /DeviceRGB /BitsPerComponent 8 \hex}{111111333333555555777777999999bbbbbbddddddffffff
+333333555555777777999999bbbbbbddddddffffff111111
+555555777777999999bbbbbbddddddffffff111111333333
+777777999999bbbbbbddddddffffff111111333333555555
+999999bbbbbbddddddffffff111111333333555555777777
+bbbbbbddddddffffff111111333333555555777777999999
+ddddddffffff111111333333555555777777999999bbbbbb
+ffffff111111333333555555777777999999bbbbbbdddddd}\place
+\pixels{\eight /ColorSpace /DeviceGray /BitsPerComponent 8 \hex}{000000ffff000000
+0000ffffffff0000
+00ffffffffffff00
+ffffffffffffffff
+ffffffffffffffff
+00ffffffffffff00
+0000ffffffff0000
+000000ffff000000}\blue
+\end{document}

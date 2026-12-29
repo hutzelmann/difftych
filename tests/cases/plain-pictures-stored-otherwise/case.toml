@@ -1,0 +1,18 @@
+id = "plain-pictures-stored-otherwise"
+spec = "levels"
+scenario = "An image is stored in another way"
+also = [{ spec = "levels", scenario = "One pixel of an image differs" }]
+source = ["before.tex", "after.tex"]
+
+# Page 1 shows the same pixels before and after. On page 2 one grey value of the first image is a step
+# darker, and one place in the second one is no longer blue.
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+changed = [[19.9, 52.5, 79.9, 112.5], [99.6, 52.5, 159.6, 112.5]]
+
+[page.expect.after]
+changed = [[19.9, 52.5, 79.9, 112.5], [99.6, 52.5, 159.6, 112.5]]

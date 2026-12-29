@@ -4,7 +4,7 @@ use std::io::Write as _;
 
 use crate::support::{File, pages};
 use difftych_hayro::Pdf;
-use difftych_model::{Content, Problem};
+use difftych_model::{Content, Digest, Problem};
 use flate2::{Compression, write::ZlibEncoder};
 
 /// The problems of the first page as it is read and as it is drawn; both must agree.
@@ -161,36 +161,76 @@ fn a_damaged_image_inside_the_content_is_a_problem() {
     assert_eq!(page(entries, b"this is no JPEG"), [Problem::UnreadableImage]);
 }
 
+/// The digest of an image of 2 x 1 pixels, with the objects from number 7 on as its masks.
+fn digest(entries: &str, data: &[u8], masks: &[(&str, &[u8])]) -> Digest {
+    let mut file = page();
+    file.stream(&format!("/Subtype /Image /Width 2 /Height 1 {entries}"), data);
+    for (entries, data) in masks {
+        file.stream(&format!("/Subtype /Image {entries}"), data);
+    }
+    let page = Pdf::open(file.bytes()).unwrap().read(&[0], 1).remove(0).unwrap();
+    let image = page.drawing.elements.iter().find_map(|element| match &element.content {
+        Content::Image(image) => Some(image.digest),
+        _ => None,
+    });
+    image.unwrap()
+}
+
+const GREY: &str = "/ColorSpace /DeviceGray /BitsPerComponent 8";
+
 /// Another program may write the same image down with other entries, or name the profile that is
 /// assumed without one.
 #[test]
 fn an_image_is_known_by_its_look() {
-    let digest = |entries: &str, data: &[u8], masks: &[(&str, &[u8])]| {
-        let mut file = page();
-        file.stream(&format!("/Subtype /Image /Width 2 /Height 1 {entries}"), data);
-        for (entries, data) in masks {
-            file.stream(&format!("/Subtype /Image /BitsPerComponent 8 {entries}"), data);
-        }
-        let page = Pdf::open(file.bytes()).unwrap().read(&[0], 1).remove(0).unwrap();
-        page.drawing
-            .elements
-            .iter()
-            .find_map(|element| match &element.content {
-                Content::Image(image) => Some(image.digest),
-                _ => None,
-            })
-            .unwrap()
-    };
-    let grey = "/ColorSpace /DeviceGray /BitsPerComponent 8";
-    let mask = "/Width 1 /Height 1 /ColorSpace /DeviceGray /SMask 7 0 R";
-    let plain = digest(grey, &[10, 200], &[]);
+    let mask = format!("/Width 1 /Height 1 {GREY} /SMask 7 0 R");
+    let plain = digest(GREY, &[10, 200], &[]);
     assert_eq!(digest("/BitsPerComponent 8 /ColorSpace /DeviceGray /Name /X1", &[10, 200], &[]), plain);
-    let packed = format!("{grey} /Filter /FlateDecode");
+    let packed = format!("{GREY} /Filter /FlateDecode");
     assert_eq!(digest(&packed, &pack(&[10, 200]), &[]), plain);
-    assert_ne!(digest(grey, &[10, 201], &[]), plain);
-    assert_ne!(digest(&format!("{grey} /Decode [1 0]"), &[10, 200], &[]), plain);
+    assert_ne!(digest(GREY, &[10, 201], &[]), plain);
+    assert_ne!(digest(&format!("{GREY} /Decode [1 0]"), &[10, 200], &[]), plain);
     // A mask that names itself as its mask comes to an end.
-    let masked = |value: u8| digest(&format!("{grey} /SMask 7 0 R"), &[10, 200], &[(mask, &[value])]);
+    let masked = |value: u8| digest(&format!("{GREY} /SMask 7 0 R"), &[10, 200], &[(&mask, &[value])]);
     assert_ne!(masked(9), plain);
     assert_ne!(masked(9), masked(90));
+    assert_eq!(masked(255), plain, "it hides nothing");
+}
+
+/// The same pixels stored in other ways, and each time with one that differs.
+#[test]
+fn an_image_is_known_by_its_pixels() {
+    let rgb = "/ColorSpace /DeviceRGB /BitsPerComponent 8";
+    let steps = digest(GREY, &[17, 204], &[]);
+    let palette = "/ColorSpace [/Indexed /DeviceRGB 1 <CCCCCC111111>] /BitsPerComponent 1";
+    let four = "/ColorSpace /DeviceGray /BitsPerComponent 4";
+    let sixteen = "/ColorSpace /DeviceGray /BitsPerComponent 16";
+    let ways: [(&str, &[u8], &[u8]); 5] = [
+        (rgb, &[17, 17, 17, 204, 204, 204], &[17, 17, 17, 204, 204, 205]),
+        (four, &[0x1c], &[0x1d]),
+        (sixteen, &[17, 17, 204, 204], &[17, 17, 205, 205]),
+        (palette, &[0x80], &[0xc0]),
+        ("/ColorSpace /DeviceGray /BitsPerComponent 4 /Decode [1 0]", &[0xe3], &[0xe2]),
+    ];
+    for (entries, same, other) in ways {
+        assert_eq!(digest(entries, same, &[]), steps, "{entries}");
+        assert_ne!(digest(entries, other, &[]), steps, "{entries}, another pixel");
+    }
+    let colour = digest(rgb, &[1, 2, 3, 4, 5, 6], &[]);
+    assert_ne!(colour, digest(rgb, &[1, 2, 3, 4, 6, 5], &[]));
+}
+
+/// One pixel is hidden, by a soft mask, by a stencil and by its colour.
+#[test]
+fn an_image_is_known_by_what_its_mask_hides() {
+    let steps = digest(GREY, &[17, 204], &[]);
+    let size = format!("/Width 2 /Height 1 {GREY}");
+    let hidden = digest(&format!("{GREY} /SMask 7 0 R"), &[17, 204], &[(&size, &[0, 255])]);
+    let stencil = "/Width 2 /Height 1 /ImageMask true";
+    let cut = |data: u8| digest(&format!("{GREY} /Mask 7 0 R"), &[17, 204], &[(stencil, &[data])]);
+    assert_eq!((cut(0x80), cut(0)), (hidden, steps));
+    assert_ne!(cut(0x40), hidden);
+    assert_eq!(digest(&format!("{GREY} /Mask [10 20]"), &[17, 204], &[]), hidden);
+    // A stencil is not an image, and too few pixels are not known.
+    assert_ne!(digest("/ImageMask true", &[0x80], &[]), digest("/ImageMask true", &[0x40], &[]));
+    assert_ne!(digest(GREY, &[17], &[]), digest(GREY, &[17, 0], &[]));
 }

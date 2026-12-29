@@ -120,7 +120,7 @@ in the [README](README.md).
 | --- | --- | --- |
 | G1 | A Marp deck is built twice | `G1-built-twice` |
 | G2 | Another browser version, a speaker note, bookmarks | `G2-bookmarks-added`, `G2-other-browser`, `G2-speaker-note` |
-| G3 | Another program wrote the PDF anew | `G3-written-anew` |
+| G3 | Another program wrote the PDF anew | `G3-written-anew`, `plain-pictures-stored-otherwise` |
 | G4 | Only a soft shadow changes | `G4-shadow` |
 | G5 | Only the opacity of a text changes | `G5-opacity` |
 | G6 | A colour of the theme changes on many slides | `G6-theme-colour` |

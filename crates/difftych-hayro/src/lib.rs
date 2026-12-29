@@ -14,6 +14,7 @@ mod object_streams;
 mod outlines;
 mod packing;
 mod picture;
+mod pixels;
 mod profile;
 mod recorder;
 mod strings;

@@ -1,0 +1,49 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=160pt, margin=20pt]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\pdfcompresslevel=0
+% Grey values in 4 bits, two colours from a palette in 1 bit, and a mask in JBIG2.
+\newcommand{\pixels}[2]{\immediate\pdfobj stream attr{/Type /XObject /Subtype /Image #1}{#2>}}
+\newcommand{\eight}{/Width 8 /Height 8 }
+\newcommand{\hex}{ /Filter /ASCIIHexDecode}
+% Shows the last image 60 pt wide and high.
+\newcommand{\place}{%
+  \setbox0=\hbox to 60pt{\vrule width 0pt height 60pt \pdfliteral{60 0 0 60 0 0 cm /Image Do}\hfil}%
+  \immediate\pdfxform resources{/XObject << /Image \the\pdflastobj\space 0 R >>} 0
+  \leavevmode\pdfrefxform\pdflastxform\hspace{20pt}}
+% One blue pixel, cut out by the last image.
+\newcommand{\blue}{\edef\mask{ /SMask \the\pdflastobj\space 0 R}%
+  \pixels{/Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 \hex\mask}{1e5aa0}\place}
+\begin{document}
+Three images that are stored in another way.
+
+\vspace{20pt}
+\pixels{\eight /ColorSpace /DeviceGray /BitsPerComponent 4 \hex}{13579bdf
+3579bdf1
+579bdf13
+79bdf135
+9bdf1357
+bdf13579
+df13579b
+f13579bd}\place
+\pixels{\eight /ColorSpace [/Indexed /DeviceRGB 1 <f0c83c1e5aa0>] /BitsPerComponent 1 \hex}{33 33 cc cc 33 33 cc cc}\place
+\pixels{\eight /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter [/ASCIIHexDecode /JBIG2Decode]}{0000000030000100000013000000080000000800000000000000000100000000
+00012600010000002400000008000000080000000000000000000003fffdff02
+fefefef27377cceac0cd0affac}\blue
+\newpage
+Two images with one other pixel.
+
+\vspace{20pt}
+\pixels{\eight /ColorSpace /DeviceGray /BitsPerComponent 4 \hex}{13579bdf
+3579bdf1
+579bdf13
+79bde135
+9bdf1357
+bdf13579
+df13579b
+f13579bd}\place
+\pixels{\eight /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter [/ASCIIHexDecode /JBIG2Decode]}{0000000030000100000013000000080000000800000000000000000100000000
+00012600010000002500000008000000080000000000000000000003fffdff02
+fefefef273726ceaa140f27fffac}\blue
+\end{document}

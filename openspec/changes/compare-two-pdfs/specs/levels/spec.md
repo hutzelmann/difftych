@@ -435,6 +435,15 @@ its inside. The words inside keep their own level.
 - **WHEN** an image is replaced by another one at the same place
 - **THEN** the whole image is one changed region on both sides, also where the two agree
 
+#### Scenario: An image is stored in another way
+- **WHEN** the same pixels are stored as grey values instead of RGB, with fewer bits, with a palette, or
+  with a mask of another compression
+- **THEN** the image is unchanged
+
+#### Scenario: One pixel of an image differs
+- **WHEN** one pixel of an image, or of its mask, differs, whether or not it is stored in another way
+- **THEN** the whole image is changed on both sides
+
 #### Scenario: A soft shadow changes
 - **WHEN** the soft shadow of a box gets wider
 - **THEN** the area of the shadow is changed on both sides and the text far from it is unchanged

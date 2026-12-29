@@ -1,15 +1,17 @@
 //! What a page is made of, by content: digests of pages and images.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 use difftych_model::{Digest, Hasher};
 use hayro_interpret::hayro_syntax::Pdf;
+use hayro_interpret::hayro_syntax::object::stream::FilterResult;
 use hayro_interpret::hayro_syntax::object::{Dict, MaybeRef, ObjRef, Object, ObjectIdentifier, Stream};
 use hayro_interpret::hayro_syntax::page::Page;
 use hayro_interpret::hayro_syntax::xref::XRef;
 
-use crate::packing::State;
-use crate::profile;
+use crate::packing::{self, State};
+use crate::pixels::{self, is_srgb};
 use crate::tree;
 
 /// The entries of an image that decide how it looks, with their short names.
@@ -74,17 +76,6 @@ fn is_aside(key: &[u8]) -> bool {
     named.contains(&key) || key.starts_with(b"PTEX.")
 }
 
-/// Whether a colour space is described by a profile for sRGB. That is what a screen assumes for
-/// colours without a profile.
-fn is_srgb(space: &Object<'_>) -> bool {
-    let Object::Array(parts) = space else { return false };
-    let mut parts = parts.iter::<Object<'_>>();
-    let is_profile = matches!(parts.next(), Some(Object::Name(name)) if name.as_ref() == b"ICCBased");
-    let Some(Object::Stream(stream)) = parts.next().filter(|_| is_profile) else { return false };
-    let Ok(data) = stream.decoded_data() else { return false };
-    stream.dict().get::<i32>(b"N") == Some(3) && profile::is_srgb(&data)
-}
-
 impl<'a> Contents<'a> {
     pub(crate) fn new(xref: &'a XRef, unpack: bool) -> Self {
         Self { xref, known: HashMap::new(), unpack, images: HashMap::new(), states: HashMap::new() }
@@ -98,14 +89,36 @@ impl<'a> Contents<'a> {
         {
             return *known;
         }
+        let shown = pixels::digest(stream, &mut |stream| self.unpacked(stream));
+        let digest = shown.unwrap_or_else(|| self.stored_image(stream));
+        self.images.insert(id, digest);
+        digest
+    }
+
+    /// For an image whose pixels cannot be told: of how it is stored, apart from lossless compression.
+    fn stored_image(&mut self, stream: &Stream<'_>) -> Digest {
         let mut hasher = Hasher::default();
         if self.add_image(&mut hasher, stream, false).is_none() {
             hasher = Hasher::default();
             hasher.bytes(&stream.raw_data());
         }
-        let digest = hasher.finish();
-        self.images.insert(id, digest);
-        digest
+        hasher.finish()
+    }
+
+    /// Unpacks a stream and notes its state.
+    fn unpacked<'s>(&mut self, stream: &Stream<'s>) -> Option<FilterResult<'s>> {
+        let unpacked = packing::unpack(stream);
+        let id = stream.obj_id();
+        if id.obj_number != 0 {
+            let data = unpacked.as_ref().map(|unpacked| &*unpacked.data);
+            self.states.entry(id).or_insert_with(|| State::of_unpacked(stream, data));
+        }
+        unpacked
+    }
+
+    /// The same, but `None` for pictures with a compression of their own.
+    fn plain<'s>(&mut self, stream: &Stream<'s>) -> Option<Cow<'s, [u8]>> {
+        self.unpacked(stream).filter(|unpacked| unpacked.image_data.is_none()).map(|unpacked| unpacked.data)
     }
 
     /// Whether the data of a stream can be unpacked and fits its checksum.
@@ -175,11 +188,7 @@ impl<'a> Contents<'a> {
 
     fn add_stream(&mut self, hasher: &mut Hasher, stream: &Stream<'_>, depth: usize) -> Option<()> {
         // Pictures with a compression of their own, such as JPEG, stay packed.
-        let data = if self.unpack { stream.decoded_data().ok() } else { None };
-        let id = stream.obj_id();
-        if self.unpack && id.obj_number != 0 {
-            self.states.entry(id).or_insert_with(|| State::of_unpacked(stream, data.as_deref()));
-        }
+        let data = if self.unpack { self.plain(stream) } else { None };
         if let Some(data) = data {
             let packing: &[&[u8]] = &[b"Filter", b"DecodeParms", b"F", b"DP"];
             self.add_entries(hasher, stream.dict(), depth, packing)?;
@@ -195,11 +204,7 @@ impl<'a> Contents<'a> {
     /// in different ways.
     fn add_image(&mut self, hasher: &mut Hasher, stream: &Stream<'_>, is_mask: bool) -> Option<()> {
         let dict = stream.dict();
-        let data = if self.unpack { stream.decoded_data().ok() } else { None };
-        let id = stream.obj_id();
-        if self.unpack && id.obj_number != 0 {
-            self.states.entry(id).or_insert_with(|| State::of_unpacked(stream, data.as_deref()));
-        }
+        let data = if self.unpack { self.plain(stream) } else { None };
         hasher.word(IMAGE);
         for (long, short) in LOOK_OF_IMAGE {
             match dict.get::<Object<'_>>(*long).or_else(|| dict.get::<Object<'_>>(*short)) {
