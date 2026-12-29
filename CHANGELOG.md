@@ -2,6 +2,11 @@
 
 What changed for those who use difftych, the newest version first.
 
+## Unreleased
+
+- Fixed: a word such as "the" was marked in a line that only moved, when a line beside it had the same word at the
+  same place and the rest of the line was common on other pages.
+
 ## 0.1.0
 
 The first version. It installs from source and is tested on Linux.

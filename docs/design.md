@@ -49,6 +49,10 @@ start difftych, read its answer and show it in their own way.
   below the heading opened or closed, and more of the two lines must be the same, since a new line
   may stand there as well. A line that still stands at its place on its own page did not go over: the
   same label may stand on many pages.
+  Rows of a table that share cells are told apart by their rarest words, counted over all pages that differ.
+  But if the words right before and right behind a word in its line have their partners, the line goes on
+  through it, and how rare its words are is not asked. Known limit: whether the shared cells of a row that
+  went and of a like one that came elsewhere are changed or only shifted still depends on the other pages.
 - **Columns of text.** Two columns make one row, and when only one of them moves, no row stays the same.
   A gap of 1.2 em divides a row into lines. One of 0.7 em does so too, if it goes through four rows with
   four words right beside it on each side: the space between two columns is often that narrow, and so

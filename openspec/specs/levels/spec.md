@@ -279,6 +279,11 @@ be changed, and so SHALL two single words that change places there: the line say
   changes
 - **THEN** only that cell is changed, and the rest of the row is only shifted
 
+#### Scenario: Two rows are set beside each other
+- **WHEN** two exercises that stood one below the other go elsewhere on their page and now stand side by
+  side, and a word stands at the same place in both, such as "the"
+- **THEN** all their words are only shifted, whatever words stand on the other pages
+
 #### Scenario: A table with equal cells flows over several pages
 - **WHEN** a row is added on the first page of such a table and the last row of each page goes to the
   next one

@@ -1,0 +1,30 @@
+id = "plain-word-in-a-row-set-beside-another"
+spec = "levels"
+scenario = "Two rows are set beside each other"
+source = ["before.tex", "after.tex"]
+
+# Both questions went up and now stand side by side. No word of the page is new. "the" stands at the same
+# place in both, and the rest of the first line is common in the document because of the second page.
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+
+[page.expect.before]
+unchanged = ["Crossing to the island"]
+rest = "shifted"
+
+[page.expect.after]
+unchanged = ["Crossing to the island"]
+rest = "shifted"
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+changed = ["ice"]
+
+[page.expect.after]
+changed = ["mud"]

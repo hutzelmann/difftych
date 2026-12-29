@@ -113,7 +113,22 @@ impl<'s, 'a> Links<'s, 'a> {
 
     /// Whether two words stand in rows that only have the cells in common that all rows have.
     fn are_apart(&self, before: usize, after: usize) -> bool {
-        self.wording.as_ref().is_some_and(|wording| wording.are_apart(self, before, after))
+        let wording = self.wording.as_ref().filter(|_| !self.is_between(before, after));
+        wording.is_some_and(|wording| wording.are_apart(self, before, after))
+    }
+
+    /// Whether the words right before and right behind two words in their lines are partners. Then the line
+    /// goes on through them, however rare its words are in the rest of the document.
+    fn is_between(&self, before: usize, after: usize) -> bool {
+        let beside = |side: &Side<'_>, word: usize| {
+            let place = side.items[word].place;
+            let next = place.next.filter(|next| !side.items[*next].place.starts_line)?;
+            place.previous.filter(|_| !place.starts_line).map(|previous| [previous, next])
+        };
+        let is_joined = |i: usize, j: usize| self.before[i].is_some_and(|link| link.item == j);
+        beside(self.sides.before, before)
+            .zip(beside(self.sides.after, after))
+            .is_some_and(|(old, new)| old.into_iter().zip(new).all(|(i, j)| is_joined(i, j)))
     }
 
     /// How far a later item stands from an earlier one.
