@@ -122,6 +122,15 @@ in a PDF that cannot be read SHALL be named on standard error, with its page.
 - **WHEN** one of the files holds only the first half of a PDF
 - **THEN** the exit code is 1 and the message names that file
 
+### Requirement: Version of the program
+`difftych --version` SHALL write one line to standard output, `difftych X.Y.Z` with three whole numbers, and end with
+the exit code 0.
+
+#### Scenario: Another program asks for the version
+- **WHEN** `difftych --version` is called
+- **THEN** standard output is `difftych`, a space, the version and the end of the line, and standard error is empty
+- **TEST** `crates/difftych-cli/tests/cli.rs::the_version_is_one_line_of_a_fixed_form`
+
 ### Requirement: Ranges of named pairs
 `--pair <first>-<last>:<first>-<last>` SHALL name the pairs of pages that stand at the same place in both
 ranges, as if each were given alone. Both ranges SHALL have as many pages and count up.

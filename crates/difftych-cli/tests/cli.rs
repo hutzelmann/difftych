@@ -26,6 +26,17 @@ fn wrong_usage_gives_2() {
     assert!(output.stdout.is_empty());
 }
 
+/// Other programs read this line, as docs/from-another-program.md promises.
+#[test]
+fn the_version_is_one_line_of_a_fixed_form() {
+    let output = difftych(&["--version"]);
+    assert!(output.status.success() && output.stderr.is_empty());
+    let line = String::from_utf8(output.stdout).expect("text");
+    assert_eq!(line, format!("difftych {}\n", env!("CARGO_PKG_VERSION")));
+    let numbers: Vec<_> = env!("CARGO_PKG_VERSION").split('.').collect();
+    assert!(numbers.len() == 3 && numbers.iter().all(|number| number.parse::<u32>().is_ok()), "{line}");
+}
+
 #[test]
 fn a_missing_file_is_named() {
     fails_naming(&["compare", "before.pdf", "nowhere.pdf"], "nowhere.pdf");

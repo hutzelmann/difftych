@@ -16,6 +16,11 @@ Text on standard error is for people. Do not search it for words, they may chang
 If `pictures` fails, some pictures may already lie in the folder. Use only those the list on standard
 output names.
 
+## Which version is it?
+
+`difftych --version` writes one line to standard output, `difftych X.Y.Z` with three whole numbers, such as
+`difftych 0.1.1`, and ends with exit code 0. This form stays. A result names the version too, as `difftych`.
+
 ## A small example
 
 This Python program prints the pages that differ:
