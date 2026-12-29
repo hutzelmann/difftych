@@ -226,6 +226,18 @@ mod tests {
         assert_eq!(known.to_read().before, [0, 1, 2]);
     }
 
+    /// A footer on half of the pages may be on few of those at one end.
+    #[test]
+    fn few_pages_for_a_named_pair_are_from_all_over_the_document() {
+        let after = digests(1000..1100);
+        let few = Known::new(&digests(0..100), &after, &[[50, 50]]).for_named().expect("few of 100 pages");
+        assert_eq!(few.before, few.after);
+        assert_eq!((few.before.first(), few.before.last()), (Some(&0), Some(&99)));
+        assert!(few.before.windows(2).all(|two| two[1] - two[0] <= 5), "{few:?}");
+        assert!((48..=52).all(|page| few.before.contains(&page)), "{few:?}");
+        assert!(few.before.len() <= 29, "{few:?}");
+    }
+
     #[test]
     fn named_pages_are_read_unless_they_are_equal() {
         let pages = digests([1, 2, 3]);

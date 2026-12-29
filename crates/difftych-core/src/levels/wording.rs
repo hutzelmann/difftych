@@ -41,8 +41,18 @@ struct Row {
     words: Rarities,
     /// The rows of the other document in which words of this one have their partners.
     partners: BTreeSet<usize>,
-    /// The nearest rows above and below that have partners.
+    /// The nearest rows above and below that have partners, and whether they are on the same page.
     beside: [Option<usize>; 2],
+    is_own: [bool; 2],
+    page: usize,
+}
+
+impl Row {
+    /// Notes the nearest row with partners in one direction, given with its page.
+    fn see(&mut self, way: usize, beside: Option<(usize, usize)>) {
+        self.beside[way] = beside.map(|(row, _)| row);
+        self.is_own[way] = beside.is_some_and(|(_, page)| page == self.page);
+    }
 }
 
 impl Wording {
@@ -66,15 +76,25 @@ impl Wording {
         // What looks the same in place has no mark, whatever row it belongs to. On a page that is centred
         // from top to bottom all rows go a little up or down when one is added.
         let stayed = items.0.group == items.1.group && links.way(before, after)[1].abs() < CLOSE;
-        let is_same = stayed || old.partners.contains(&j) || self.is_same_gap(old, new);
-        !(is_same || old.words.are_alike(&new.words, 0.0) || self.are_lines_alike(before, after))
+        if stayed || old.partners.contains(&j) || self.is_same_gap(old, new, true) {
+            return false;
+        }
+        // Few pages do not tell how rare a word is, nor which row follows the last one of a page.
+        if let Some(belong) = links.belong.filter(|_| old.words.depends(&new.words)) {
+            belong.ask_all((old.page, new.page));
+        }
+        let is_same = self.is_same_gap(old, new, false) || old.words.are_alike(&new.words, 0.0);
+        !(is_same || self.are_lines_alike(before, after))
     }
 
     /// Whether two rows stand beside the same row, so that one may have taken the place of the other.
-    fn is_same_gap(&self, old: &Row, new: &Row) -> bool {
-        old.beside.iter().zip(&new.beside).any(|beside| match beside {
-            (Some(i), Some(j)) => self.before.rows[*i].partners.contains(j),
-            (None, None) => true,
+    /// With `is_own` only rows of their own pages count.
+    fn is_same_gap(&self, old: &Row, new: &Row, is_own: bool) -> bool {
+        (0..2).any(|way| match (old.beside[way], new.beside[way]) {
+            (Some(i), Some(j)) if !is_own || old.is_own[way] && new.is_own[way] => {
+                self.before.rows[i].partners.contains(&j)
+            }
+            (None, None) => !is_own,
             _ => false,
         })
     }
@@ -99,6 +119,15 @@ impl Rarities {
         let key = |word: &usize| side.items[*word].key;
         let words: Vec<(u32, f32)> = words.iter().map(|word| (key(word), rarity[&key(word)])).collect();
         Self { most: words.iter().map(|(_, rarity)| *rarity).fold(0.0, f32::max), words }
+    }
+
+    /// Whether [`Self::are_alike`] may say something else when more of the document is read, since other
+    /// words may be the rarest then. It cannot when one of the two has all words of the other one.
+    fn depends(&self, other: &Self) -> bool {
+        let lacks = |one: &Self, other: &Self| {
+            one.words.iter().any(|(key, _)| other.words.iter().all(|(word, _)| word != key))
+        };
+        lacks(self, other) && lacks(other, self)
     }
 
     /// Whether the rarest word of one of the two is in the other one as well.
@@ -141,7 +170,7 @@ impl Rows {
         let rarity = rarity(side);
         let mut common = vec![false; side.items.len()];
         let mut rows = Vec::new();
-        for page in side.rows.values() {
+        for (number, page) in &side.rows {
             for (n, row) in page.iter().enumerate() {
                 let beside = [n.checked_sub(1), Some(n + 1)].map(|n| n.and_then(|n| page.get(n)));
                 let shared = shared(side, row, &beside);
@@ -149,18 +178,24 @@ impl Rows {
                 row.iter().zip(shared).for_each(|(word, shared)| common[*word] = shared || is_like_others);
                 let partner = |word: &usize| links[*word].and_then(|link| others[link.item]);
                 let partners = row.iter().filter_map(partner).collect();
-                rows.push(Row { words: Rarities::new(side, row, &rarity), partners, beside: [None; 2] });
+                rows.push(Row {
+                    words: Rarities::new(side, row, &rarity),
+                    partners,
+                    beside: [None; 2],
+                    is_own: [false; 2],
+                    page: *number,
+                });
             }
         }
         let mut above = None;
         for (n, row) in rows.iter_mut().enumerate() {
-            row.beside[0] = above;
-            above = if row.partners.is_empty() { above } else { Some(n) };
+            row.see(0, above);
+            above = if row.partners.is_empty() { above } else { Some((n, row.page)) };
         }
         let mut below = None;
         for (n, row) in rows.iter_mut().enumerate().rev() {
-            row.beside[1] = below;
-            below = if row.partners.is_empty() { below } else { Some(n) };
+            row.see(1, below);
+            below = if row.partners.is_empty() { below } else { Some((n, row.page)) };
         }
         let lines = side.lines.values().flatten().map(|line| Rarities::new(side, line, &rarity)).collect();
         Self { rows, of: of.to_vec(), common, lines, line_of: numbers(side, &side.lines) }

@@ -13,6 +13,7 @@ use std::collections::{HashMap, HashSet};
 
 use difftych_model::Point;
 
+use super::belong::Belong;
 use super::items::{Side, same_look};
 use super::signs;
 use super::wording::Wording;
@@ -52,6 +53,8 @@ pub struct Links<'s, 'a> {
     after: Vec<Option<Link>>,
     /// Known once whole rows have their partners.
     pub wording: Option<Wording>,
+    /// Asked for what only the whole documents tell.
+    pub belong: Option<&'s Belong<'s>>,
     letters: Letters,
 }
 
@@ -88,6 +91,7 @@ impl<'s, 'a> Links<'s, 'a> {
             after: vec![None; after.items.len()],
             sides: Sides { before, after },
             wording: None,
+            belong: None,
             letters: Letters::default(),
         }
     }

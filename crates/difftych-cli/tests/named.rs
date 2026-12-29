@@ -115,18 +115,24 @@ fn a_named_pair_has_the_levels_of_the_whole_documents() {
             |one: &&difftych_core::PagePair| [one.before, one.after] == pair.map(|page| Some(page + 1));
         comparison.pages.iter().find(is_it).map(|one| one.regions.clone()).unwrap_or_default()
     };
-    // Every ninth page, each with itself and one with another page.
-    let pairs = (0..90).step_by(9).map(|page| [page, page]).chain([[20, 63]]);
+    // Every ninth page with its partner: a page came in before the 30th one. One pair does not belong
+    // together.
+    let pairs = (0..90).step_by(9).map(|page| [page, page + usize::from(page >= 29)]).chain([[20, 63]]);
+    let mut asked = Vec::new();
     for pair in pairs {
         let settings = Settings { pairs: vec![pair], ..Settings::default() };
         let plan = Plan::new(&before, &after, &settings);
         let few = plan.for_named().expect("few of 90 pages");
         assert!(few.before.len() < 30 && few.after.len() < 30, "{few:?}");
         let few = Sides { before: some(&pages.before, &few.before), after: some(&pages.after, &few.after) };
-        let alone = plan.compare_named(&few.before, &few.after).expect("no rule asks for more");
+        let Some(alone) = plan.compare_named(&few.before, &few.after) else {
+            asked.push(pair);
+            continue;
+        };
         let whole = plan.compare(&pages.before, &pages.after);
         assert_eq!(regions(&alone, pair), regions(&whole, pair), "{pair:?}");
         assert!(!regions(&whole, pair).after.is_empty(), "{pair:?}: the date is new");
         assert!(alone.pages.len() == 1 && alone.unchanged.is_empty());
     }
+    assert_eq!(asked, [[72, 73], [20, 63]], "beside a removed page, and pages that do not belong together");
 }

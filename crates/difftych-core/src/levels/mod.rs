@@ -135,6 +135,7 @@ pub fn compare(
     let old = Side::new(before, &groups.before, sheets.before, &running, &mut keys);
     let new = Side::new(after, &groups.after, sheets.after, &running, &mut keys);
     let mut links = Links::new(&old, &new);
+    links.belong = Some(belong);
     let named = |side: usize| settings.pairs.iter().map(|pair| pair[side]).collect();
     let named = Sides { before: named(0), after: named(1) };
     runs::join(&mut links);

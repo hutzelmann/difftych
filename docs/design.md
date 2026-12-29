@@ -181,7 +181,9 @@ start difftych, read its answer and show it in their own way.
   that the whole comparison reads. They stand for all when it is asked what is on half of the pages, that is
   headers, footers and page numbers. Whatever else a rule wants to know of other pages is not guessed: which pages
   belong together, the lists of references, the titles behind a table of contents. The rule itself asks, and
-  then the whole documents are compared. If the few pages were more than half of all, all are read at once.
+  then the whole documents are compared. The search for partners asks as well: how rare a word is in the
+  document tells rows that share cells apart, equal lines at the end of a page go with those on the next page
+  that differs, and the lines on the pages beside count only if these pages differ too. If the few pages were more than half of all, all are read at once.
   `compare --pair` lists all pages, so it reads them.
   Known limit: what is on nearly half of the pages may be a footer among the few pages and not among all, or the
   other way round.

@@ -203,7 +203,7 @@ A drawn pair SHALL have the levels that `compare` gives it with the same options
 With `--pair` the program SHALL draw the named pairs without reading the whole of a long document. What stands
 in headers and footers, and which numbers there are page numbers, MAY then be told by some pages all over the
 document instead of all. When a level depends on anything else that stands on other pages, such as a list of
-references or a table of contents, the whole documents SHALL be read.
+references, a table of contents or how rare a word is in the document, the whole documents SHALL be read.
 
 #### Scenario: Page numbers on a named pair
 - **WHEN** a page in the middle of a long document is named and its page number moved on
@@ -214,6 +214,12 @@ references or a table of contents, the whole documents SHALL be read.
 - **WHEN** a citation on a named page got another number, and its list stands on pages far away
 - **THEN** the whole documents are read
 - **TEST** `crates/difftych-cli/tests/named.rs::a_citation_on_a_named_page_asks_for_all_pages`
+
+#### Scenario: Rows that share cells
+- **WHEN** on a named page a row went and another one came that shares some of its cells, and only pages far away
+  tell which of these words are rare
+- **THEN** the whole documents are read, and the rows have the levels that these give
+- **TEST** `crates/difftych-core/tests/few.rs::how_rare_a_word_is_depends_on_all_pages`
 
 #### Scenario: Each pair of a long document
 - **WHEN** pairs of a lecture of 90 pages, all with another footer, are named one after the other

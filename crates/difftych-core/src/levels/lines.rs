@@ -85,6 +85,7 @@ fn same(links: &mut Links<'_, '_>, old: &[&Words], new: &[&Words]) {
             found.entry((group(side, line), keys(side, line))).or_default()[which].push(n);
         }
     }
+    ask_at_ends(links, old, new, found.values());
     let mut once: Vec<(usize, usize)> = found
         .into_values()
         .filter_map(|[old, new]| (old.len() == 1 && new.len() == 1).then(|| (old[0], new[0])))
@@ -108,6 +109,34 @@ fn same(links: &mut Links<'_, '_>, old: &[&Words], new: &[&Words]) {
         while i > 0 && j > 0 && fits(links, i - 1, j - 1) {
             join_words(links, old[i - 1], new[j - 1]);
             (i, j) = (i - 1, j - 1);
+        }
+    }
+}
+
+/// Equal lines may be joined because those on the next page are, or on the page before. When few pages were
+/// read, other ones may be next. It does not matter for lines that occur once: they are joined anyway.
+fn ask_at_ends<'f>(
+    links: &Links<'_, '_>,
+    old: &[&Words],
+    new: &[&Words],
+    found: impl Iterator<Item = &'f [Vec<usize>; 2]>,
+) {
+    let Some(belong) = links.belong.filter(|belong| belong.part.is_some()) else { return };
+    let page_of =
+        |side: &Side<'_>, lines: &[&Words], n: usize| lines.get(n).map(|line| side.items[line[0]].page);
+    // Whether a line is the first one on its page, and the last one.
+    let ends = |side: &Side<'_>, lines: &[&Words], n: usize| {
+        let page = page_of(side, lines, n);
+        [n.checked_sub(1), Some(n + 1)].map(|next| next.and_then(|next| page_of(side, lines, next)) != page)
+    };
+    let (before, after) = (links.sides.before, links.sides.after);
+    for [olds, news] in found.filter(|[olds, news]| olds.len() + news.len() > 2) {
+        for (i, j) in olds.iter().flat_map(|i| news.iter().map(move |j| (*i, *j))) {
+            let is_end =
+                ends(before, old, i).into_iter().zip(ends(after, new, j)).any(|(old, new)| old && new);
+            if is_end && are_free(links, old[i], new[j]) {
+                belong.ask_all((before.items[old[i][0]].page, after.items[new[j][0]].page));
+            }
         }
     }
 }
@@ -146,6 +175,7 @@ fn similar(
     let (before, after) = (links.sides.before, links.sides.after);
     let mut doubtful = Vec::new();
     for pages in groups {
+        ask_beside(links, pages, lines);
         let near = [0, 1].map(|side| {
             let (first, last) = (pages[side][0], pages[side][pages[side].len() - 1]);
             let near = lines[side].range(first.saturating_sub(1)..=last + 1);
@@ -165,6 +195,26 @@ fn similar(
         doubtful.extend(join_alike(links, &weights, &old, &new, ALIKE, is_own));
     }
     doubtful
+}
+
+/// The lines on the pages before and behind count only if these differ from their partners. When few pages were
+/// read, that is known if they belong together, before to before. Otherwise such a page may be equal to one
+/// that was not read.
+fn ask_beside(links: &Links<'_, '_>, pages: &[Vec<usize>; 2], lines: [&Lines; 2]) {
+    let Some(belong) = links.belong.filter(|belong| belong.part.is_some()) else { return };
+    let ends = |side: usize| (pages[side][0], pages[side][pages[side].len() - 1]);
+    let (old, new) = (ends(0), ends(1));
+    let before = old.0.checked_sub(1).zip(new.0.checked_sub(1));
+    let known =
+        [before, Some((old.1 + 1, new.1 + 1))].map(|pair| pair.filter(|pair| belong.all.contains(pair)));
+    let is_open = |side: usize, (first, last): (usize, usize)| {
+        let near = lines[side].range(first.saturating_sub(1)..=last + 1).map(|(page, _)| page);
+        near.filter(|page| !pages[side].contains(page))
+            .any(|page| !known.iter().flatten().any(|(i, j)| [i, j][side] == page))
+    };
+    if is_open(0, old) || is_open(1, new) {
+        belong.ask_all((old.0, new.0));
+    }
 }
 
 /// The words of all lines that have another one up to `BACK` words before them in the same line, each
