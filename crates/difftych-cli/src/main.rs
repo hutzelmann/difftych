@@ -2,6 +2,7 @@
 
 mod apart;
 mod compare;
+mod light;
 mod only;
 mod pairs;
 mod pictures;

@@ -15,11 +15,12 @@ use difftych_light::{Mask, Pixels, shine};
 use serde::Serialize;
 
 use crate::compare::{self, Side};
+use crate::light::{Light, Lights};
 use crate::only::Only;
 use crate::watch::Watch;
 use crate::{Failure, Format, Layout, Pictures};
 use image::Image;
-use look::{Drawn, Found, Light};
+use look::{Drawn, Found};
 use read::Compared;
 
 /// Between two pages in one picture, in pt.
@@ -49,15 +50,6 @@ struct Entry {
     /// Width and height of the picture of one side.
     size: [usize; 2],
     files: Files,
-}
-
-/// A side is missing for an added or a removed page.
-#[derive(Serialize)]
-struct Lights {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    before: Option<Light>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    after: Option<Light>,
 }
 
 /// Names in the folder.

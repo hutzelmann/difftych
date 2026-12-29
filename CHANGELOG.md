@@ -13,6 +13,8 @@ What changed for those who use difftych, the newest version first.
   items, and a note `renumbered` names them. Before, the last number of the list was marked and that of the new item
   was not. This holds for "3.", "b)" and "(iv)"; a number that was skipped is marked. `--without-rule list-numbers`
   switches it off.
+- `compare` says in `light` for each pair it lists whether its pages are to be dimmed or, for example because changes
+  light most of a page, not. These are the values that the list of `pictures` has.
 
 ## 0.1.1
 

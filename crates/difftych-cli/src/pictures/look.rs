@@ -2,9 +2,11 @@
 
 use std::collections::BTreeSet;
 
-use difftych_core::{Comparison, Level, Note, PagePair, Region, Sides, Status};
+use difftych_core::{Comparison, Note, PagePair, Sides, Status};
 use difftych_light::{Mask, Regions};
 use serde::Serialize;
+
+use crate::light::{self, Light, by_level};
 
 /// Pages from 1. A side is missing for an added or a removed page.
 #[derive(Debug, Clone, PartialEq)]
@@ -32,23 +34,6 @@ impl Found {
     }
 }
 
-/// Whether the picture of a page is dimmed, and if not, why.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Light {
-    Dimmed,
-    Added,
-    Removed,
-    /// Neither page of the pair has a region, so there is nothing to point at.
-    NoMark,
-    /// Changes light most of this page.
-    MostlyLit,
-    /// Changes light most of its partner. A dim page beside one that is not would seem to say more.
-    OtherMostlyLit,
-    /// The picture is without the levels.
-    Plain,
-}
-
 impl Drawn {
     pub fn plain(before: usize, after: usize) -> Self {
         Self { before: Some(before), after: Some(after), levels: None, found: None }
@@ -57,32 +42,9 @@ impl Drawn {
     /// The light on each page, or why it is not dimmed. Pages are in pt. Both pages of a pair are
     /// dimmed or neither is.
     pub fn masks(&self, sizes: Sides<[f32; 2]>) -> Sides<Result<Mask, Light>> {
-        let marks = match self.marks() {
-            Ok(marks) => marks,
-            Err(reason) => return Sides { before: Err(reason), after: Err(reason) },
-        };
-        match (Mask::new(&marks.before, sizes.before), Mask::new(&marks.after, sizes.after)) {
-            (Some(before), Some(after)) => Sides { before: Ok(before), after: Ok(after) },
-            (before, after) => {
-                let reason = |mask: Option<Mask>| {
-                    Err(if mask.is_some() { Light::OtherMostlyLit } else { Light::MostlyLit })
-                };
-                Sides { before: reason(before), after: reason(after) }
-            }
-        }
-    }
-
-    /// The regions that dim the pages, or why neither page is dimmed.
-    fn marks(&self) -> Result<&Sides<Regions>, Light> {
-        let levels = self.levels.as_ref().ok_or(Light::Plain)?;
-        if self.before.is_none() {
-            Err(Light::Added)
-        } else if self.after.is_none() {
-            Err(Light::Removed)
-        } else if *levels == Sides::default() {
-            Err(Light::NoMark)
-        } else {
-            Ok(levels)
+        match &self.levels {
+            None => Sides { before: Err(Light::Plain), after: Err(Light::Plain) },
+            Some(levels) => light::decide([self.before, self.after], levels, sizes, Mask::new),
         }
     }
 }
@@ -99,7 +61,7 @@ pub fn listed(comparison: &Comparison) -> Vec<Drawn> {
         .map(|pair| Drawn {
             before: pair.before,
             after: pair.after,
-            levels: Some(sides(&pair.regions)),
+            levels: Some(by_level(&pair.regions)),
             found: Some(Found::new(Some(pair))),
         })
         .collect()
@@ -117,21 +79,10 @@ pub fn named(
         }
         let mut pages = comparison.pages.iter();
         let pair = pages.find(|pair| (pair.before, pair.after) == (Some(before), Some(after)));
-        let levels = pair.map_or_else(Sides::default, |pair| sides(&pair.regions));
+        let levels = pair.map_or_else(Sides::default, |pair| by_level(&pair.regions));
         Drawn { levels: Some(levels), found: Some(Found::new(pair)), ..Drawn::plain(before, after) }
     };
     pairs.iter().copied().map(drawn).collect()
-}
-
-fn sides(regions: &Sides<Vec<Region>>) -> Sides<Regions> {
-    let of = |regions: &[Region], level| {
-        regions.iter().filter(|region| region.level == level).map(|region| region.area).collect()
-    };
-    let side = |regions: &[Region]| Regions {
-        changed: of(regions, Level::Changed),
-        shifted: of(regions, Level::Shifted),
-    };
-    Sides { before: side(&regions.before), after: side(&regions.after) }
 }
 
 #[cfg(test)]
@@ -182,13 +133,19 @@ mod tests {
 
     #[test]
     fn a_page_without_a_partner_or_a_mark_says_why_it_is_not_dimmed() {
-        let marks = |before, after, levels| Drawn { before, after, levels, found: None }.marks().map(|_| ());
+        let marks = |before, after, levels| {
+            let masks = Drawn { before, after, levels, found: None }.masks(Sides::default());
+            assert_eq!(masks.before.as_ref().err(), masks.after.as_ref().err());
+            masks.before.map(|_| ())
+        };
         let none = || Some(Sides::default());
         assert_eq!(marks(None, Some(1), none()), Err(Light::Added));
         assert_eq!(marks(Some(1), None, none()), Err(Light::Removed));
         assert_eq!(marks(Some(1), Some(1), none()), Err(Light::NoMark));
         assert_eq!(marks(None, Some(1), None), Err(Light::Plain));
-        assert!(listed(&comparison())[0].marks().is_ok());
+        assert!(
+            listed(&comparison())[0].masks(Sides { before: [200.0; 2], after: [200.0; 2] }).after.is_ok()
+        );
     }
 
     #[test]

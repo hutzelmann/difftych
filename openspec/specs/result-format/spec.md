@@ -106,6 +106,28 @@ status says that all of it is new or gone.
 - **WHEN** a page has a crop box and a rotation
 - **THEN** boxes are counted from the top left of the page as a viewer shows it
 
+### Requirement: Whether a pair is dimmed
+Each pair in `pages` SHALL say in `light`, as `before` and `after`, whether `difftych pictures` dims the page, or why
+not, with the values that "Why a page is not dimmed" of `pictures` names, but for `plain`. A missing side SHALL be
+left out. For the same pair and options both commands SHALL say the same, but for what "Few pages for named pairs"
+allows. No page SHALL be drawn for it.
+
+#### Scenario: Changes light most of a page
+- **WHEN** a page with one line gets so many more that they light most of it
+- **THEN** the later side is `mostly-lit` and the earlier side `other-mostly-lit`, and the other way round if the
+  documents change places
+- **TEST** `crates/difftych-cli/tests/light.rs::the_result_says_which_page_is_mostly_lit`
+
+#### Scenario: Each other reason
+- **WHEN** a word changes on a page, a page has only a note, and a page is added or removed
+- **THEN** the sides are `dimmed`, `no-mark`, and `added` or `removed` with the missing side left out
+- **TEST** `crates/difftych-cli/tests/light.rs::the_result_says_why_a_page_is_not_dimmed`
+
+#### Scenario: Both commands on the same documents
+- **WHEN** the pairs of documents of all cases are compared and drawn
+- **THEN** each drawn pair has the same `light` in both answers
+- **TEST** `crates/difftych-cli/tests/light.rs::compare_and_pictures_say_the_same_of_every_case`
+
 ### Requirement: Where a shifted region went
 A shifted region SHALL tell in `by` how far it moved from before to after, right and down, when its
 partner stands on the other page of the same pair. Else it SHALL tell in `other_page` which page of

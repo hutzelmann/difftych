@@ -8,7 +8,7 @@ use crate::Level;
 use crate::compare::Rule;
 
 /// The result without what only the files can tell, such as their checksums.
-#[derive(Debug, Clone, PartialEq, Default, Serialize)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Comparison {
     /// About the whole result.
     pub notes: Vec<Note>,

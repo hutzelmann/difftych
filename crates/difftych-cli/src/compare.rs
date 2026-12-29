@@ -5,12 +5,13 @@ use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::Path;
 
-use difftych_core::{Comparison, Overview, Pages, Plan, Settings, Sides};
+use difftych_core::{Comparison, Entry, Note, Overview, PagePair, Pages, Plan, Run, Settings, Sides};
 use difftych_hayro::Pdf;
 use difftych_model::Problem;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
+use crate::light::Lights;
 use crate::only::Only;
 use crate::watch::Watch;
 use crate::{Compare, Failure, Rule};
@@ -25,8 +26,20 @@ struct Answer {
     options: Options,
     before: File,
     after: File,
+    notes: Vec<Note>,
+    unchanged: Vec<Run>,
+    pages: Vec<Listed>,
+    links: Vec<Entry>,
+    outline: Vec<Entry>,
+    metadata: Vec<Entry>,
+}
+
+/// A pair with what `pictures` says of its light.
+#[derive(Serialize)]
+struct Listed {
     #[serde(flatten)]
-    comparison: Comparison,
+    pair: PagePair,
+    light: Lights,
 }
 
 /// What the caller chose, or the defaults.
@@ -85,6 +98,8 @@ pub fn run(arguments: &Compare, watch: &Watch) -> Result<(), Failure> {
     let only = Only::new(arguments);
     only.cut(&mut comparison);
     let [before, after] = files;
+    let Comparison { notes, unchanged, pages, links, outline, metadata } = comparison;
+    let listed = |pair| Listed { light: Lights::of(&pair), pair };
     let answer = Answer {
         format: "difftych-result",
         version: 1,
@@ -92,7 +107,12 @@ pub fn run(arguments: &Compare, watch: &Watch) -> Result<(), Failure> {
         options: Options::new(&settings, &only),
         before,
         after,
-        comparison,
+        notes,
+        unchanged,
+        pages: pages.into_iter().map(listed).collect(),
+        links,
+        outline,
+        metadata,
     };
     write(&answer, watch)
 }

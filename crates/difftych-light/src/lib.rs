@@ -9,7 +9,7 @@ mod mask;
 
 use difftych_model::Rect;
 
-pub use mask::Mask;
+pub use mask::{Mask, is_mostly_lit};
 
 /// How bright the rest of a light page stays.
 const REST: f32 = 0.55;

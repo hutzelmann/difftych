@@ -54,7 +54,8 @@ The answer comes in one line. Here it is with line breaks:
           { "box": [34.87, 122.57, 217.35, 131.59], "level": "changed" },
           { "box": [34.87, 150.46, 214.61, 159.49], "level": "shifted", "by": [0.0, 27.9] }
         ]
-      }
+      },
+      "light": { "before": "dimmed", "after": "dimmed" }
     },
     {
       "before": 2,
@@ -83,7 +84,8 @@ The answer comes in one line. Here it is with line breaks:
           { "box": [34.87, 121.55, 208.24, 130.63], "level": "shifted", "by": [0.0, 13.95] },
           { "box": [34.87, 149.5, 215.16, 158.52], "level": "shifted", "by": [0.0, 13.95] }
         ]
-      }
+      },
+      "light": { "before": "dimmed", "after": "dimmed" }
     }
   ],
   "links": [],
@@ -139,6 +141,7 @@ With `--pair` a named page stands only in its named pairs. All other pages are p
 | `size` | `[width, height]` of the page as `before` and `after`, null for a missing side |
 | `notes` | [notes](#notes) about this pair |
 | `regions` | [regions](#regions) as `before` and `after` |
+| `light` | [whether to dim each page](#light), as `before` and `after`; a missing side is left out |
 
 A pair can be `unchanged` and still stand here: because it moved, or because of a note.
 
@@ -156,6 +159,22 @@ A pair can be `unchanged` and still stand here: because it moved, or because of 
   lacks. The first region of the example is one.
 - An added or removed page has no regions. All of it is new or gone.
 - The unit `UserUnit`, which few PDFs have, is applied neither to `size` nor to boxes. So a box always fits its page.
+
+## Light
+
+`light` says for each page of a pair whether `difftych pictures` dims what did not change on it, or why not. The
+list of `pictures` has the same field with the same values. Nothing is drawn for it.
+
+| Value | Meaning |
+| --- | --- |
+| `dimmed` | the levels are to be seen: what did not change is dim |
+| `added`, `removed` | the page has no partner |
+| `no-mark` | neither page of the pair has a region |
+| `mostly-lit` | changes light more than 60 % of this page |
+| `other-mostly-lit` | they do so on the other page of the pair |
+
+Both pages of a pair are `dimmed` or neither is. [How to draw the light](from-another-program.md#drawing-the-light-yourself)
+says how the 60 % are measured. Pairs in `unchanged` have no `light`, since there is nothing to dim.
 
 ## Notes
 

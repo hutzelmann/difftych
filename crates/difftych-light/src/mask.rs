@@ -1,5 +1,7 @@
 //! How much light falls on each place of a page.
 
+use difftych_model::Rect;
+
 use crate::Regions;
 use crate::axis::Between;
 use crate::grid::Grid;
@@ -33,6 +35,37 @@ pub(crate) struct Line<'a> {
     rest: f32,
 }
 
+/// Whether changes light most of a page of `size` in pt, so that there is no `Mask` for it. This takes
+/// less than the mask.
+pub fn is_mostly_lit(regions: &Regions, size: [f32; 2]) -> bool {
+    let changed = &regions.changed;
+    may_fill_most(changed, size) && fills_most(&mut Grid::new(size, changed.iter(), CHANGED.reach), changed)
+}
+
+/// Whether the box around all light, islands included, covers most of the page. On most pages it does not,
+/// and then the grid is not needed.
+fn may_fill_most(changed: &[Rect], size: [f32; 2]) -> bool {
+    let Some(all) = changed.iter().copied().reduce(|all, area| all.union(&area)) else { return false };
+    // Cells count as a whole, so the box is a little larger than the reach.
+    let around = all.grown(CHANGED.reach + 2.0);
+    let [width, height] = size.map(|length| length.max(0.0).ceil());
+    let across = around.right.min(width) - around.left.max(0.0);
+    let down = around.bottom.min(height) - around.top.max(0.0);
+    // Also true for lengths that are no numbers: then the grid tells.
+    let little = across.max(0.0) * down.max(0.0) <= MOST * width * height;
+    !little
+}
+
+/// Fills an empty grid with the light around what changed, without its soft edge, and tells whether it
+/// covers most of the page.
+fn fills_most(grid: &mut Grid, changed: &[Rect]) -> bool {
+    for area in changed {
+        grid.add(area, CHANGED.reach);
+    }
+    grid.fill_islands();
+    grid.share() > MOST
+}
+
 impl Mask {
     /// For a page of `size` in pt. `None` when changes light most of the page: then it is shown
     /// as it is, and so must be the other page of its pair.
@@ -44,11 +77,7 @@ impl Mask {
     /// On an empty grid that was made for these regions.
     fn on(mut changed: Grid, regions: &Regions) -> Option<Self> {
         if !regions.changed.is_empty() {
-            for area in &regions.changed {
-                changed.add(area, CHANGED.reach);
-            }
-            changed.fill_islands();
-            if changed.share() > MOST {
+            if fills_most(&mut changed, &regions.changed) {
                 return None;
             }
             changed.blur(CHANGED.blur);
@@ -89,8 +118,6 @@ impl Line<'_> {
 
 #[cfg(test)]
 mod tests {
-    use difftych_model::Rect;
-
     use super::*;
 
     /// The light when no two rows and no two columns are held as one.
@@ -130,6 +157,7 @@ mod tests {
             let (mask, full) = (Mask::new(&regions, size), in_full(&regions, size));
             dimmed.push(mask.is_some());
             assert_eq!(mask.is_some(), full.is_some(), "{regions:?}");
+            assert_eq!(mask.is_none(), is_mostly_lit(&regions, size), "{regions:?}");
             let (Some(mask), Some(full)) = (mask, full) else { continue };
             assert!(mask.0.cells.len() < full.0.cells.len());
             // Each pixel lies between cells, and each cell of the page counts for some pixel.
@@ -142,6 +170,26 @@ mod tests {
             }
         }
         assert_eq!(dimmed, [true, true, true, false, false, true]);
+    }
+
+    /// Boxes that grow from a corner and from the middle, past the share at which a page is no longer dimmed.
+    #[test]
+    fn the_box_around_the_light_never_hides_a_page_that_is_mostly_lit() {
+        let size = [200.0, 160.5];
+        let mut lit = [0; 2];
+        for step in 0..160 {
+            let long = step as f32 + 0.3;
+            let middle =
+                Rect::new(100.0 - long / 2.0, 80.0 - long / 2.0, 100.0 + long / 2.0, 80.0 + long / 2.0);
+            let ends = vec![Rect::new(0.0, 0.0, long, 9.0), Rect::new(0.0, 150.0, long, 160.0)];
+            for changed in [vec![Rect::new(0.0, 0.0, long, long)], vec![middle], ends] {
+                let regions = Regions { changed, shifted: vec![] };
+                let is_lit = is_mostly_lit(&regions, size);
+                assert_eq!(is_lit, Mask::new(&regions, size).is_none(), "{regions:?}");
+                lit[usize::from(is_lit)] += 1;
+            }
+        }
+        assert!(lit.iter().all(|count| *count > 50), "{lit:?}");
     }
 
     #[test]

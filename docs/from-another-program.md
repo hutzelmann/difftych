@@ -124,7 +124,8 @@ Standard output is a list of what was drawn:
   the width of `size` plus a sixth of `dpi` wide, 24 pixels at 144, and as high as `size`. The place of a missing
   side stays grey.
 - `levels` is false for a plain picture.
-- `light` says for each page whether it is dimmed, or why not:
+- `light` says for each page whether it is dimmed, or why not. `compare` says the same of each pair it lists, in the
+  same words, but for `plain`. A missing side is left out.
 
 | `light` | Meaning |
 | --- | --- |
@@ -146,6 +147,9 @@ show a page `w` pixels wide, multiply each number by `w` over the width in `size
 ## Drawing the light yourself
 
 These steps give the same look as `difftych pictures`. All lengths are in pt, so scale them with the page.
+
+Steps 1 and 3 are worked out already: [`light`](result-format.md#light) in the result says whether to dim a pair. If it
+is not `dimmed`, draw both pages as they are.
 
 1. **Is there something to dim?** An added or removed page and a pair without any region are drawn as they are.
 2. **The shape of the changes.** Take all points that are at most 24 pt away from a `changed` box. Then fill the
