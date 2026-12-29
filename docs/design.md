@@ -270,6 +270,10 @@ start difftych, read its answer and show it in their own way.
   its words break elsewhere, and all pieces look alike. So each goes with its word. Whether a piece
   across the end of a word is painted before or after that word depends on where the pieces meet and
   says nothing.
+- **Lines in another order** are only shifted, which reads like text that was pushed. So a note names those that
+  passed another one, above or below or in one row. Fewer than three words that are less than half of their line do
+  not count: a text that was written anew shares such words with the old one at any place. Known limit: a drawing
+  without words that passes a text has no such note.
 - **Words that change places.** One or two single words that go elsewhere in their line are changed,
   since the line says something else. Phrases, lines and columns are only shifted.
 

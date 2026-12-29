@@ -9,7 +9,7 @@ source = ["before.tex", "after.tex"]
 before = 1
 after = 1
 status = "changed"
-notes = []
+notes = ["reordered"]
 
 [page.expect.before]
 unchanged = [[82, 33, 177, 41]]

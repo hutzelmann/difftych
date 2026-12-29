@@ -179,10 +179,26 @@ A note of a page pair about content that moved, or about how much changed, SHALL
 - `moved-to-page`: content went to or came from another page
 - `reflowed`: a paragraph breaks at other places
 - `mostly-changed`: hardly anything stayed
+- `reordered`: lines of text, or longer parts of them, passed each other: one stood above the other and stands
+  below it now, or they changed sides in their row
 
 #### Scenario: A note about a shift
 - **WHEN** all text of a page moves by 8 pt
 - **THEN** the page has one note, with the code `small-shift` and the shift in `by`
+
+### Requirement: Boxes of what changed its order
+A note `reordered` SHALL give in `boxes`, as `before` and `after`, the boxes of what moved, from top to bottom.
+Of two that change places both SHALL be named; of a line and the several ones it passes only that line. It SHALL
+NOT change a level. Text that is only pushed, or breaks at other places, SHALL have no such note.
+
+#### Scenario: Two lines change places
+- **WHEN** two lines of code change places
+- **THEN** both are only shifted, and the page has one note with the code `reordered`
+
+#### Scenario: One line passes several others
+- **WHEN** a line goes below the two lines behind it
+- **THEN** the note names the box of this line alone
+- **TEST** `crates/difftych-core/src/levels/reordered.rs::of_a_line_and_those_it_passes_only_the_line_is_named`
 
 ### Requirement: Codes for what is not marked
 A note of a page pair about a difference that has no mark of its own SHALL have one of the codes

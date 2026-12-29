@@ -65,9 +65,9 @@ struct Thing {
 }
 
 /// From where to where a box reaches, across or down.
-type Range = fn(&Rect) -> [f32; 2];
-const ACROSS: Range = |area| [area.left, area.right];
-const DOWN: Range = |area| [area.top, area.bottom];
+pub type Range = fn(&Rect) -> [f32; 2];
+pub const ACROSS: Range = |area| [area.left, area.right];
+pub const DOWN: Range = |area| [area.top, area.bottom];
 
 /// Which earlier and later items got another place by a move below `limit`.
 pub fn find(links: &Links<'_, '_>, marks: &Marks, pairs: &[(usize, usize)], limit: f32) -> Sides<Vec<bool>> {
@@ -324,7 +324,7 @@ fn in_lines(
 }
 
 /// -1 if the first one comes first, 1 if it comes last, 0 if they share half of the smaller one.
-fn order(range: Range, a: &Rect, b: &Rect) -> i8 {
+pub fn order(range: Range, a: &Rect, b: &Rect) -> i8 {
     let (a, b) = (range(a), range(b));
     let shared = a[1].min(b[1]) - a[0].max(b[0]);
     let smaller = (a[1] - a[0]).min(b[1] - b[0]);

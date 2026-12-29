@@ -116,6 +116,7 @@ fn every_note_has_a_text_and_every_status_and_level_is_known() {
         "font-size": ["after", "before", "pages"],
         "recoloured": ["after", "before", "pages"],
         "reflowed": [],
+        "reordered": ["boxes"],
         "stripes-alternate": [],
         "renumbered": ["after", "before", "rule"],
         "reference-resolved": ["after", "before", "rule"],
@@ -137,6 +138,7 @@ fn every_note_has_a_text_and_every_status_and_level_is_known() {
         "N7-reference-resolved",
         "N10-number-and-colour",
         "plain-form-filled-in",
+        "M18-lines-swapped",
     ];
     let cases = folders.map(|folder| ["before", "after"].map(|side| format!("cases/{folder}/{side}.pdf")));
     let lecture = ["decks/lecture/deck.pdf", "decks/lecture/deck_v2.pdf"].map(str::to_owned);
@@ -167,6 +169,18 @@ fn every_note_has_a_text_and_every_status_and_level_is_known() {
         }
     }
     assert!(codes.len() >= 10, "too few kinds of notes to tell: {codes:?}");
+}
+
+/// Two lines change places, so all that has a mark is named.
+#[test]
+fn the_boxes_of_a_note_on_the_order_are_those_of_the_lines() {
+    let result = result(&["cases/M18-lines-swapped/before.pdf", "cases/M18-lines-swapped/after.pdf"]);
+    let pair = &result["pages"][0];
+    for side in ["before", "after"] {
+        let marked: Vec<&Value> =
+            pair["regions"][side].as_array().unwrap().iter().map(|region| &region["box"]).collect();
+        assert_eq!((marked.len(), &pair["notes"][0]["boxes"][side]), (2, &json!(marked)));
+    }
 }
 
 /// The values come from the sources: the sizes of the paper, the theme of the deck and its variants.

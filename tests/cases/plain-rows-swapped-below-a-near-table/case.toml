@@ -8,7 +8,7 @@ also = [{ spec = "levels", scenario = "A line between two rows that change place
 before = 1
 after = 1
 status = "shifted"
-notes = []
+notes = ["reordered"]
 
 # The cells above the second table change places too, but its first line stays its first. Its red line goes
 # with its row. In the third table the red line stays where it was, and so does the black one above it.

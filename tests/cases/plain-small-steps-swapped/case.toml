@@ -7,7 +7,7 @@ source = ["before.tex", "after.tex"]
 before = 1
 after = 1
 status = "shifted"
-notes = []
+notes = ["reordered"]
 
 [page.expect.before]
 shifted = [

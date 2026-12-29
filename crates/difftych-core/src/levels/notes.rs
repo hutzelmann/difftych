@@ -8,6 +8,7 @@ use super::INSIDE;
 use super::bars::is_level;
 use super::links::{Links, far};
 use super::marks::Marks;
+use super::reordered;
 use crate::Level;
 use crate::result::{Note, Region, Sides, Value, Words};
 
@@ -34,6 +35,7 @@ impl Noted<'_, '_, '_> {
         notes.extend(self.small_shift(i, j));
         notes.extend(moved_to_page(regions));
         notes.extend(self.reflowed(i, j));
+        notes.extend(reordered::note(self.links, self.marks, i, j));
         notes.extend(self.mostly_changed(i, j));
         notes.extend(self.grown(i, j));
         notes.extend(

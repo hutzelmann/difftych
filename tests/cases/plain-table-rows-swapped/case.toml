@@ -7,7 +7,7 @@ source = ["before.tex", "after.tex"]
 before = 1
 after = 1
 status = "shifted"
-notes = []
+notes = ["reordered"]
 
 # The lines look the same and stand where lines stood, but in the third table one is red.
 [page.expect.before]

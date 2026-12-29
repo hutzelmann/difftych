@@ -4,6 +4,11 @@ What changed for those who use difftych, the newest version first.
 
 ## Unreleased
 
+- A new note `reordered` tells when lines of a page stand in another order, with the boxes of those that moved. The
+  levels are as before.
+- The list that `difftych pictures` prints has the `status` and the `notes` of each pair, as `compare` gives them.
+- Pictures are up to one pixel wider and higher: a part of a pixel at the edge gets a whole one, as with Poppler and
+  MuPDF, so that pictures of both have the same size.
 - Fixed: a word such as "the" was marked in a line that only moved, when a line beside it had the same word at the
   same place and the rest of the line was common on other pages.
 

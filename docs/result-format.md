@@ -169,6 +169,7 @@ Notes about a pair of pages:
 | `small-shift` | something moved by less than the limit and has no mark; this is the largest such move | `by` |
 | `moved-to-page` | content went to or came from other pages | `other_pages` with a list for `before` (went to) and `after` (came from) |
 | `reflowed` | the lines of a text break at other places | |
+| `reordered` | lines of text, or longer parts of them, stand in another order; their levels are as without the note | `boxes` with a list of boxes for `before` and `after`, from top to bottom: both lines if two changed places, only the one that moved if it passed several |
 | `mostly-changed` | hardly anything stayed | `words` with `all` words of the earlier page and how many `stayed` |
 | `renumbered` | numbers only counted on, see [the rules](../README.md#numbers-that-only-count-on) | `rule`, `before` and `after` as lists of texts |
 | `reference-resolved` | "??" became a number, or the other way round | the same |

@@ -25,7 +25,7 @@
 //! 13. `marks`, second part (`Marks::new`), with `bars`, `dress`, `order` and `highlights`: what counts as
 //!     changed. Frames and lines that grew, what came to lie on top, words that got or lost a line or a bar,
 //! 14. `own_place`, with `blocks`: small moves by which something got another place among its neighbours,
-//! 15. `spots`, `regions`, `pieces`, `notes`, `causes`: what the reader gets.
+//! 15. `spots`, `regions`, `pieces`, `notes`, `reordered`, `causes`: what the reader gets.
 
 mod align;
 mod bars;
@@ -58,6 +58,7 @@ mod parts;
 mod pieces;
 mod references;
 mod regions;
+mod reordered;
 mod rows;
 mod rules;
 mod runs;

@@ -2,11 +2,13 @@ id = "M18-lines-swapped"
 spec = "levels"
 scenario = "Lines change places"
 source = ["before.tex", "after.tex"]
+also = [{ spec = "result-format", scenario = "Two lines change places" }]
 
 [[page]]
 before = 1
 after = 1
 status = "shifted"
+notes = ["reordered"]
 
 [page.expect.before]
 shifted = [{ text = "push rax", by = [0, 11.96] }, { text = "pop rbx", by = [0, -11.96] }]

@@ -115,6 +115,9 @@ pub struct Note {
     /// Where it stands on the later page, or on the earlier one if only that has it.
     #[serde(rename = "box", skip_serializing_if = "Option::is_none", serialize_with = "maybe_corners")]
     pub area: Option<Rect>,
+    /// The boxes on each side that the note speaks of, from top to bottom.
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "both_corners")]
+    pub boxes: Option<Sides<Vec<Rect>>>,
     /// The rule that took the difference for noise.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rule: Option<Rule>,
@@ -197,6 +200,15 @@ fn maybe_corners<S: Serializer>(area: &Option<Rect>, serializer: S) -> Result<S:
         Some(area) => corners(area, serializer),
         None => serializer.serialize_none(),
     }
+}
+
+fn both_corners<S: Serializer>(boxes: &Option<Sides<Vec<Rect>>>, serializer: S) -> Result<S::Ok, S::Error> {
+    let corners = |area: &Rect| [area.left, area.top, area.right, area.bottom].map(rounded);
+    let side = |boxes: &[Rect]| boxes.iter().map(corners).collect::<Vec<_>>();
+    boxes
+        .as_ref()
+        .map(|boxes| Sides { before: side(&boxes.before), after: side(&boxes.after) })
+        .serialize(serializer)
 }
 
 fn sizes<S: Serializer>(size: &Sides<Option<[f32; 2]>>, serializer: S) -> Result<S::Ok, S::Error> {

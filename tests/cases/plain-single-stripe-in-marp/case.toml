@@ -26,7 +26,7 @@ rest = "shifted"
 before = 2
 after = 2
 status = "shifted"
-notes = ["stripes-alternate"]
+notes = ["stripes-alternate", "reordered"]
 
 [page.expect.before]
 rest = "shifted"
