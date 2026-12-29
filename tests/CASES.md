@@ -188,8 +188,8 @@ what the caller needs from difftych to solve them.
 | B2 | The comparison starts before the edits of others | as B1 | as B1 |
 | B3 | Another edit on the same page | as B1 | a box and a level for each region |
 | B4 | Two edits on one page | as B1 | the same bytes for the same input |
-| B5 | A new page was revised and has no earlier version | the earlier round is another file | page pairs named by the caller † |
-| B6 | A new page is partly dimmed | the reader never saw its earlier version | as B5 † |
+| B5 | A new page was revised and has no earlier version | the earlier round is another file | page pairs named by the caller (`--pair`) |
+| B6 | A new page is partly dimmed | the reader never saw its earlier version | as B5 |
 | B7 | The earlier pages come from an old state | as B1 | as B1 |
 | B9 | The text beside the picture describes another state | difftych does not know that text | as B1 |
 
@@ -201,13 +201,13 @@ The answer is right in these problems and only its display is not.
 | --- | --- | --- | --- |
 | M21 | Dark pages hardly show what is dimmed | the marks are right (`plain-dark-page`) | the colour of the page † |
 | B8 | An old picture is shown under an old address | addresses are given by the viewer | `sha256` of both files |
-| V1 | The two pages do not line up | placing them is layout | the size of both pages † |
+| V1 | The two pages do not line up | placing them is layout | the size of both pages |
 | V2 | A small task on a large blank page | the crop is the viewer's; the marks are right (`plain-page-grows`, `plain-word-and-lines`) | the box of all content † |
 | V3 | A tag at the far right keeps the crop wide | as V2 | as V2 † |
 | V4 | A picture is too tall for its format | the format is chosen by the viewer | boxes in pt, not in pixels |
 | V5 | Many steps are all shown large | how many are shown is layout | the label of each page † |
 | V6 | More than a hundred pairs on one web page | the limit is the viewer's | all pairs with their status |
-| V7 | A tall picture cannot be read when zoomed | zoom | the size of the pages † |
+| V7 | A tall picture cannot be read when zoomed | zoom | the size of the pages |
 | V8 | The zoom jumps when sides are switched | zoom | which page belongs to which |
 | V9 | Small pictures are drawn at full size | a style rule | nothing |
 | V10 | The label of a button is cut off | a style rule | nothing |
@@ -216,7 +216,7 @@ The answer is right in these problems and only its display is not.
 | D20 | Most of a document changed | how loudly that is shown is a choice | the status of each page |
 | D23 | The answer has nothing to single out, or a wrong form | what is shown then is a choice | `format`, `version`, `status` and the note `mostly-changed` |
 
-† Not in the [result format](../openspec/changes/compare-two-pdfs/specs/result-format/spec.md) yet.
+† Not in the [result format](../openspec/specs/result-format/spec.md) yet.
 
 ## Not from LaTeX alone
 
