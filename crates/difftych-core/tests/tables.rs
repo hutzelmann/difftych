@@ -34,7 +34,13 @@ impl Sheet {
             look.word(u64::from(letter));
             let ink = Some(Rect::new(0.0, 0.0, 0.5, 0.7));
             let glyph = Glyph {
-                outline: Arc::new(Outline { digest: look.finish(), ink, font: None, drawing: None }),
+                outline: Arc::new(Outline {
+                    digest: look.finish(),
+                    ink,
+                    font: None,
+                    shape: None,
+                    drawing: None,
+                }),
                 matrix: [SIZE, 0.0, 0.0, -SIZE],
                 origin: Point::new(x, y),
                 end: Point::new(x + LETTER, y),

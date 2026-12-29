@@ -1,0 +1,12 @@
+id = "plain-font-in-another-format"
+spec = "levels"
+scenario = "A font is stored in another format"
+source = ["before.tex"]
+# Ghostscript writes the Type 1 fonts anew as Type 1C, where the exclamation mark of CMR12 starts at
+# 183.996 instead of 184 thousandths of an em.
+build = "pdflatex before.tex && gs -q -sDEVICE=pdfwrite -dNOPAUSE -dBATCH -sOutputFile=after.pdf before.pdf"
+
+[[page]]
+before = 1
+after = 1
+status = "unchanged"

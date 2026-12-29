@@ -14,7 +14,8 @@ const NEAR: f32 = 0.03;
 /// The same for numbers that are multiplied with a size, such as those of a matrix: over 100 pt
 /// they make 0.03 pt.
 const NEAR_FACTOR: f32 = 0.0003;
-/// The same for the drawings of Type 3 glyphs, in thousandths of an em.
+/// The same for glyphs, in thousandths of an em. In a font of another format 86.8 may be 86.797, and hayro
+/// cuts off what comes after the point.
 const NEAR_EM: f32 = 1.0;
 /// The same when a thing moved: the rounding of its old and its new place adds up.
 const NEAR_MOVED: f32 = 0.06;
@@ -75,7 +76,7 @@ pub fn same_moved(before: (&Drawing, &Element), after: (&Drawing, &Element), by:
         && sides.same_dress(before.1, after.1)
 }
 
-/// Glyphs of Type 3 fonts that were compared, with the answer.
+/// Glyphs with other digests that were compared, with the answer.
 #[derive(Debug, Default)]
 pub struct Letters(RefCell<HashMap<(Digest, Digest, i32), bool>>);
 
@@ -91,6 +92,11 @@ impl Letters {
             same_matrix(&[a.matrix[0], a.matrix[1], 0.0, 0.0], &[b.matrix[0], b.matrix[1], 0.0, 0.0], wide);
         if a.outline.digest == b.outline.digest {
             return same_height && same_width;
+        }
+        if a.outline.shape.is_some() && b.outline.shape.is_some() {
+            let key = (a.outline.digest, b.outline.digest, 1000);
+            let is_same = || same_outline(&a.outline, &b.outline);
+            return same_height && same_width && *self.0.borrow_mut().entry(key).or_insert_with(is_same);
         }
         let (Some(old), Some(new)) = (&a.outline.drawing, &b.outline.drawing) else { return false };
         let length = |glyph: &Glyph| glyph.matrix[2].hypot(glyph.matrix[3]);
@@ -438,10 +444,13 @@ fn same_matrix(a: &[f32; 4], b: &[f32; 4], near: f32) -> bool {
     a.iter().zip(b).all(|(a, b)| (a - b).abs() <= near)
 }
 
-/// Digests of Type 3 glyphs may differ by rounding alone; then their drawings tell.
-fn same_outline(a: &Outline, b: &Outline) -> bool {
+/// Digests of glyphs may differ by rounding alone; then their shapes or drawings tell.
+pub fn same_outline(a: &Outline, b: &Outline) -> bool {
+    let nothing = Drawing::new(Rect::EVERYWHERE);
     a.digest == b.digest
         || matches!((&a.drawing, &b.drawing), (Some(a), Some(b)) if same_within(a, b, NEAR_EM))
+        || matches!((&a.shape, &b.shape), (Some(a), Some(b))
+            if (Drawings { near: NEAR_EM, ..still(&nothing) }).same_shape(a, b))
 }
 
 fn all_same<T>(
@@ -493,9 +502,10 @@ fn overlap(a: &Rect, b: &Rect) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{same, seen};
+    use super::{same, same_outline, seen};
     use difftych_model::{
-        Blend, Color, Content, Drawing, Element, FillRule, Mode, Paint, Rect, Segment, Shape,
+        Blend, Color, Content, Digest, Drawing, Element, FillRule, Mode, Outline, Paint, Point, Rect,
+        Segment, Shape,
     };
 
     const RED: [u8; 4] = [255, 0, 0, 255];
@@ -533,6 +543,17 @@ mod tests {
         assert!(!same(&at(50.0), &at(50.1)));
         assert!(!same(&at(50.0), &drawing(vec![bar(50.0, [254, 0, 0, 255])])));
         assert!(!same(&at(50.0), &drawing(vec![])));
+    }
+
+    #[test]
+    fn letters_are_the_same_up_to_a_thousandth_of_an_em() {
+        let letter = |right: f32| {
+            let points = [(87.0, 0.0), (right, 0.0), (right, 715.0)].map(|(x, y)| Point::new(x, y));
+            let shape = Some(Shape(points.map(Segment::Line).to_vec()));
+            Outline { digest: Digest(right as u128), ink: None, font: None, shape, drawing: None }
+        };
+        assert!(same_outline(&letter(184.0), &letter(183.0)));
+        assert!(!same_outline(&letter(184.0), &letter(182.0)));
     }
 
     #[test]

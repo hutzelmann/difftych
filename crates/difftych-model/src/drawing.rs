@@ -86,13 +86,15 @@ impl Text {
 /// The look of a glyph, apart from place, size and colour.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Outline {
-    /// Equal digests look equal. Glyphs of a Type 3 font may differ in it by rounding alone; then
-    /// their drawings tell.
+    /// Equal digests look equal. Glyphs may differ in it by rounding alone; then their shapes or
+    /// drawings tell.
     pub digest: Digest,
     /// In em, y upwards; `None` for a glyph without ink, such as a space.
     pub ink: Option<Rect>,
     /// Name of the font without the tag of a subset, where it is known.
     pub font: Option<Arc<str>>,
+    /// In thousandths of an em, y upwards; not for a Type 3 font.
+    pub shape: Option<Shape>,
     /// Only for a Type 3 font: its drawing, in thousandths of an em.
     pub drawing: Option<Drawing>,
 }
@@ -143,7 +145,8 @@ pub enum Join {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Image {
-    /// Pixels, colour space and transparency, whatever object or lossless compression holds them.
+    /// Pixels and transparency as a screen shows them, however they are stored. For an image in colours that
+    /// need a profile, or in JPEG 2000: how it is stored, apart from lossless compression.
     pub digest: Digest,
     /// In pixels.
     pub size: [u32; 2],

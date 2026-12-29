@@ -50,6 +50,10 @@ under or through it or a bar behind it on one side only, looks different.
 - **THEN** the words have the level that their own shift gives
 - **TEST** `crates/difftych-core/tests/formulas.rs::letters_that_microtype_made_wider_with_the_line_are_not_changed`
 
+#### Scenario: A font is stored in another format
+- **WHEN** another program writes the fonts of a PDF in another format and rounds their shapes on the way
+- **THEN** the page is unchanged
+
 #### Scenario: Only the opacity of a text changes
 - **WHEN** a text becomes half see-through
 - **THEN** it is changed on both sides

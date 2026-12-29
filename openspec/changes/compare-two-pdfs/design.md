@@ -144,6 +144,9 @@ start difftych, read its answer and show it in their own way.
   Known limits: images in CMYK or with a profile other than sRGB, and JPEG 2000, are compared as they are
   stored. An image that a program made smaller has other pixels and is marked, though it hardly looks
   different.
+- **Letters are the same up to a thousandth of an em.** A program that writes a font in another format
+  rounds 86.8 to 86.797, and hayro cuts off what comes after the point. So where the digests of two letters
+  differ, their points are compared.
 - **Which thing is on top** counts only where one covers the other; then the smaller one is changed.
   Equal things painted several times at one place are partners in the order of painting; crosswise they
   would seem to have passed what lies between them.

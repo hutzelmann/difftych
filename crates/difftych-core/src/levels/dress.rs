@@ -149,7 +149,7 @@ impl Dress {
             }
             (Content::Image(a), Content::Image(b)) => self.same_image(a, b),
             (Content::Glyph(a), Content::Glyph(b)) => {
-                a.outline.digest == b.outline.digest
+                look::same_outline(&a.outline, &b.outline)
                     && look::same_mode(&a.mode, &b.mode)
                     && self.way.takes(a.origin, b.origin, NEAR)
                     && self.way.takes(a.end, b.end, NEAR)

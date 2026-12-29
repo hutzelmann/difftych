@@ -20,7 +20,7 @@ fn word(text: &str, start: [f32; 2], size: f32, degrees: f32) -> Vec<Element> {
         let mut look = Hasher::default();
         look.word(u64::from(letter));
         let ink = Some(Rect::new(0.0, 0.0, 0.6, 0.7));
-        let outline = Outline { digest: look.finish(), ink, font: None, drawing: None };
+        let outline = Outline { digest: look.finish(), ink, font: None, shape: None, drawing: None };
         let from = n as f32 * 0.6 * size;
         let to = from + 0.6 * size;
         let glyph = Glyph {

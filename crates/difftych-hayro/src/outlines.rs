@@ -45,6 +45,7 @@ pub(crate) fn outline(caches: &mut Caches<'_>, glyph: &OutlineGlyph) -> Arc<Outl
             digest: convert::outline_digest(&path),
             ink: (!path.elements().is_empty()).then(|| in_em(bounds)),
             font: name.map(|name| without_tag(&name).into()),
+            shape: Some(convert::shape(&path)),
             drawing: None,
         })
     };
@@ -89,6 +90,7 @@ pub(crate) fn drawn<'a>(caches: &mut Caches<'a>, glyph: &Type3Glyph<'a>, paint: 
         digest: digest(&drawing),
         ink: ink.map(in_em),
         font: None,
+        shape: None,
         drawing: Some(drawing),
     });
     caches.outlines.drawn.insert(key, Arc::clone(&outline));

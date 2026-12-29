@@ -61,6 +61,7 @@ fn letter(letter: char, x: f32, y: f32, color: [u8; 4]) -> Element {
         digest: look.finish(),
         ink: Some(Rect::new(0.0, 0.0, 0.5, 0.7)),
         font: None,
+        shape: None,
         drawing: None,
     };
     let glyph = Glyph {

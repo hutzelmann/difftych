@@ -24,6 +24,7 @@ impl Page {
             digest: Digest(0),
             ink: Some(Rect::new(0.0, 0.0, 0.5, 0.7)),
             font: None,
+            shape: None,
             drawing: None,
         };
         let glyph = Glyph {

@@ -120,7 +120,7 @@ in the [README](README.md).
 | --- | --- | --- |
 | G1 | A Marp deck is built twice | `G1-built-twice` |
 | G2 | Another browser version, a speaker note, bookmarks | `G2-bookmarks-added`, `G2-other-browser`, `G2-speaker-note` |
-| G3 | Another program wrote the PDF anew | `G3-written-anew`, `plain-pictures-stored-otherwise` |
+| G3 | Another program wrote the PDF anew | `G3-written-anew`, `plain-font-in-another-format`, `plain-pictures-stored-otherwise` |
 | G4 | Only a soft shadow changes | `G4-shadow` |
 | G5 | Only the opacity of a text changes | `G5-opacity` |
 | G6 | A colour of the theme changes on many slides | `G6-theme-colour` |
@@ -227,6 +227,7 @@ show are made as the [README](README.md#images) says.
 | `D18-no-pages-before`, `D18-no-pages-after` | one PDF written by hand | LaTeX writes no file when there is no page |
 | `M12-font-heights`, `M13-font-heights-in-label`, `M14-only-font-heights` | LaTeX, then `tools/zero_font_heights.py` | LaTeX always writes the true heights of its fonts |
 | `D17-rebuilt-deck`, `N1-nothing-visible`, `N9-other-dates` | LaTeX, called by `decks/lecture/build.sh` | the same source is built twice, with another date, file ID and producer |
+| `plain-font-in-another-format` | LaTeX, then Ghostscript | LaTeX writes each font in one format only |
 | `D22-cut-file` | LaTeX, then `qpdf` and a cut in `decks/lecture/build.sh` | the file has to be broken |
 | most of `G1` to `G15`, `D1-slide-inserted`, `M16-page-split`, `plain-line-in-list`, `plain-word-and-lines` | Marp, `decks/garden/build.sh` | they are about PDFs that Marp writes, or use the same deck |
 | `plain-table-in-marp` | Marp, one call for each side | Marp draws the borders of each cell by themselves |

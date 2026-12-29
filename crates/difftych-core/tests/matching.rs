@@ -27,6 +27,7 @@ fn page(lines: &[String]) -> Page {
                 digest: look.finish(),
                 ink: Some(Rect::new(0.0, 0.0, 3.0, 0.7)),
                 font: None,
+                shape: None,
                 drawing: None,
             };
             let glyph = Glyph {

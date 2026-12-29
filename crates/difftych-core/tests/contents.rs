@@ -27,7 +27,7 @@ fn letter(letter: char, x: f32, y: f32) -> Element {
     look.word(u64::from(letter));
     let ink = Some(Rect::new(0.0, 0.0, 0.5, 0.7));
     let glyph = Glyph {
-        outline: Arc::new(Outline { digest: look.finish(), ink, font: None, drawing: None }),
+        outline: Arc::new(Outline { digest: look.finish(), ink, font: None, shape: None, drawing: None }),
         matrix: [10.0, 0.0, 0.0, -10.0],
         origin: Point::new(x, y),
         end: Point::new(x + LETTER, y),
