@@ -869,3 +869,19 @@ as a stamp or the label of an axis.
 - **WHEN** words with a small drawn symbol are added at the end of a line
 - **THEN** the words and the symbol are changed, and the other side has one narrow mark and none for
   the symbol
+
+### Requirement: One insertion spot for a block
+New lines that follow each other, with the words among them that came from another page, SHALL be one block
+with at most one insertion spot: where it begins, or beside the text that closed the gap. Text that stays in
+another column SHALL NOT divide a block. Where other new text took the place of a block, its mark SHALL be
+enough. The same SHALL hold for removed lines on the later side.
+
+#### Scenario: The end of a page is removed and some of its words go to the next page
+- **WHEN** the last lines of a column are removed, a phrase out of their middle stands on a new page behind,
+  and the column beside them stays
+- **THEN** the later side of the first page has one narrow mark, where the removed lines began, and with
+  the PDFs swapped the earlier side has it
+
+#### Scenario: A note is removed far below text that was replaced
+- **WHEN** a line is replaced, and a note at the foot of the page, far below it, is removed
+- **THEN** the later side has one narrow mark where the note stood

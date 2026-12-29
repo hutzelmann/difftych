@@ -239,11 +239,15 @@ impl Levels<'_, '_, '_> {
                 pair,
             )
         };
+        let partners: Sides<Vec<usize>> = Sides {
+            before: self.pairs.iter().filter(|pair| pair.1 == j).map(|pair| pair.0).collect(),
+            after: self.pairs.iter().filter(|pair| pair.0 == i).map(|pair| pair.1).collect(),
+        };
         let spots = Sides {
             before: View { here: after, there: before, links: self.links.after(), back: self.links.before() }
-                .spots(j, i, self.pairs.iter().find(|pair| pair.1 == j) == Some(&(i, j))),
+                .spots(j, i, &partners.before),
             after: View { here: before, there: after, links: self.links.before(), back: self.links.after() }
-                .spots(i, j, self.pairs.range((i, 0)..).next() == Some(&(i, j))),
+                .spots(i, j, &partners.after),
         };
         let mut regions = Sides {
             before: regions::regions(before, i, old, spots.before),

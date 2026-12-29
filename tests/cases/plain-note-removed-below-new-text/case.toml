@@ -1,0 +1,18 @@
+id = "plain-note-removed-below-new-text"
+spec = "levels"
+scenario = "A note is removed far below text that was replaced"
+source = ["before.tex", "after.tex"]
+
+# The place of the replaced line has new words, which are marked. The note stood far below, so it has a place
+# of its own.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["Cover it with straw before the first frost.", "Measured in a cold spring."]
+
+[page.expect.after]
+changed = ["Keep every slice of lemon away from here."]
+spots = [[20, 160, 28, 182]]

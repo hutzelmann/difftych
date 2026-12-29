@@ -208,6 +208,16 @@ start difftych, read its answer and show it in their own way.
 
 ### What a reader sees
 
+- **One place for a block.** A narrow mark for each run of new words lit empty paper wherever a phrase in the
+  middle of a removed block went to another page. So all words that are missing on the other page make up the
+  block, wherever they went, and it has one mark, where it begins. Lines up to 4.5 em apart belong together
+  unless a word that stayed stands between them in their column; further apart only if nothing old stands
+  between them. If new text took the place, its mark is enough, but a part further than 4.5 em below, such as a
+  note at the foot, then tells its own place. If more than three quarters of the words only went to another page,
+  the block was not removed, and only the new words in it count, unless their line went to a page that is compared
+  with this one too and tells them there. A cell of a table has a mark of its own, one for each column.
+  Known limit: two things that were removed close below each other have one mark, also if they had nothing to do
+  with each other.
 - **Small shifts.** A shift below 10 pt gives a note and no mark, unless the thing has another place among
   its neighbours. Then it is half lit as in larger print. The caller can set another limit.
 - **Moved and also changed.** What changed is bright, the rest of what moved is half lit.

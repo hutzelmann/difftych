@@ -1,10 +1,13 @@
 //! Narrow marks where words went in, on the side that lacks them.
 
-use difftych_model::{Rect, Word};
+use std::collections::{HashMap, HashSet};
 
-use super::items::{Side, is_drawn};
+use difftych_model::{Point, Rect, Word};
+
+use super::items::{Item, Side, is_drawn};
 use super::links::Link;
 use super::pieces;
+use super::rows::Place;
 
 /// Width of a mark in pt, and its height above and below the baseline in em.
 const WIDTH: f32 = 1.5;
@@ -16,6 +19,12 @@ const ASIDE: f32 = 0.12;
 const SLACK: f32 = 1.5;
 /// Words of one line whose baselines differ by more are a bullet and its words, in em.
 const LEVEL: f32 = 0.2;
+/// A word this far above or below a line may still stand beside it, in pt.
+const BESIDE: f32 = 1.0;
+/// Equal words whose places differ by less stand at the same place, in pt.
+const SAME_PLACE: f32 = 1.0;
+/// Two lines of a block are near if no more than two empty lines lie between, in em.
+const NEXT: f32 = 4.5;
 
 /// The side with the new words and the one without them.
 pub struct View<'s, 'a> {
@@ -26,7 +35,8 @@ pub struct View<'s, 'a> {
     pub back: &'s [Option<Link>],
 }
 
-/// New words that follow each other in the text.
+/// Words that follow each other in the text and are missing on the page there: new ones, and those with a
+/// partner on another page.
 struct Run {
     words: Vec<usize>,
     /// The words around them that have a partner on the page.
@@ -34,61 +44,246 @@ struct Run {
     next: Option<usize>,
 }
 
+/// Runs near each other.
+struct Part {
+    first: Run,
+    /// How many of their words are new, and how many went to another page.
+    new: usize,
+    moved: usize,
+    /// The first new words among them that belong to this pair of pages.
+    own: Option<Run>,
+}
+
+impl Part {
+    /// What tells the place. If more than three quarters of it only went to another page, nothing was removed
+    /// where it began, only the new words in it. Of a block that was written anew some words have a partner
+    /// too.
+    fn place(self) -> Option<Run> {
+        if self.new > 0 && 3 * self.new >= self.moved { Some(self.first) } else { self.own }
+    }
+}
+
+/// Where a run ends: its last line, whether its last word is new, and its block and part.
+struct End {
+    line: Line,
+    is_new: bool,
+    block: usize,
+    part: usize,
+}
+
+/// A line of a page: its baseline, its ends and the size of its letters.
+struct Line {
+    down: f32,
+    left: f32,
+    right: f32,
+    size: f32,
+}
+
+impl Line {
+    fn is_near(&self, below: &Self) -> bool {
+        below.down - self.down <= NEXT * below.size.max(self.size)
+    }
+
+    fn shares_column(&self, other: &Self) -> bool {
+        self.left < other.right && other.left < self.right
+    }
+
+    /// Whether a word reaches into the column of two lines.
+    fn is_reached(&self, other: &Self, word: &Item) -> bool {
+        word.area.right > self.left.min(other.left) && word.area.left < self.right.max(other.right)
+    }
+}
+
 impl View<'_, '_> {
-    /// The marks on the page `target` there for the new words on `page` here. `is_first` tells that
-    /// words without a neighbour that leads to a page belong there.
-    pub fn spots(&self, page: usize, target: usize, is_first: bool) -> Vec<Rect> {
-        let mut runs = self.runs(page, target);
-        if !is_first {
+    /// The marks on the page `target` there for the new words on `page` here: one for each block of missing
+    /// words, where it begins. `partners` are the pages there that `page` is compared with, `target` among them.
+    pub fn spots(&self, page: usize, target: usize, partners: &[usize]) -> Vec<Rect> {
+        let stays = self.staying(page, target);
+        let mut runs = self.runs(page, target, &stays);
+        // Words that no neighbour leads to a page belong to the first one.
+        if partners.first() != Some(&target) {
             runs.retain(|run| run.previous.or(run.next).is_some());
         }
         runs.sort_by(|a, b| {
             let top = |run: &Run| self.here.items[run.words[0]].at.y;
             top(a).total_cmp(&top(b)).then(a.words[0].cmp(&b.words[0]))
         });
-        let mut spots = Vec::new();
-        let mut last: Option<usize> = None;
-        for run in runs {
-            let goes_on = last.is_some_and(|last| self.is_one_insertion(last, run.words[0]));
-            last = Some(run.words[run.words.len() - 1]);
-            if !goes_on {
-                spots.extend(self.spot(&run, target));
-            }
-        }
-        spots
+        let belongs = |i: usize| self.belongs(i, target, partners);
+        let parts = self.parts((page, target), &stays, runs, belongs);
+        parts.iter().filter_map(|parts| parts.iter().find_map(|run| self.spot(run, target))).collect()
     }
 
     fn is_new(&self, item: usize) -> bool {
         self.here.items[item].is_word() && self.links[item].is_none()
     }
 
-    fn runs(&self, page: usize, target: usize) -> Vec<Run> {
+    /// The page there that a word went to.
+    fn page_of(&self, item: usize) -> Option<usize> {
+        self.links[item].map(|link| self.there.items[link.item].page)
+    }
+
+    /// The words on `page` here that stand on the page `target` there. In a footer the same word may be at the
+    /// same place there and have its partner on another page.
+    fn staying(&self, page: usize, target: usize) -> HashSet<usize> {
+        let mut places: HashMap<u32, Vec<Point>> = HashMap::new();
+        for item in self.there.on(target).map(|i| &self.there.items[i]).filter(|item| item.is_word()) {
+            places.entry(item.key).or_default().push(item.at);
+        }
+        let is_there = |item: &Item| {
+            let near = |at: &Point| (at.x - item.at.x).abs().max((at.y - item.at.y).abs()) < SAME_PLACE;
+            places.get(&item.key).is_some_and(|places| places.iter().any(near))
+        };
+        let stays = |i: &usize| match self.page_of(*i) {
+            Some(page) => self.here.items[*i].is_word() && (page == target || is_there(&self.here.items[*i])),
+            None => false,
+        };
+        self.here.on(page).filter(stays).collect()
+    }
+
+    /// Whether a new word is missing on the page `target`, and not on another one of `partners`. The nearest
+    /// words before and behind it that are not new tell so, first those of its own line.
+    fn belongs(&self, item: usize, target: usize, partners: &[usize]) -> bool {
+        let line = self.line_start(item);
+        let nearest = |step: fn(&Place) -> Option<usize>| {
+            let mut words = std::iter::successors(Some(item), |i| step(&self.here.items[*i].place));
+            words.find(|i| !self.is_new(*i))
+        };
+        let around = [nearest(|place| place.previous), nearest(|place| place.next)];
+        let page = |i: usize| self.page_of(i).filter(|page| partners.contains(page));
+        let in_line: Vec<usize> =
+            around.into_iter().flatten().filter(|i| self.line_start(*i) == line).filter_map(page).collect();
+        if in_line.is_empty() {
+            partners.first() == Some(&target) || around.into_iter().flatten().any(|i| page(i) == Some(target))
+        } else {
+            in_line.contains(&target)
+        }
+    }
+
+    fn runs(&self, page: usize, target: usize, stays: &HashSet<usize>) -> Vec<Run> {
         let place = |i: usize| self.here.items[i].place;
-        let leads = |i: &usize| self.links[*i].is_some_and(|link| self.there.items[link.item].page == target);
-        let starts = |i: &usize| self.is_new(*i) && place(*i).previous.is_none_or(|i| !self.is_new(i));
+        let is_missing = |i: &usize| self.here.items[*i].is_word() && !stays.contains(i);
+        let starts = |i: &usize| is_missing(i) && place(*i).previous.is_none_or(|i| !is_missing(&i));
         let run = |first: usize| {
-            let on = |i: &usize| place(*i).next.filter(|i| self.is_new(*i));
-            let words: Vec<usize> = std::iter::successors(Some(first), on).collect();
-            Run {
-                previous: place(first).previous.filter(leads),
-                next: place(words[words.len() - 1]).next.filter(leads),
-                words,
-            }
+            let on = |i: &usize| place(*i).next.filter(is_missing);
+            self.run(std::iter::successors(Some(first), on).collect(), target)
         };
         self.here.on(page).filter(starts).map(run).collect()
     }
 
-    /// Whether nothing that stayed stands between two new lines, one below the other.
-    fn is_one_insertion(&self, last: usize, first: usize) -> bool {
-        let (above, below) = (&self.here.items[last], &self.here.items[first]);
-        if below.at.y <= above.at.y || !below.place.starts_line {
-            return false;
+    /// Words that follow each other, with their neighbours that lead to the page there.
+    fn run(&self, words: Vec<usize>, target: usize) -> Run {
+        let place = |i: usize| self.here.items[i].place;
+        let leads = |i: &usize| self.page_of(*i) == Some(target);
+        Run {
+            previous: place(words[0]).previous.filter(leads),
+            next: place(words[words.len() - 1]).next.filter(leads),
+            words,
         }
-        let between = |i: usize| {
-            let item = &self.here.items[i];
-            item.is_word() && !self.is_new(i) && item.at.y > above.at.y - 1.0 && item.at.y < below.at.y + 1.0
+    }
+
+    /// The parts of each block, by what tells their places. Runs, given from top to bottom, are one block if
+    /// one starts a line below another and nothing that is not new stands between them. If the two are near,
+    /// only words that stay divide them, and in one column only those in this column.
+    ///
+    /// Runs near each other are one part: if other text took the place where it began, its mark is enough. A
+    /// part further away, such as a footnote, may then tell the place. A part that only went to another page
+    /// has its marks there.
+    fn parts(
+        &self,
+        (page, target): (usize, usize),
+        stays: &HashSet<usize>,
+        runs: Vec<Run>,
+        belongs: impl Fn(usize) -> bool,
+    ) -> Vec<Vec<Run>> {
+        let mut known: Vec<usize> =
+            self.here.on(page).filter(|i| self.here.items[*i].is_word() && !self.is_new(*i)).collect();
+        known.sort_by(|a, b| self.here.items[*a].at.y.total_cmp(&self.here.items[*b].at.y));
+        let divides = |above: &Line, below: &Line, i: usize| {
+            let is_beside = above.shares_column(below) && !above.is_reached(below, &self.here.items[i]);
+            stays.contains(&i) && !is_beside
         };
-        !self.here.on(above.page).any(between)
+        let is_one = |above: &Line, below: &Line| {
+            let mut between = self.between(&known, above, below).peekable();
+            between.peek().is_none() || above.is_near(below) && !between.any(|i| divides(above, below, i))
+        };
+        let mut blocks: Vec<Vec<Part>> = Vec::new();
+        let mut ends: Vec<End> = Vec::new();
+        for run in runs {
+            let line = self.line(run.words[0]);
+            let starts_line = self.here.items[run.words[0]].place.starts_line;
+            let above = || ends.iter().filter(|end| starts_line && end.line.down < line.down);
+            let nearest = |a: &&End, b: &&End| a.line.down.total_cmp(&b.line.down);
+            let candidates = [
+                above().filter(|end| end.line.shares_column(&line)).max_by(nearest),
+                above().max_by(nearest),
+                above().filter(|end| end.is_new).max_by(nearest),
+            ];
+            let found = candidates.into_iter().flatten().find(|end| is_one(&end.line, &line));
+            let new = run.words.iter().filter(|i| self.is_new(**i)).count();
+            let moved = run.words.len() - new;
+            let new_words = run.words.chunk_by(|a, b| self.is_new(*a) == self.is_new(*b));
+            let own = new_words
+                .into_iter()
+                .find(|words| self.is_new(words[0]) && words.iter().any(|i| belongs(*i)));
+            let own = own.map(|words| self.run(words.to_vec(), target));
+            let last = run.words[run.words.len() - 1];
+            let place = match found {
+                // A page number that only moved on tells no place for the text beside it.
+                Some(end)
+                    if end.line.is_near(&line)
+                        && (end.line.shares_column(&line) || blocks[end.block][end.part].new > 0) =>
+                {
+                    let part = &mut blocks[end.block][end.part];
+                    part.new += new;
+                    part.moved += moved;
+                    part.own = part.own.take().or(own);
+                    [end.block, end.part]
+                }
+                _ => {
+                    let block = found.map_or(blocks.len(), |end| end.block);
+                    if block == blocks.len() {
+                        blocks.push(Vec::new());
+                    }
+                    blocks[block].push(Part { first: run, new, moved, own });
+                    [block, blocks[block].len() - 1]
+                }
+            };
+            ends.push(End {
+                line: self.line(last),
+                is_new: self.is_new(last),
+                block: place[0],
+                part: place[1],
+            });
+        }
+        blocks.into_iter().map(|parts| parts.into_iter().filter_map(Part::place).collect()).collect()
+    }
+
+    /// Which words stand between two lines or beside them, of words from top to bottom.
+    fn between<'i>(
+        &'i self,
+        words: &'i [usize],
+        above: &Line,
+        below: &Line,
+    ) -> impl Iterator<Item = usize> + 'i {
+        let down = |i: usize| self.here.items[i].at.y;
+        let [from, to] = [above.down - BESIDE, below.down + BESIDE];
+        let first = words.partition_point(|i| down(*i) <= from);
+        words[first..].iter().copied().take_while(move |i| down(*i) < to)
+    }
+
+    /// The line of a word.
+    fn line(&self, item: usize) -> Line {
+        let first = self.line_start(item);
+        let next = |i: &usize| {
+            self.here.items[*i].place.next.filter(|next| !self.here.items[*next].place.starts_line)
+        };
+        let words = || std::iter::successors(Some(first), next);
+        Line {
+            down: self.here.items[item].at.y,
+            left: self.here.items[first].area.left,
+            right: words().map(|i| self.here.items[i].area.right).fold(f32::MIN, f32::max),
+            size: self.here.word(item).map_or(0.0, |word| word.size),
+        }
     }
 
     fn spot(&self, run: &Run, target: usize) -> Option<Rect> {

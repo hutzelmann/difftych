@@ -1,0 +1,40 @@
+id = "plain-block-goes-partly-on"
+spec = "levels"
+scenario = "The end of a page is removed and some of its words go to the next page"
+source = ["before.tex", "after.tex"]
+
+# Two items at the end of the left column are gone. A phrase out of the middle of the second one stands on the
+# new page. Words before and behind it are gone, but all of this is one block: it has one place, below the last
+# line that stayed. The column beside it stays and does not divide it.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+changed = ["Water: a deep can lasts for one week.", "Pruning:", "above the third bud."]
+shifted = [{ text = "the gardener cuts all old wood", other_page = 2 }]
+
+[page.expect.after]
+spots = [[20, 72, 28, 86]]
+
+[[page]]
+before = 1
+after = 2
+status = "changed"
+
+# Nothing on page 1 tells where the title and the sentences went in: other words are gone there.
+[page.expect.before]
+unchanged = ["Roses", "They like a sunny wall and heavy soil.", "Old kinds bloom only once a year."]
+changed = ["Water: a deep can lasts for one week.", "Pruning:", "above the third bud."]
+any = [[65.8, 92.6, 195.6, 101.8]]
+
+[page.expect.after]
+changed = [
+  "Work in March",
+  "Before the leaves come,",
+  "and burns it.",
+  "Then every bed gets a barrow of compost.",
+]
+any = ["the gardener cuts all old wood"]

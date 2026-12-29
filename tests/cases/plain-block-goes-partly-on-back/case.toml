@@ -1,0 +1,37 @@
+id = "plain-block-goes-partly-on-back"
+spec = "levels"
+scenario = "The end of a page is removed and some of its words go to the next page"
+source = ["../plain-block-goes-partly-on/before.tex", "../plain-block-goes-partly-on/after.tex"]
+files = { before = "../plain-block-goes-partly-on/after.pdf", after = "../plain-block-goes-partly-on/before.pdf" }
+
+# The other way round the two items are new at the end of page 1, and a phrase in them comes from page 2.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+spots = [[20, 72, 28, 86]]
+
+[page.expect.after]
+changed = ["Water: a deep can lasts for one week.", "Pruning:", "above the third bud."]
+shifted = [{ text = "the gardener cuts all old wood", other_page = 2 }]
+
+[[page]]
+before = 2
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [
+  "Work in March",
+  "Before the leaves come,",
+  "and burns it.",
+  "Then every bed gets a barrow of compost.",
+]
+any = ["the gardener cuts all old wood"]
+
+[page.expect.after]
+changed = ["Water: a deep can lasts for one week.", "Pruning:", "above the third bud."]
+any = [[65.8, 92.6, 195.6, 101.8]]
