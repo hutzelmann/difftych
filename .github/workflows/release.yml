@@ -1,0 +1,29 @@
+name: release
+# Builds the program for Linux and puts it into a draft of a release. A person publishes it.
+on:
+  push: { tags: ["v*"] }
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read }
+    steps:
+      # Actions are pinned to commits, since a tag can be moved.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # Stops when the tag is not the version in Cargo.toml. Builds in a container with the pinned Rust.
+      - run: .github/release/archive.sh "$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: archive, path: target/archive/, if-no-files-found: error }
+  # On its own, so that nothing that was built runs where a release can be written.
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: archive, path: archive }
+      - run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes "" archive/*
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }

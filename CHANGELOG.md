@@ -16,6 +16,7 @@ What changed for those who use difftych, the newest version first.
 - `compare` says in `light` for each pair it lists whether its pages are to be dimmed or, for example because changes
   light most of a page, not. These are the values that the list of `pictures` has.
 - The form of `difftych --version` is promised: one line, `difftych X.Y.Z`.
+- A release has the built program for Linux x86-64 with glibc 2.31 or newer, with a file of SHA-256 sums.
 
 ## 0.1.1
 

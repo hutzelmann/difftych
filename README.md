@@ -43,14 +43,34 @@ LibreOffice.
 
 ## Installation
 
-So far there is only the way from source. You need Rust 1.92 or newer, best through [rustup](https://rustup.rs):
+difftych is tested on Linux only. [CHANGELOG.md](CHANGELOG.md) says what each version brought.
+
+### The built program
+
+For Linux on x86-64 with glibc 2.31 or newer, such as Debian 11, Ubuntu 20.04 and all later ones, but not
+Alpine. Fetch it with its checksum, and unpack it only if the check says `OK`:
+
+```sh
+curl -fLO https://github.com/hutzelmann/difftych/releases/latest/download/difftych-x86_64-linux.tar.gz
+curl -fLO https://github.com/hutzelmann/difftych/releases/latest/download/SHA256SUMS
+sha256sum -c SHA256SUMS
+tar -xzf difftych-x86_64-linux.tar.gz
+install -D difftych-x86_64-linux/difftych ~/.local/bin/difftych
+```
+
+`~/.local/bin` must be in your `PATH`; then `difftych --version` should answer. For a certain version write
+`download/v0.2.0` instead of `latest/download`. The checksum tells whether the file arrived whole, not who made
+it. Who passes the program on must pass on the licence texts beside it too.
+
+### From source
+
+You need Rust 1.92 or newer, best through [rustup](https://rustup.rs):
 
 ```sh
 cargo install --git https://github.com/hutzelmann/difftych --locked difftych-cli
 ```
 
-This takes a few minutes. Afterwards `difftych --version` should answer. difftych is tested on Linux only.
-[CHANGELOG.md](CHANGELOG.md) says what each version brought.
+This takes a few minutes. Afterwards `difftych --version` should answer.
 
 To have the source too, with the example below:
 

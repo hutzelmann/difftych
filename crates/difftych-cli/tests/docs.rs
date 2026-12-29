@@ -12,6 +12,8 @@ const RESULT: &str = "docs/result-format.md";
 const DOCUMENTS: [&str; 3] = [README, PROGRAMS, RESULT];
 /// The documents show this case.
 const CASE: &str = "tests/cases/plain-centred-item-flows";
+/// What a release has for those who do not build.
+const ARCHIVE: &str = "difftych-x86_64-linux.tar.gz";
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -84,7 +86,17 @@ fn every_command_runs_as_written() {
                 assert!(line.starts_with("git ") || line.ends_with(env!("CARGO_PKG_NAME")), "{line}");
                 continue;
             }
-            if line == "cd difftych" {
+            // The same for the built program; `.github/release/archive.sh` makes and tries the files.
+            if line.starts_with("curl ") {
+                let start = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest/download/");
+                let file = line.rsplit_once(start).expect("an address of a release").1;
+                assert!([ARCHIVE, "SHA256SUMS"].contains(&file), "{line}");
+                continue;
+            }
+            if ["sha256sum -c SHA256SUMS", &format!("tar -xzf {ARCHIVE}")].contains(&line)
+                || line.starts_with("install -D ")
+                || line == "cd difftych"
+            {
                 continue;
             }
             assert!(line.starts_with("difftych "), "{document}: {line}");

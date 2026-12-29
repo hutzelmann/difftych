@@ -103,19 +103,35 @@ There are two numbers, and they rise on their own:
 
 ## A release
 
-So far a release is source only: a tag, from which `cargo install --git` builds. Nothing goes to
-crates.io (`publish = false`).
+A release is a tag, from which `cargo install --git` builds, with the built program for Linux x86-64. Nothing
+goes to crates.io (`publish = false`).
 
 1. Set `version` in `Cargo.toml` and in the example of `docs/result-format.md`, and run
    `cargo update --workspace --offline`.
 2. Write in `CHANGELOG.md` what changed for users.
 3. Compare further private documents with the last version.
 4. Run `cargo xtask check` where `openspec/local.md` is. Its last lines must name nothing as skipped.
+   Make the archive once as below.
 5. Commit, push, and wait until CI passes on that commit.
-6. Tag it `v` and the version, as in `v0.1.0`, push the tag, and make a release on GitHub with the part
-   of `CHANGELOG.md`.
+6. Tag it `v` and the version, as in `v0.1.0`, and push the tag. `.github/workflows/release.yml` then builds the
+   archive and puts it with `SHA256SUMS` into a draft of a release. It stops when the tag is not the version in
+   `Cargo.toml`. If it fails for another reason, run it again; delete a draft it left first.
+7. Write the part of `CHANGELOG.md` into the draft and publish it. Nobody else sees it before.
 
-Whoever gives away a **built program** must put three files beside it, since licences ask for it:
+`.github/release/archive.sh` does all but the draft, here as on GitHub. It needs `jq` and
+Docker or Podman, takes a few minutes, and leaves both files in `target/archive`:
+
+```sh
+.github/release/archive.sh v0.1.0
+```
+
+It builds in a container with an old glibc, since the program runs only with that one or a newer one. The image
+is pinned; a new Rust in `rust-toolchain.toml` needs its own, and the script stops until it has it. It also stops
+when the program needs a newer glibc than `README.md` says or holds a path of the computer that built it, and
+tries the packed program on a case.
+
+Whoever gives away a **built program** must put these files beside it, since licences ask for it. The archive
+has them:
 
 - `LICENSE`
 - `THIRD-PARTY-LICENSES.txt`
