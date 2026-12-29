@@ -198,7 +198,8 @@ impl<'s, 'a> Links<'s, 'a> {
         let start = self.way(*first.0, *first.1);
         let ends = (self.sides.before.word(*last.0), self.sides.after.word(*last.1));
         let end = ends.0.zip(ends.1).map_or(start, |(old, new)| apart(old.end, new.end));
-        let by = if far(end) < far(start) { end } else { start };
+        let length = |by: [f32; 2]| by[0].abs() + by[1].abs();
+        let by = if length(end) < length(start) { end } else { start };
         if !keeps.before {
             before.iter().for_each(|item| self.part_before(*item));
         }

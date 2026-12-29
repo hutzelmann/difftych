@@ -128,15 +128,16 @@ difftych pictures before.pdf after.pdf --to pictures --layout all --format png -
 ## Numbers that only count on
 
 A new page raises all later page numbers. Such numbers would light up on every page and hide what
-matters. So three rules leave them unmarked. A note names the old and the new numbers.
+matters. So four rules leave them unmarked. A note names the old and the new numbers.
 
 | Rule | What it leaves out |
 | --- | --- |
 | `page-numbers` | printed page numbers that moved on with their page, also in a table of contents and as "3 of 12" |
 | `citations` | citations such as "[4]" that still name the same work after the list of references got other numbers |
 | `references` | "??" that became a number, or the other way round, as LaTeX writes it between two runs |
+| `list-numbers` | numbers and letters of list items, such as "3.", "b)" or "(iv)", that counted on since an item above them was added or removed |
 
-All other numbers are marked, also those of tasks, figures and sections. To have the numbers of a rule marked
+All other numbers are marked, also those of tasks such as "Task 3", figures and headings. To have the numbers of a rule marked
 too, switch it off:
 
 ```sh

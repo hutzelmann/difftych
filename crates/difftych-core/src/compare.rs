@@ -29,6 +29,7 @@ pub enum Rule {
     PageNumbers,
     Citations,
     References,
+    ListNumbers,
 }
 
 #[derive(Debug, Clone, PartialEq)]

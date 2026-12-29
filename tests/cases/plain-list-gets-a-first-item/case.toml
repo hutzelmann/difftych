@@ -1,0 +1,29 @@
+id = "plain-list-gets-a-first-item"
+spec = "noise-rules"
+scenario = "An item is put before a numbered list"
+source = ["before.tex", "after.tex"]
+
+# The new item comes with its number. All others go one line down with theirs, which count on.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["1", "2", "3", "4"], after = ["2", "3", "4", "5"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "1. Weigh the plums and halve them.", by = [0, 19.92] },
+  { text = "2. Stir in sugar until it melts.", by = [0, 19.92] },
+  { text = "3. Boil the mash for ten minutes.", by = [0, 19.92] },
+  { text = "4. Fill the jars up to the rim.", by = [0, 19.92] },
+]
+spots = [[28, 20, 37, 34]]
+
+[page.expect.after]
+changed = ["1. Rinse every jar in hot water."]
+shifted = [
+  { text = "2. Weigh the plums and halve them.", by = [0, 19.92] },
+  { text = "3. Stir in sugar until it melts.", by = [0, 19.92] },
+  { text = "4. Boil the mash for ten minutes.", by = [0, 19.92] },
+  { text = "5. Fill the jars up to the rim.", by = [0, 19.92] },
+]

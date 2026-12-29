@@ -10,7 +10,8 @@ start it this way.
 ### Requirement: Comparing
 `difftych compare <before.pdf> <after.pdf>` SHALL write the result to standard output and nothing
 else. `--shift-limit <pt>` SHALL set the shift limit and `--without-rule <name>` SHALL switch a
-noise rule off: `page-numbers`, `citations` or `references`. `--pair <before>:<after>` SHALL name
+noise rule off: `page-numbers`, `citations`, `references` or
+`list-numbers`. `--pair <before>:<after>` SHALL name
 two pages that belong together, counted from 1, and MAY be given several times. The program SHALL
 need no network and SHALL write no file the caller did not name.
 

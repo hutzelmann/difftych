@@ -46,7 +46,7 @@ drawing without effect, other font names, rounding of positions.
   the other program
 
 ### Requirement: Named rules
-Page numbers, citation numbers and resolved references SHALL count as unchanged and SHALL be named
+Page numbers, citation numbers, numbers of list items and resolved references SHALL count as unchanged and SHALL be named
 in a note with the old and the new text. Each rule SHALL have a name and a switch. A rule SHALL hide
 only what it names, so another difference on the same page still counts. All rules are on unless the
 caller switches them off.
@@ -314,3 +314,50 @@ changed SHALL be changed.
   numbers of the list do not go up from line to line, or have decimals
 - **THEN** these numbers are changed
 - **TEST** `crates/difftych-core/tests/contents.rs::numbers_in_a_list_of_prices_do_not_count_on`
+
+### Requirement: Numbers of items that count on
+`list-numbers` SHALL cover the number in front of an item of a list, such as "3.", "b)" or "(iv)", when the item has
+another number only because items above it were added or removed. The number SHALL belong to its item: it moves with
+it, and that of an item that was added or removed is changed.
+
+#### Scenario: An item is put before a numbered list
+- **WHEN** a list with the numbers 1 to 4 gets a new first item, so that the others are 2 to 5 now
+- **THEN** the new item is changed with its number, the others are only shifted with theirs, and a note names the
+  numbers
+
+#### Scenario: The first item of a numbered list is removed
+- **WHEN** the first of five items goes, so that the others are 1 to 4 now
+- **THEN** this item is changed with its number, and the others are only shifted with theirs
+
+#### Scenario: An item is put into a list with letters
+- **WHEN** a list from a) to d) gets a new item c)
+- **THEN** the new item is changed with its letter, a) and b) are unchanged, and the two behind it are only shifted
+
+#### Scenario: An item is taken out of a list with letters
+- **WHEN** a list from a) to e) loses item c)
+- **THEN** this item is changed with its letter, a) and b) are unchanged, and the two behind it are only shifted
+
+#### Scenario: A list with Roman numbers gets an item
+- **WHEN** a list from (i) to (iv) gets a new first item
+- **THEN** the new item is changed with its number, and the others are only shifted with theirs
+
+### Requirement: Numbers of items that did more than count on
+A number of an item that changed SHALL be changed unless its list begins with the same number before and after,
+counts on one by one up to the item, and keeps the order of its items. The numbers of headings, which are larger than
+the text of their page, SHALL NOT be covered by `list-numbers`.
+
+#### Scenario: A list gets an item and skips a number
+- **WHEN** a list gets a new first item, and its numbers are 1, 2, 3, 5 and 6 now
+- **THEN** 5 and 6 are changed, and 2 and 3 count on
+
+#### Scenario: The numbers of a list become letters
+- **WHEN** a list from 1. to 3. gets a new first item and has letters from a) to d) now
+- **THEN** all letters are changed
+
+#### Scenario: Items side by side go below each other
+- **WHEN** the items a) and b) stand side by side, near to each other, and stand below each other now
+- **THEN** no number is changed, and no note names one
+
+#### Scenario: Numbers of a list with the rule switched off
+- **WHEN** a list gets a new first item and the caller switched the rule off
+- **THEN** the last number, which no item had before, is changed

@@ -16,7 +16,7 @@
 //!    one, single words between words that have a partner, formulas whose spaces stretched with their line,
 //!    and lines with dots, whose title tells what dots and number belong to,
 //! 8. `noise`: numbers that only counted on, by the rules `references`, `citations` and `page_numbers`
-//!    and the `slots` they stand in,
+//!    and the `slots` they stand in, and by `list_numbers`,
 //! 9. `rules`, `borders`, `heads`, `parts`: the lines of tables, by the rows and columns they belong to,
 //!    also a single line below a head and the lines on the next page,
 //! 10. `stripes`: the grounds of rows, which alternate when a row was added,
@@ -46,6 +46,7 @@ mod labels;
 mod leaders;
 mod lines;
 mod links;
+mod list_numbers;
 mod marks;
 mod noise;
 mod notes;

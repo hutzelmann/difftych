@@ -1,0 +1,29 @@
+id = "plain-list-with-roman-numbers-gets-an-item"
+spec = "noise-rules"
+scenario = "A list with Roman numbers gets an item"
+source = ["before.tex", "after.tex"]
+
+# The numbers end at one place, whatever their width, so they go straight down with their items.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["(i)", "(ii)", "(iii)", "(iv)"], after = ["(ii)", "(iii)", "(iv)", "(v)"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "(i) Take the wheel off the frame.", by = [0, 19.92] },
+  { text = "(ii) Lift the tyre with two levers.", by = [0, 19.92] },
+  { text = "(iii) Pump some air into the tube.", by = [0, 19.92] },
+  { text = "(iv) Look for bubbles under water.", by = [0, 19.92] },
+]
+spots = [[25, 20, 37, 34]]
+
+[page.expect.after]
+changed = ["(i) Turn the bicycle upside down."]
+shifted = [
+  { text = "(ii) Take the wheel off the frame.", by = [0, 19.92] },
+  { text = "(iii) Lift the tyre with two levers.", by = [0, 19.92] },
+  { text = "(iv) Pump some air into the tube.", by = [0, 19.92] },
+  { text = "(v) Look for bubbles under water.", by = [0, 19.92] },
+]

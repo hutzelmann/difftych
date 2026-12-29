@@ -138,6 +138,7 @@ pub fn settings(arguments: &Compare, before: &Side<'_>, after: &Side<'_>) -> Res
         Rule::PageNumbers => difftych_core::Rule::PageNumbers,
         Rule::Citations => difftych_core::Rule::Citations,
         Rule::References => difftych_core::Rule::References,
+        Rule::ListNumbers => difftych_core::Rule::ListNumbers,
     };
     // In which order the options came, and how often, has no say.
     let without: BTreeSet<_> = arguments.without_rule.iter().map(rule).collect();

@@ -113,6 +113,7 @@ enum Rule {
     PageNumbers,
     Citations,
     References,
+    ListNumbers,
 }
 
 /// Why nothing was written.

@@ -4,8 +4,8 @@ scenario = "An item is removed from a numbered list"
 source = ["before.tex", "after.tex"]
 
 # Item 3 is gone. Every item below it gets a lower number and moves up by one line; the first item
-# of page 2 goes back to page 1. A number may belong to its item, which has another one now, or to its
-# place, where it stayed; both are right. The box is the place of the last number, 16, which is gone.
+# of page 2 goes back to page 1. The numbers only count on, so each belongs to its item and moves with it, also
+# the last one, 16, which is 15 now. The number 3 goes with its item.
 [[page]]
 before = 1
 after = 1
@@ -13,10 +13,11 @@ status = "changed"
 
 [page.expect.before]
 rest = "shifted"
-unchanged = ["Water the apple bed in the morning.", "Water the birch bed in the morning."]
-changed = ["Water the cedar bed in the morning."]
-any = ["1.", "2.", "3.", "4.", "5.", "6.", "7.", "8."]
+unchanged = ["1.", "2.", "Water the apple bed in the morning.", "Water the birch bed in the morning."]
+changed = ["3.", "Water the cedar bed in the morning."]
 shifted = [
+  { text = "4.", by = [0, -11.96] },
+  { text = "8.", by = [0, -11.96] },
   { text = "Water the daisy bed in the morning.", by = [0, -11.96] },
   { text = "Water the fern bed in the morning.", by = [0, -11.96] },
   { text = "Water the hazel bed in the morning.", by = [0, -11.96] },
@@ -24,9 +25,10 @@ shifted = [
 
 [page.expect.after]
 rest = "shifted"
-unchanged = ["Water the apple bed in the morning.", "Water the birch bed in the morning."]
-any = ["1.", "2.", "3.", "4.", "5.", "6.", "7.", "8.", [30, 42, 48, 72]]
+unchanged = ["1.", "2.", "Water the apple bed in the morning.", "Water the birch bed in the morning."]
+any = [[24, 42, 48, 72]]
 shifted = [
+  { text = "8.", other_page = 2 },
   { text = "Water the daisy bed in the morning.", by = [0, -11.96] },
   { text = "Water the fern bed in the morning.", by = [0, -11.96] },
   { text = "Water the hazel bed in the morning.", by = [0, -11.96] },
@@ -36,13 +38,14 @@ shifted = [
 [[page]]
 before = 2
 after = 2
-status = "changed"
+status = "shifted"
 
 [page.expect.before]
 rest = "shifted"
-changed = ["16."]
-any = ["9.", "10.", "11.", "12.", "13.", "14.", "15."]
 shifted = [
+  { text = "9.", other_page = 1 },
+  { text = "10.", by = [0, -11.96] },
+  { text = "16.", by = [0, -11.96] },
   { text = "Water the iris bed in the morning.", other_page = 1 },
   { text = "Water the juniper bed in the morning.", by = [0, -11.96] },
   { text = "Water the maple bed in the morning.", by = [0, -11.96] },
@@ -51,8 +54,9 @@ shifted = [
 
 [page.expect.after]
 rest = "shifted"
-any = ["9.", "10.", "11.", "12.", "13.", "14.", "15.", [42, 93, 46, 105]]
 shifted = [
+  { text = "9.", by = [0, -11.96] },
+  { text = "15.", by = [0, -11.96] },
   { text = "Water the juniper bed in the morning.", by = [0, -11.96] },
   { text = "Water the maple bed in the morning.", by = [0, -11.96] },
   { text = "Water the pear bed in the morning.", by = [0, -11.96] },

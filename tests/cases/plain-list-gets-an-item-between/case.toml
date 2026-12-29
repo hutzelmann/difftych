@@ -1,0 +1,27 @@
+id = "plain-list-gets-an-item-between"
+spec = "noise-rules"
+scenario = "An item is put into a list with letters"
+source = ["before.tex", "after.tex"]
+
+# What stands above the new item stays.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["c)", "d)"], after = ["d)", "e)"] }]
+
+[page.expect.before]
+unchanged = ["a) Pick a flat spot out of the wind.", "b) Lay the poles beside the tent."]
+shifted = [
+  { text = "c) Hammer four pegs into the ground.", by = [0, 19.92] },
+  { text = "d) Pull all ropes until they hold.", by = [0, 19.92] },
+]
+spots = [[28, 60, 37, 74]]
+
+[page.expect.after]
+unchanged = ["a) Pick a flat spot out of the wind.", "b) Lay the poles beside the tent."]
+changed = ["c) Spread a sheet over wet grass."]
+shifted = [
+  { text = "d) Hammer four pegs into the ground.", by = [0, 19.92] },
+  { text = "e) Pull all ropes until they hold.", by = [0, 19.92] },
+]

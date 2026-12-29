@@ -1,0 +1,34 @@
+id = "plain-list-gets-a-first-item-rule-off"
+spec = "noise-rules"
+scenario = "Numbers of a list with the rule switched off"
+source = ["../plain-list-gets-a-first-item/before.tex", "../plain-list-gets-a-first-item/after.tex"]
+files = { before = "../plain-list-gets-a-first-item/before.pdf", after = "../plain-list-gets-a-first-item/after.pdf" }
+args = ["--without-rule", "list-numbers"]
+
+# Nothing ties the numbers to their items now. The numbers 1 to 4 stand on both pages at the same places, so only
+# the 5 is new. The boxes are the places of the first number and of the last one.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+unchanged = ["1.", "2.", "3.", "4."]
+shifted = [
+  { text = "Weigh the plums and halve them.", by = [0, 19.92] },
+  { text = "Stir in sugar until it melts.", by = [0, 19.92] },
+  { text = "Boil the mash for ten minutes.", by = [0, 19.92] },
+  { text = "Fill the jars up to the rim.", by = [0, 19.92] },
+]
+spots = [[37, 20, 47, 34], [37, 80, 47, 94]]
+
+[page.expect.after]
+unchanged = ["1.", "2.", "3.", "4."]
+changed = ["Rinse every jar in hot water.", "5."]
+shifted = [
+  { text = "Weigh the plums and halve them.", by = [0, 19.92] },
+  { text = "Stir in sugar until it melts.", by = [0, 19.92] },
+  { text = "Boil the mash for ten minutes.", by = [0, 19.92] },
+  { text = "Fill the jars up to the rim.", by = [0, 19.92] },
+]

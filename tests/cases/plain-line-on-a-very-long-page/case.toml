@@ -8,9 +8,8 @@ before = 1
 after = 1
 status = "changed"
 
-# Lines 1 to 5 stay, a line goes in below them, and the 215 others move down by one line. A number may
-# belong to its line, which has another one now, or to its place, where it stayed; both are right.
-# The boxes are the column of the numbers.
+# Lines 1 to 5 stay, a line goes in below them, and the 215 others move down by one line. The numbers
+# only count on, so each may go with its line. The boxes are the column of the numbers.
 [page.expect.before]
 rest = "shifted"
 unchanged = ["Bed b1 grows well", "Bed b2 grows well", "Bed b3 grows well", "Bed b4 grows well", "Bed b5 grows well"]
@@ -22,7 +21,7 @@ shifted = [
   { text = "Bed b219 grows well", by = [0, 11.96] },
   { text = "Bed b220 grows well", by = [0, 11.96] },
 ]
-spots = [[37, 68, 45, 95]]
+spots = [[17, 68, 45, 95]]
 
 [page.expect.after]
 rest = "shifted"

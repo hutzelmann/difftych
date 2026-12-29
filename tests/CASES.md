@@ -154,6 +154,7 @@ Those of the first table were wrong when they were found; `waiting.toml` lists t
 | The lines of a single cell light up when it gets a neighbour | `plain-table-with-one-cell-gets-a-row` |
 | Lines of a table light up when two rows or columns change places | `plain-table-rows-swapped`, `plain-rows-swapped-below-a-near-table` |
 | The note on another order names a few words that two rewritten paragraphs share by chance | `plain-phrase-in-two-paragraphs`; a row that did move: `plain-contents-rows-swapped` |
+| The last number of a list lights up when an item is added, and the number of the new item does not | `plain-list-gets-a-first-item`, `plain-list-gets-a-first-item-back`, `plain-list-gets-an-item-between`, `plain-list-gets-an-item-between-back`, `plain-list-with-roman-numbers-gets-an-item`, `plain-numbered-item-removed`; what must stay marked: `plain-list-skips-a-number`, `plain-list-gets-letters-and-an-item`, `plain-list-gets-a-first-item-rule-off` |
 | The lines of a table that was made wider or higher have no mark | `plain-table-wider-without-words`, `plain-table-wider-while-a-row-leaves`, `plain-table-rows-get-higher`, `plain-two-tables-with-the-same-columns` |
 | The upright line beside a removed row has no mark where cells stand a little higher than the others | `plain-row-with-raised-cells-removed` |
 | A small bullet lights up at an item that stayed and not at the new one | `plain-impress-bullet-added` |

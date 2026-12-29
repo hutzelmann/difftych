@@ -193,7 +193,7 @@ Notes about the whole result:
 | `font-size` | many pages changed for one reason: another size of the font | `before` and `after` in pt; `pages` |
 | `producer` | another program wrote the PDF | `before` and `after` as texts |
 
-`rule` is `page-numbers`, `citations` or `references`.
+`rule` is `page-numbers`, `citations`, `references` or `list-numbers`. New rules may come without a new `version`.
 
 ## Links, bookmarks and metadata
 

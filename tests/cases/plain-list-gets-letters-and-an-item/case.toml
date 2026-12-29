@@ -1,0 +1,27 @@
+id = "plain-list-gets-letters-and-an-item"
+spec = "noise-rules"
+scenario = "The numbers of a list become letters"
+source = ["before.tex", "after.tex"]
+
+# A new item comes in, but each number also became a letter.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["1.", "2.", "3."]
+shifted = [
+  { text = "Mow the lawn on dry days.", by = [0, 19.92] },
+  { text = "Rake the leaves into a heap.", by = [0, 19.92] },
+  { text = "Cut the hedge before March.", by = [0, 19.92] },
+]
+
+[page.expect.after]
+changed = ["a) Sharpen all blades in winter.", "b)", "c)", "d)"]
+shifted = [
+  { text = "Mow the lawn on dry days.", by = [0, 19.92] },
+  { text = "Rake the leaves into a heap.", by = [0, 19.92] },
+  { text = "Cut the hedge before March.", by = [0, 19.92] },
+]

@@ -1,0 +1,20 @@
+id = "plain-list-side-by-side-goes-below"
+spec = "noise-rules"
+scenario = "Items side by side go below each other"
+source = ["before.tex", "after.tex"]
+
+# Item b) stood 11 pt behind a) in one row and now begins the next line. No letter differs, and a) stays in place.
+# All of b) goes along, its label too, so it is only shifted. The row now breaks before b).
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = ["reflowed"]
+
+[page.expect.before]
+unchanged = ["a) Draw two birds."]
+shifted = ["b) Tell what they eat in cold winters."]
+
+[page.expect.after]
+unchanged = ["a) Draw two birds."]
+shifted = ["b) Tell what they eat in cold winters."]

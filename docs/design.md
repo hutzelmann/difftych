@@ -103,6 +103,13 @@ start difftych, read its answer and show it in their own way.
   list may stand on any page, so if citations differ all pages are read.
   Known limit: steps written as "[1]" and "[2]" below each other look like such a list, so without links
   a renumbered citation before them is marked.
+- **The number of an item goes with its item.** After a new first item each number stands where the same one stood,
+  so by place the last one is new and that of the new item is not. A list that begins with the same number and counts
+  on one by one on both sides leaves items that came or went as the only reason for another number. An item is the
+  same if a third of the words of its first line went along; between two such items those written anew go one for one.
+  Known limits: if items also changed their order, or a list does not begin with the same number, its numbers stay
+  matched by place. A heading such as "2. Methods" in the size of the text is taken for an item. Numbers without a
+  sign behind them, or with more than one part as "2.1.", are not looked at.
 - **A number beside a word is no page number**, as in "Task 3" on page 3, unless the word is one such
   as "page" or "of". Another word before the number of a footer makes it count as changed.
   Known limit: "side" is the Danish and Norwegian word for page, so in English a header "Side 2" that

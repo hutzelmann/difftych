@@ -1,0 +1,30 @@
+id = "plain-list-gets-a-first-item-back"
+spec = "noise-rules"
+scenario = "The first item of a numbered list is removed"
+source = ["../plain-list-gets-a-first-item/before.tex", "../plain-list-gets-a-first-item/after.tex"]
+files = { before = "../plain-list-gets-a-first-item/after.pdf", after = "../plain-list-gets-a-first-item/before.pdf" }
+
+# The other way round the first item goes, and its number with it.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3", "4", "5"], after = ["1", "2", "3", "4"] }]
+
+[page.expect.before]
+changed = ["1. Rinse every jar in hot water."]
+shifted = [
+  { text = "2. Weigh the plums and halve them.", by = [0, -19.92] },
+  { text = "3. Stir in sugar until it melts.", by = [0, -19.92] },
+  { text = "4. Boil the mash for ten minutes.", by = [0, -19.92] },
+  { text = "5. Fill the jars up to the rim.", by = [0, -19.92] },
+]
+
+[page.expect.after]
+shifted = [
+  { text = "1. Weigh the plums and halve them.", by = [0, -19.92] },
+  { text = "2. Stir in sugar until it melts.", by = [0, -19.92] },
+  { text = "3. Boil the mash for ten minutes.", by = [0, -19.92] },
+  { text = "4. Fill the jars up to the rim.", by = [0, -19.92] },
+]
+spots = [[28, 20, 37, 34]]

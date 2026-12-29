@@ -10,7 +10,7 @@ use super::items::Side;
 use super::leaders::Entries;
 use super::links::Links;
 use super::slots::Slots;
-use super::{citations, page_numbers, references};
+use super::{citations, list_numbers, page_numbers, references};
 use crate::compare::{Rule, Settings};
 use crate::pages::Running;
 use crate::result::{Note, Sides, Value};
@@ -64,6 +64,9 @@ pub fn ignore(
             known.ignore(links, (facts, &slots), pairs, &mut found);
         }
     }
+    if is_on(Rule::ListNumbers) {
+        list_numbers::ignore(links, facts, &mut found);
+    }
     found
 }
 
@@ -106,7 +109,7 @@ fn said(rule: Rule, side: &Side<'_>, words: &[usize]) -> String {
     let bare = match rule {
         Rule::PageNumbers => parts(&all).1,
         Rule::Citations => all.find('[').zip(all.rfind(']')).map_or("", |(from, to)| &all[from..=to]),
-        Rule::References => "",
+        Rule::References | Rule::ListNumbers => "",
     };
     if bare.is_empty() { all } else { bare.to_owned() }
 }
@@ -159,6 +162,7 @@ fn note(rule: Rule, numbers: Vec<Number>, pages: Vec<usize>) -> Note {
         Rule::PageNumbers => ("renumbered", "page numbers moved on"),
         Rule::Citations => ("renumbered", "citations have other numbers"),
         Rule::References => ("reference-resolved", "references were filled in or lost"),
+        Rule::ListNumbers => ("renumbered", "numbers of a list counted on"),
     };
     let named = numbers.iter().take(NAMED).map(|(old, new)| format!("{old} → {new}"));
     let mut text = match pages.len() {

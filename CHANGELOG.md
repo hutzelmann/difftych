@@ -9,6 +9,10 @@ What changed for those who use difftych, the newest version first.
   of the word.
 - Fixed: the note `reordered` named a few words such as "the end of the" as moved, when two paragraphs that were
   written anew had them in common by chance.
+- A new rule `list-numbers`: when an item of a numbered list is added or removed, the numbers behind it go with their
+  items, and a note `renumbered` names them. Before, the last number of the list was marked and that of the new item
+  was not. This holds for "3.", "b)" and "(iv)"; a number that was skipped is marked. `--without-rule list-numbers`
+  switches it off.
 
 ## 0.1.1
 
