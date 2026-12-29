@@ -9,7 +9,8 @@ The rules for the code are in [AGENTS.md](AGENTS.md). They hold for people and c
 - optional: [OpenSpec](https://github.com/Fission-AI/OpenSpec) to validate the specs,
   `pdflatex` and `mutool` to build new cases, Poppler to look for private words inside PDFs
 
-Then `cargo xtask check` must pass. What is optional and missing is named and left out.
+Then `cargo xtask check` must pass. What is optional and missing is left out, and the last lines name it
+as skipped.
 After adding a dependency or a crate run `cargo update --workspace --offline` first, so that
 `Cargo.lock` fits; otherwise the check stops before it starts.
 
@@ -40,7 +41,8 @@ crate comes without a licence text, the command says where to name it.
   it; for a PDF or a case the crates whose tests read it; for `README.md` and `docs/` the program.
   Other documents need no build. A file it cannot place, `Cargo.toml` for one, makes it run
   everything. At the end it says what it left out.
-- **Before a commit lands**: `cargo xtask check`, once. CI runs the same.
+- **Before a commit lands**: `cargo xtask check`, once. CI runs the same without the private
+  words, and builds everything with the oldest Rust that `Cargo.toml` promises.
 - **Before a release** maintainers compare further private documents with the last version.
 
 ## Private words
@@ -57,10 +59,15 @@ the list below the heading `## Private words`:
 ## Public author
 
 - Name <address>
+
+## Public address
+
+- https://example.org/name/repository
 ```
 
 It also reads author and committer of every commit. The one name and address below
-`## Public author`, if given, may stand there, and only there.
+`## Public author`, if given, may stand there, and only there. The one address below
+`## Public address`, if given, is that of the repository. It may stand anywhere, but only as a whole.
 
 In a PDF, earlier versions included, it searches the file, its packed streams and the text Poppler
 reads from it. It leaves out the binary data of embedded fonts and images, where a short word turns
@@ -69,8 +76,44 @@ up by chance.
 Contents without a find are noted in the build folder and not searched again until the list, the
 checks or Poppler change.
 
-Without that file the check says so and passes. It sees a commit message only after the commit, so
+Without that file nothing is searched. The check then ends without an error, since nobody else has the
+list, and says `SKIPPED private words`. It sees a commit message only after the commit, so
 run it again before pushing.
+
+## Versions
+
+There are two numbers, and they rise on their own:
+
+- **The program**, `version` in `Cargo.toml`. As long as it begins with 0, the second number rises when
+  options, defaults or the result format change in a way that others must follow, or when many answers
+  change. The third rises for everything else. Any version may mark a page better than the one before,
+  so the same marks are promised only within one version.
+- **The result format**, `version` in the JSON, one for `compare` and one for `pictures`. It rises when a
+  program that reads the JSON would go wrong, as [result-format.md](docs/result-format.md) says. New
+  fields and new codes of notes do not raise it. When it rises, the second number of the program does too,
+  and `CHANGELOG.md` says what readers must change.
+
+## A release
+
+So far a release is source only: a tag, from which `cargo install --git` builds. Nothing goes to
+crates.io (`publish = false`).
+
+1. Set `version` in `Cargo.toml` and in the example of `docs/result-format.md`, and run
+   `cargo update --workspace --offline`.
+2. Write in `CHANGELOG.md` what changed for users.
+3. Compare further private documents with the last version.
+4. Run `cargo xtask check` where `openspec/local.md` is. Its last lines must name nothing as skipped.
+5. Commit, push, and wait until CI passes on that commit.
+6. Tag it `v` and the version, as in `v0.1.0`, push the tag, and make a release on GitHub with the part
+   of `CHANGELOG.md`.
+
+Whoever gives away a **built program** must put three files beside it, since licences ask for it:
+
+- `LICENSE`
+- `THIRD-PARTY-LICENSES.txt`
+- `COPYRIGHT-library.html`, the notices of the standard library of Rust. It must come from the Rust that
+  built the program: `$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html`. Some packages of
+  Linux systems leave it out; the Rust of rustup has it.
 
 ## How a change goes through OpenSpec
 

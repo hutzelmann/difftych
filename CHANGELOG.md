@@ -1,0 +1,19 @@
+# Changelog
+
+What changed for those who use difftych, the newest version first.
+
+## 0.1.0
+
+The first version. It installs from source and is tested on Linux.
+
+- `difftych compare` writes what changed between two PDFs as JSON, in version 1 of the
+  [result format](docs/result-format.md).
+- `difftych pictures` draws the pages that differ as WebP or PNG.
+- Words, formulas, tables, drawings and images are unchanged, only shifted or changed. Pages are matched
+  also when some were added, removed, moved or split.
+- Page numbers, citations and references that only count on get a note instead of a mark. Each rule can be
+  switched off.
+- Links, bookmarks, title, author and the values of form fields are compared too.
+- Limits for time and memory end the work with a message.
+
+What it cannot do yet is under [known limits](README.md#known-limits).

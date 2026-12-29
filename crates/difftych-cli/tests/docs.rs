@@ -78,6 +78,15 @@ fn every_command_runs_as_written() {
                 assert!(root().join(package).join("Cargo.toml").exists(), "{line}");
                 continue;
             }
+            // Fetching needs the network; so only the address is looked at.
+            if line.starts_with("cargo install --git ") || line.starts_with("git clone ") {
+                assert!(line.split(' ').any(|word| word == env!("CARGO_PKG_REPOSITORY")), "{line}");
+                assert!(line.starts_with("git ") || line.ends_with(env!("CARGO_PKG_NAME")), "{line}");
+                continue;
+            }
+            if line == "cd difftych" {
+                continue;
+            }
             assert!(line.starts_with("difftych "), "{document}: {line}");
             succeeded(&run("sh", &["-c", line], &folder).expect("sh starts"), line);
             count += 1;
@@ -229,7 +238,7 @@ fn the_documents_name_all_options_and_no_others() {
     let missing: Vec<_> = known.difference(&readme).collect();
     assert!(missing.is_empty(), "README.md does not name {missing:?}");
     // Those of cargo, and one that needs no explanation.
-    known.extend(["--path", "--locked", "--version"].map(str::to_owned));
+    known.extend(["--path", "--git", "--locked", "--version"].map(str::to_owned));
     for document in DOCUMENTS {
         let named = options(&text(document));
         let unknown: Vec<_> = named.difference(&known).collect();

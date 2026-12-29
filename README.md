@@ -44,14 +44,22 @@ LibreOffice.
 
 ## Installation
 
-So far there is only the way from source. You need Rust, best through [rustup](https://rustup.rs), which
-fetches the right version by itself. In the folder of the source:
+So far there is only the way from source. You need Rust 1.92 or newer, best through [rustup](https://rustup.rs):
 
 ```sh
-cargo install --path crates/difftych-cli --locked
+cargo install --git https://github.com/hutzelmann/difftych --locked difftych-cli
 ```
 
 This takes a few minutes. Afterwards `difftych --version` should answer. difftych is tested on Linux only.
+[CHANGELOG.md](CHANGELOG.md) says what each version brought.
+
+To have the source too, with the example below:
+
+```sh
+git clone https://github.com/hutzelmann/difftych
+cd difftych
+cargo install --path crates/difftych-cli --locked
+```
 
 ## Use
 
@@ -173,7 +181,7 @@ difftych compare before.pdf after.pdf --without-rule page-numbers --without-rule
 ## Working on it
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). The problem cases that the comparison must get right are
-in [tests](tests/README.md).
+in [tests](tests/README.md). A PDF that crashes difftych or makes it hang: see [SECURITY.md](SECURITY.md).
 
 ## Licence
 
