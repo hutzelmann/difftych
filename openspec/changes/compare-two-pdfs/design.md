@@ -214,12 +214,16 @@ start difftych, read its answer and show it in their own way.
   if their number ends below or above that of a line with dots on the page. Known limits: a list without any
   dots is not seen as one. The number in front of a title is not looked at, so a 2.3 that passes to the new
   entry stays dark. An entry that is replaced by another one at its place counts as one with another title.
-- **A list tells that its numbers count on.** Without a link one number of a table of contents says nothing, so
-  the lines around it are asked: whole numbers that never go down in at least three lines, and behind a new
-  or removed entry, or in two entries one after the other, all moved by the same. If all numbers of a list
-  moved from its first line on, as when all prices go up, the pages with these numbers must belong together.
-  Known limits: whole prices sorted from low to high look the same, so if two in a row go up by the same, or
-  one behind a new line, they get the note and no mark. Roman numbers, and an entry that moved by another
+- **A list and its pages tell that its numbers count on.** Without a link one number of a table of contents says
+  nothing, so the lines around it are asked: whole numbers that never go down in at least three lines, and behind
+  a new or removed entry, or in two entries one after the other, all moved by the same. If all numbers of a list
+  moved from its first line on, the pages with these numbers must belong together. Sorted prices and years do the
+  same, so the title must also stand on the page that its number names, before and after. That page has the
+  number as its label, or as its place if the PDF names no pages, or printed in its header or footer. The title
+  fills whole lines there, behind its own number if it has one: "Tea" within a sentence or before a price is no
+  heading. For this the pages that look the same are read too, if the numbers on a page with such a list differ.
+  In doubt the number is marked, as in an excerpt that lacks the pages, or for a title the page words
+  otherwise or that takes two lines in the list. Known limits: Roman numbers, and an entry that moved by another
   number of pages than those beside it, are marked if no link leads to their page.
 - **A table that grew with its words** is a frame too: its borders get no mark, and it gets one note.
   A single line below a head belongs to a table when a space of 0.36 em, more than between two words,

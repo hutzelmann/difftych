@@ -75,7 +75,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use difftych_model::Document;
 
 pub use align::align;
-pub use citations::need_more;
 use items::{Keys, Side};
 use links::{Link, Links, far};
 use marks::Marks;
@@ -88,7 +87,7 @@ use rules::Rules;
 use spots::View;
 
 use crate::Level;
-use crate::compare::{Pages, Settings};
+use crate::compare::{Pages, Rule, Settings};
 use crate::look;
 use crate::pages::Running;
 use crate::result::{Note, Region, Sides};
@@ -171,6 +170,13 @@ pub fn compare(
     let levels =
         Levels { links: &links, marks: &marks, placed: &placed, limit, pairs: of_pages, ruled: &ruled };
     (pairs.iter().map(|(i, j)| levels.findings(*i, *j)).collect(), causes::notes(&links))
+}
+
+/// Whether the rules that are on need the pages that look the same as well.
+pub fn need_more(documents: Sides<&Document>, before: &Pages, after: &Pages, settings: &Settings) -> bool {
+    let is_on = |rule| !settings.without.contains(&rule);
+    is_on(Rule::Citations) && citations::need_more(documents, before, after)
+        || is_on(Rule::PageNumbers) && page_numbers::need_more(before, after)
 }
 
 /// Gives pages that are in pairs with each other the same number.

@@ -36,13 +36,20 @@ struct Leader {
     count: usize,
 }
 
-/// The lines of both documents from top to bottom, each as the only word behind its dots, if it is one, and
-/// which of them belong together. All others are removed or new.
+/// The lines of both documents from top to bottom and which of them belong together. All others are removed
+/// or new.
 #[derive(Default)]
 pub struct Entries {
-    pub before: Vec<Option<usize>>,
-    pub after: Vec<Option<usize>>,
+    pub before: Vec<Entry>,
+    pub after: Vec<Entry>,
     pub pairs: BTreeMap<usize, usize>,
+}
+
+pub struct Entry {
+    /// The words before the dots.
+    pub title: Words,
+    /// The only word behind them, if it is one.
+    pub number: Option<usize>,
 }
 
 /// Compares each line with that of the same title: gives up the partners its dots and what stands behind them
@@ -69,8 +76,8 @@ pub fn settle(links: &mut Links<'_, '_>) -> Entries {
             join_dots(links, before, after);
         }
     }
-    let words = |lines: &Leaders| lines.all.iter().map(Leader::only_behind).collect();
-    Entries { before: words(&old), after: words(&new), pairs }
+    let entries = |lines: &Leaders| lines.all.iter().map(Leader::entry).collect();
+    Entries { before: entries(&old), after: entries(&new), pairs }
 }
 
 /// Joins the dots that are left in two lines.
@@ -112,8 +119,9 @@ impl Leader {
         &self.beside[self.ahead..]
     }
 
-    fn only_behind(&self) -> Option<usize> {
-        if let [word] = self.behind() { Some(*word) } else { None }
+    fn entry(&self) -> Entry {
+        let number = if let [word] = self.behind() { Some(*word) } else { None };
+        Entry { title: self.beside[..self.ahead].to_vec(), number }
     }
 
     /// The words that tell which line this is. The number in front of a title may pass to another one.

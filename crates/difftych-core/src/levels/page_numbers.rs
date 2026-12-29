@@ -3,9 +3,11 @@
 //! and counts with the pages, or if it counts on with the others of a table of contents. "Task 3", "3 apples" and "(3)" behind a formula are none, even on page 3.
 
 mod contents;
+mod titles;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+pub use contents::need_more;
 use difftych_model::{Document, Page, Target};
 
 use super::items::{Kind, Side};

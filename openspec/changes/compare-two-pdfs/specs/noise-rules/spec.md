@@ -258,10 +258,11 @@ the number or letter of a lecture, SHALL count as changed when it changes.
 - **THEN** the pages of the old appendix are unchanged and a note names the numbers
 
 ### Requirement: Numbers of a list that count on
-`page-numbers` SHALL cover the number of an entry of a table of contents that only counts on with its entry,
-with or without links: the numbers of the list go up from line to line, and this one moved because an entry
-was added or removed above it, or by the same as that of an entry beside it, or both numbers are those of
-pages that belong together. A number that changed otherwise SHALL be changed.
+`page-numbers` SHALL cover the number of an entry of a table of contents that only counts on with its entry. If
+no link leads to its page, the title SHALL stand on the page with this label or printed number, as a line of its
+own, before and after. The numbers of the list go up from line to line, and this one moved because an entry was
+added or removed above it, or by the same as one beside it, or both pages belong together. Any other number that
+changed SHALL be changed.
 
 #### Scenario: Page numbers in a table of contents without links
 - **WHEN** a new entry raises the numbers of the later ones by one, so that each stands where an equal number
@@ -288,8 +289,23 @@ pages that belong together. A number that changed otherwise SHALL be changed.
 - **THEN** this number is changed
 - **TEST** `crates/difftych-core/tests/contents.rs::a_number_that_changed_alone_does_not_count_on`
 
+#### Scenario: Prices in a sorted list go up by the same
+- **WHEN** in a list of one page with whole prices from low to high several in a row go up by the same
+- **THEN** each of these prices is changed, and no note names them
+
+#### Scenario: A table of contents without its pages
+- **WHEN** the numbers of a table of contents count on, but the PDF does not hold the pages they name
+- **THEN** these numbers are changed
+- **TEST** `crates/difftych-core/tests/contents.rs::numbers_of_pages_the_document_lacks_are_changed`
+
+#### Scenario: The printed numbers differ from the count of the pages
+- **WHEN** the numbers of a table of contents are those printed on the pages, which start behind a cover, and the
+  PDF names no pages
+- **THEN** a number that counts on gets no mark
+- **TEST** `crates/difftych-core/tests/contents.rs::a_printed_number_names_its_page_too`
+
 #### Scenario: Numbers in a list of prices
-- **WHEN** numbers behind dots go up, but all of them from the first line on, or in a list whose numbers do not
-  go up from line to line, or with decimals
+- **WHEN** numbers behind dots go up, but the PDF has no pages with these numbers, or none with the titles, or the
+  numbers of the list do not go up from line to line, or have decimals
 - **THEN** these numbers are changed
 - **TEST** `crates/difftych-core/tests/contents.rs::numbers_in_a_list_of_prices_do_not_count_on`

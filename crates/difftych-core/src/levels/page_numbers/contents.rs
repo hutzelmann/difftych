@@ -1,10 +1,18 @@
 //! The numbers of a table of contents that only count on, whether its entries are links or not. No single
 //! number tells this without a link, but the list does: its numbers go up from line to line, and behind a new
 //! entry, or behind a chapter that got longer, all of them moved by the same.
+//!
+//! Sorted prices and years do that too. So a number counts as that of a page only if the title before it
+//! stands on the page with this number, before and after.
 
+use difftych_model::{LEADER, is_dot};
+
+use super::super::leaders::Entry;
 use super::super::links::Links;
 use super::super::noise::{Facts, parts, text};
 use super::Names;
+use super::titles::Titles;
+use crate::compare::Pages;
 use crate::result::Sides;
 
 /// A list has at least so many lines, before or after. Fewer numbers go up by chance.
@@ -20,31 +28,40 @@ struct Kept {
     words: (usize, usize),
     /// By how much the number went up.
     by: i64,
+    /// The pages with the number that have the title. None are looked for if the number stayed.
+    pages: (Vec<usize>, Vec<usize>),
 }
 
 /// The numbers that only count on, before and after.
 pub fn moved_on(links: &Links<'_, '_>, facts: &Facts<'_>, names: &Sides<Names>) -> Vec<(usize, usize)> {
     let (old, new) = (links.sides.before, links.sides.after);
     let entries = facts.entries;
+    let number_of = |side, entry: &Entry| number(text(side, entry.number?));
     let numbers = Sides {
-        before: entries.before.iter().map(|word| number(text(old, (*word)?))).collect::<Vec<_>>(),
-        after: entries.after.iter().map(|word| number(text(new, (*word)?))).collect::<Vec<_>>(),
+        before: entries.before.iter().map(|entry| number_of(old, entry)).collect::<Vec<_>>(),
+        after: entries.after.iter().map(|entry| number_of(new, entry)).collect::<Vec<_>>(),
     };
     let lists = Sides { before: lists(&numbers.before), after: lists(&numbers.after) };
+    let mut titles = Sides {
+        before: Titles::new(old, &names.before, facts.running),
+        after: Titles::new(new, &names.after, facts.running),
+    };
     let kept = entries.pairs.iter().filter_map(|(i, j)| {
         let is_long = lists.before[*i].1.max(lists.after[*j].1) >= LIST;
         let by = numbers.after[*j]? - numbers.before[*i]?;
-        let words = (entries.before[*i]?, entries.after[*j]?);
-        is_long.then_some(Kept { lines: (*i, *j), words, by })
+        let (one, other) = (&entries.before[*i], &entries.after[*j]);
+        let words = (one.number?, other.number?);
+        let pages = if is_long && by != 0 {
+            (titles.before.pages(&one.title, words.0), titles.after.pages(&other.title, words.1))
+        } else {
+            Default::default()
+        };
+        is_long.then_some(Kept { lines: (*i, *j), words, by, pages })
     });
     let kept: Vec<Kept> = kept.collect();
     let are_partners = |one: &Kept| {
-        let name = |side, word| parts(text(side, word)).1;
-        let pages = names.before.pages.get(name(old, one.words.0));
-        let others = names.after.pages.get(name(new, one.words.1));
-        pages.zip(others).is_some_and(|(pages, others)| {
-            pages.iter().any(|i| others.iter().any(|j| facts.partners.contains(&(*i, *j))))
-        })
+        let (pages, others) = &one.pages;
+        pages.iter().any(|i| others.iter().any(|j| facts.partners.contains(&(*i, *j))))
     };
     let one_list = |a: &Kept, b: &Kept| {
         lists.before[a.lines.0] == lists.before[b.lines.0]
@@ -69,7 +86,8 @@ pub fn moved_on(links: &Links<'_, '_>, facts: &Facts<'_>, names: &Sides<Names>) 
                 || has_cause && goes_on
                 || run.iter().all(are_partners)
             {
-                found.extend(run.iter().map(|one| one.words));
+                let is_shown = |one: &&Kept| !one.pages.0.is_empty() && !one.pages.1.is_empty();
+                found.extend(run.iter().filter(is_shown).map(|one| one.words));
             }
         }
     }
@@ -78,6 +96,24 @@ pub fn moved_on(links: &Links<'_, '_>, facts: &Facts<'_>, names: &Sides<Names>) 
         (a.0, a.2) == (b.0, b.2) && links.same_writing(*before, *after, false)
     });
     found
+}
+
+/// Whether equal pages have to be read as well: the numbers on pages with a table of contents differ, and only
+/// the pages they name tell whether they are page numbers.
+pub fn need_more(before: &Pages, after: &Pages) -> bool {
+    let numbers = |pages: &Pages| {
+        let mut found: Vec<i64> = Vec::new();
+        for page in pages.values() {
+            let words = || page.words.iter().filter(|word| !word.hidden);
+            let dots = words().filter(|word| word.text.chars().all(is_dot)).map(|word| word.elements.len());
+            if dots.sum::<usize>() >= LEADER {
+                found.extend(words().filter_map(|word| number(&word.text)));
+            }
+        }
+        found.sort_unstable();
+        found
+    };
+    numbers(before) != numbers(after)
 }
 
 /// A mere number. Prices such as "2.40" are none.

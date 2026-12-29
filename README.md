@@ -136,9 +136,6 @@ difftych compare before.pdf after.pdf --without-rule page-numbers --without-rule
 
 **A change that may get no mark**
 
-- A list of at least three whole numbers that never go down, such as sorted prices, looks like a table of
-  contents. If two of them in a row go up by the same, or one right behind a new line, difftych takes them for
-  page numbers. The note still names them.
 - In a table of contents the number in front of a title, such as "2.3", gets no mark when it passes to a new entry.
 - When another table takes the place of an old one, a number that both have may stay unmarked.
 - "Side 2" or "Sheet 2" in a header that counts with the pages is taken for a page number.
@@ -152,7 +149,9 @@ difftych compare before.pdf after.pdf --without-rule page-numbers --without-rule
 
 - Text in the colour of the page, such as white on white, is marked when it changes, although nobody sees it.
 - The number of all pages is marked on every page when no sign or word links it to the page number, as in "1   4".
-- Without links in the PDF, Roman page numbers in a table of contents are marked when they move on.
+- Without links in the PDF, a page number in a table of contents that moved on is marked if its title does not
+  stand as a line of its own on the page with this number, as when the PDF holds only the list. Roman page numbers
+  are always marked then.
 - In a text that repeats whole sentences, a word or two beside a change may be marked too.
 
 **Things it cannot read**
