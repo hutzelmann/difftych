@@ -97,8 +97,13 @@ fn drawn(arguments: &Pictures, sides: Sides<&Side<'_>>, watch: &Watch) -> Result
         return Ok(plain());
     }
     let plan = Plan::new(&sides.before.overview, &sides.after.overview, &settings);
-    let (old, no_old) = sides.before.read_what_can_be(&plan.to_read().before);
-    let (new, no_new) = sides.after.read_what_can_be(&plan.to_read().after);
+    let (mut old, mut no_old) = sides.before.read_what_can_be(&plan.to_read().before);
+    let (mut new, mut no_new) = sides.after.read_what_can_be(&plan.to_read().after);
+    let more = plan.also_to_read(&old, &new);
+    let (also_old, also_no_old) = sides.before.read_what_can_be(&more.before);
+    let (also_new, also_no_new) = sides.after.read_what_can_be(&more.after);
+    (old.extend(also_old), new.extend(also_new));
+    (no_old.extend(also_no_old), no_new.extend(also_no_new));
     let failures: Vec<&String> = no_old.values().chain(no_new.values()).collect();
     if let (Some(message), true) = (failures.first(), pairs.is_empty()) {
         // Which pages belong together is not known then.

@@ -189,3 +189,11 @@ SHALL fail.
 - **WHEN** of two named pairs one holds a page that cannot be compared
 - **THEN** that pair is drawn plain and the other one with its levels
 - **TEST** `crates/difftych-cli/src/pictures/look.rs::a_pair_that_cannot_be_compared_is_drawn_plain`
+
+### Requirement: The levels are those of the result
+A drawn pair SHALL have the levels that `compare` gives it with the same options.
+
+#### Scenario: The list of references looks equal
+- **WHEN** a citation names another work, and the list that tells so stands on a page that looks equal
+- **THEN** the citation is bright in the picture
+- **TEST** `crates/difftych-cli/tests/named.rs::a_citation_is_lit_by_a_list_on_an_equal_page`

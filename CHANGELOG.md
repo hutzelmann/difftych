@@ -2,6 +2,11 @@
 
 What changed for those who use difftych, the newest version first.
 
+## Unreleased
+
+- Fixed: `difftych pictures` left out the mark of a citation that names another work now, when the list of
+  references stood on a page without a change. `compare` had it right.
+
 ## 0.1.0
 
 The first version. It installs from source and is tested on Linux.
