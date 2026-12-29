@@ -9,7 +9,7 @@ use regex::bytes::Regex;
 use super::searched;
 use crate::{files, report};
 
-/// Free fonts by name. A new one needs a line here, after a look at its licence.
+/// Free fonts by name. A new one needs a line here and in tests/README.md, after a look at its licence.
 const FREE: &[&str] = &[
     // TeX: Computer Modern, cm-super, the signs of AMS, circles of LaTeX, Latin Modern, New Computer Modern
     r"(CM[A-Z]+|SF(RM|BX|TT)|MSAM|LCIRCLE)\d+",

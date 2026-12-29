@@ -77,6 +77,26 @@ operating system, and most of them may not be given away, not even in part insid
 ones. Building again gives the same pages but other bytes, so `cargo xtask case build <id>` writes the
 word files anew.
 
+## Fonts
+
+The PDFs hold parts of these fonts. All of them may be given away inside a PDF.
+
+| Fonts | Names in the PDFs | Licence |
+| --- | --- | --- |
+| Computer Modern, signs of the AMS, circles of LaTeX, all from AMSFonts | `CMR10`, `CMBX12`, …, `MSAM10`, `LCIRCLE10` | SIL Open Font License 1.1 |
+| CM-Super | `SFRM1000`, `SFBX1440`, `SFTT1000`, … | GPL 2 or later, with an exception for fonts inside PDFs |
+| Latin Modern | `LMRoman10-Regular`, `LMSans10-Bold`, … | GUST Font License |
+| New Computer Modern Math | `NewCMMath-Book` | GUST Font License |
+| Noto Sans, Noto Sans Mono | `NotoSans-Regular`, … | SIL Open Font License 1.1 |
+| Inter | `Inter-Regular` | SIL Open Font License 1.1 |
+| Libertinus Serif | `LibertinusSerif-Regular`, … | SIL Open Font License 1.1 |
+| Liberation Sans, Liberation Serif | `LiberationSans`, `LiberationSerif` | SIL Open Font License 1.1 |
+| Dingbats of URW, as TeX has it | `Dingbats` | GPL, with an exception for fonts inside PDFs |
+| OpenSymbol | `OpenSymbol` | part of LibreOffice (MPL 2.0); the font itself names no licence |
+
+`tests/decks/garden/ghostscript.pdf` also holds fonts without a name, which Ghostscript made from those
+of the deck. A new font needs a line here and one in `xtask/src/pdf/fonts.rs`.
+
 ## Images
 
 The small images beside some `.tex` files are made with ImageMagick, each with one command. It gives
