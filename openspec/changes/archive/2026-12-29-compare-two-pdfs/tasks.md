@@ -18,6 +18,6 @@
 
 ## 4. Answering
 
-- [ ] 4.1 The JSON result
+- [x] 4.1 The JSON result
 - [x] 4.2 Pictures
 - [x] 4.3 Speed budget in CI

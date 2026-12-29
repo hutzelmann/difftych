@@ -12,7 +12,8 @@ alike.
 - `crates/difftych-light/`: the levels as brightness; takes only pixels and regions
 - `crates/difftych-cli/`: the program `difftych`
 - `tests/cases/`: pairs of PDFs with what must come out; `tests/harness/`: checks them
-- `docs/`, `README.md`: for users; `crates/difftych-cli/tests/docs.rs` holds their commands and examples true
+- `docs/`, `README.md`: for users; `crates/difftych-cli/tests/docs.rs` holds their commands and examples true.
+  Only `docs/design.md` is for developers: the decisions and all known limits
 - `xtask/`: the checks; `openspec/`: what the software does (`specs/`) and planned changes
 
 ## Commands

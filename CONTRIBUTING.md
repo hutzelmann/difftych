@@ -72,5 +72,6 @@ run it again before pushing.
 What difftych does is written in `openspec/specs/`, one folder per capability. A change of that
 behaviour is planned in `openspec/changes/<name>/` before it is built: `proposal.md`, `design.md`,
 `specs/`, `tasks.md`. When it is built, its requirements move into `openspec/specs/` and its folder
-into `openspec/changes/archive/`. A fix that brings the code back to what a spec says needs a case,
+into `openspec/changes/archive/`. Decisions and known limits that last go into
+[docs/design.md](docs/design.md). A fix that brings the code back to what a spec says needs a case,
 not a change.

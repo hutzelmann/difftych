@@ -1,5 +1,9 @@
 # page-matching
 
+## Purpose
+Tells which page of the earlier PDF belongs to which page of the later one, by what stands on the pages. So a
+page that is inserted, removed, moved or split does not disturb the comparison of the others.
+
 ## ADDED Requirements
 
 ### Requirement: Matching by content

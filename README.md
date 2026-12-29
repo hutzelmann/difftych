@@ -163,7 +163,7 @@ difftych compare before.pdf after.pdf --without-rule page-numbers --without-rule
   effects of transparency are drawn in a simpler way.
 - A page with hundreds of thousands of tiny things may reach the time limit.
 
-[design.md](openspec/changes/compare-two-pdfs/design.md) lists all known limits with their reasons, for developers.
+[design.md](docs/design.md) lists all known limits with their reasons, for developers.
 
 ## Using it from another program
 

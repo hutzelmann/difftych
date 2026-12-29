@@ -1,0 +1,315 @@
+# noise-rules
+
+## Purpose
+Tells which differences are left unmarked, because nobody can see them or because a number only counted on.
+What a rule leaves out is named in a note, and each rule can be switched off.
+
+## ADDED Requirements
+
+### Requirement: Nothing visible, nothing marked
+Differences that no reader can see SHALL NOT be marked: other bytes, other dates, another order of
+drawing without effect, other font names, rounding of positions.
+
+#### Scenario: Built twice
+- **WHEN** the same source is built twice and the files differ in their bytes
+- **THEN** every page is unchanged and no page has a note
+
+#### Scenario: Rounded positions
+- **WHEN** positions differ by 0.01 pt
+- **THEN** every page is unchanged and no page has a note
+
+#### Scenario: Another version of the program that wrote the PDF
+- **WHEN** the same source is built with another browser or gets a note for the speaker
+- **THEN** every page is unchanged and there is no note
+
+#### Scenario: Another order of drawing
+- **WHEN** a word is corrected and all words are drawn in another order
+- **THEN** only that word is changed
+
+#### Scenario: A line comes in two pieces
+- **WHEN** a line is drawn in two pieces with a gap that no reader sees
+- **THEN** the page is unchanged and has no note
+
+#### Scenario: Only the heights the fonts claim differ
+- **WHEN** the letters are the same and the fonts claim other heights
+- **THEN** the page is unchanged and has no note
+
+#### Scenario: Underlined words move by less than a point
+- **WHEN** underlined words move by 0.7 pt and keep their line
+- **THEN** the page is unchanged and a note gives the shift
+
+#### Scenario: A PDF written anew by another program
+- **WHEN** a program writes a PDF anew, cuts its words into pieces and draws a soft shadow as a flat
+  area
+- **THEN** every page that looks the same is unchanged, only the shadow is changed, and a note names
+  the other program
+
+### Requirement: Named rules
+Page numbers, citation numbers and resolved references SHALL count as unchanged and SHALL be named
+in a note with the old and the new text. Each rule SHALL have a name and a switch. A rule SHALL hide
+only what it names, so another difference on the same page still counts. All rules are on unless the
+caller switches them off.
+
+#### Scenario: Page numbers move on
+- **WHEN** a printed page number changes together with the label of its page
+- **THEN** the page is unchanged and a note gives the old and the new number
+
+#### Scenario: Citations renumbered
+- **WHEN** a new entry in the list of references raises the citation numbers
+- **THEN** the numbers are unchanged and a note names them
+
+#### Scenario: Rule switched off
+- **WHEN** citations are renumbered and the caller switched the rule off
+- **THEN** the numbers are changed
+
+#### Scenario: Renumbered and recoloured
+- **WHEN** the page number changes and a line gets a slightly different colour
+- **THEN** the line is changed
+
+#### Scenario: A page number moves on and gets another colour
+- **WHEN** a page is inserted, and one of the page numbers behind it is now red
+- **THEN** this number is changed, and a note names the others
+
+#### Scenario: A citation gets another number and another colour
+- **WHEN** a new entry raises the citation numbers, and one citation is now red
+- **THEN** this citation is changed, and a note names the others
+
+#### Scenario: A reference is resolved in another colour
+- **WHEN** two "??" become numbers, one of them in red
+- **THEN** the red number is changed, and a note names the other one
+
+#### Scenario: A page number gets wider
+- **WHEN** the new page number has one digit more and pushes the words behind it by 6 pt
+- **THEN** the page is unchanged, with a note for the number and one for the shift
+
+#### Scenario: Page numbers with the rule switched off
+- **WHEN** a printed page number changes and the caller switched the rule off
+- **THEN** the number is changed
+
+#### Scenario: References with the rule switched off
+- **WHEN** "??" becomes a number and the caller switched the rule off
+- **THEN** the number is changed
+
+### Requirement: What counts as a page number
+`page-numbers` SHALL take a number for a page number only if it stands at the same place on the pages
+and counts with them, or is the label of its own page. A label that is a mere number SHALL count only
+where page numbers stand: at that same place, or at the upper or lower edge of a page that has none
+there, if another page of the same PDF has its label at one of these places.
+
+#### Scenario: Page labels printed in the text
+- **WHEN** an inserted slide raises the printed labels of the later slides, such as 1:05 to 1:06
+- **THEN** those slides are unchanged and a note names the numbers
+
+#### Scenario: A paragraph goes below the number of another page
+- **WHEN** the paragraph below the page number goes to the top of the next page, and a page is inserted
+  before both
+- **THEN** each number counts on from the one of its own page, and the paragraph is only shifted
+
+#### Scenario: Numbers of tasks count up
+- **WHEN** each page has the title "Task" with a number, and a new task raises the later ones
+- **THEN** the numbers of the later tasks are changed
+
+#### Scenario: Numbers of tasks on some of the pages
+- **WHEN** three of ten pages have the number of a task at one place in the text, equal to the label
+  of the page, and a new task raises these numbers
+- **THEN** the numbers of the later tasks are changed
+
+#### Scenario: A number in the text equals the page label
+- **WHEN** a page goes from 3 to 4 and so do a table cell, the number of a formula and that of a task,
+  also if it is the first line of its page, or the number in "Side 3 of the box"
+- **THEN** these are changed, and the printed page number is unchanged; a cell is also changed on a page
+  without a printed number
+
+#### Scenario: A page number in the margin
+- **WHEN** each page has its label halfway down the right margin, and a page is inserted
+- **THEN** the later pages are unchanged and a note names the numbers
+
+#### Scenario: The first page of a chapter has its number elsewhere
+- **WHEN** pages have their number at the upper edge and one has it at the lower edge, and a page is
+  inserted before them
+- **THEN** all of them are unchanged and a note names the numbers
+
+#### Scenario: A lone number in a document without page numbers
+- **WHEN** no page has its number printed, a page goes from 3 to 4, and so does a number that is alone
+  in its first or last line
+- **THEN** the number is changed
+
+#### Scenario: A page number without a label
+- **WHEN** the PDF has no page labels and a number at the same place counts with the pages
+- **THEN** the number counts as a page number
+
+#### Scenario: A year beside the page number
+- **WHEN** each page has "2025" and its number in the footer, and the year becomes "2026"
+- **THEN** the year is changed on every page, and page numbers that move on are named in a note
+
+### Requirement: What each rule covers
+`citations` SHALL cover numbers in square brackets that have an entry in the list of references or a
+link to it, and the numbers in that list, but no citation that gains or loses an entry. `references`
+SHALL cover "??" that became a number, or the other way round, with the words that go with it, and
+"[?]" in the same way.
+
+#### Scenario: A citation names another work
+- **WHEN** "[3]" becomes "[2]" and the list of references stays
+- **THEN** the number is changed
+
+#### Scenario: A citation names another work in a list with new numbers
+- **WHEN** an entry is taken out, so that "[2]" and "[3]" become "[1]" and "[2]", and one "[3]" becomes
+  "[1]" and "[1,3]" becomes "[1,2]"
+- **THEN** both are changed, since they name other works than before
+
+#### Scenario: Each chapter has its own list of references
+- **WHEN** the list of chapter 2 loses its first entry, and in chapter 1, whose list stays, one "[3]"
+  becomes "[2]"
+- **THEN** the number in chapter 1 is changed, and the citations in chapter 2 are unchanged
+
+#### Scenario: A citation leads to another work
+- **WHEN** "[3]" becomes "[2]" and its link leads to another entry of the list
+- **THEN** the number is changed
+
+#### Scenario: A citation is added
+- **WHEN** "[41]" becomes "[41, 42]", and elsewhere a sentence with "[12]" is added
+- **THEN** both are changed
+
+#### Scenario: A citation is added without a comma
+- **WHEN** "[1]" becomes "[1 2]"
+- **THEN** the citation is changed
+
+#### Scenario: Numbers in brackets that are no citations
+- **WHEN** "key[0]" becomes "key[1]"
+- **THEN** the word is changed
+
+#### Scenario: A formula with brackets beside renumbered citations
+- **WHEN** a new entry raises "[2]" to "[3]", and a formula changes from "k = [2]" to "k = [3]"
+- **THEN** the citation is unchanged and the formula is changed
+
+#### Scenario: Numbers in brackets without a list of references
+- **WHEN** "Press key [1]" becomes "Press key [5]" in a PDF without a list of references
+- **THEN** the number is changed
+
+#### Scenario: Numbers in brackets that do not count on
+- **WHEN** lines start with "[5]" and "[2]", which name keys, and "[5]" becomes "[7]" everywhere
+- **THEN** the numbers are changed
+
+#### Scenario: A number in brackets that the list does not have
+- **WHEN** a new entry raises the citation numbers, and beside them "step [7]", which has no entry,
+  becomes "step [8]"
+- **THEN** the citations are unchanged and the number of the step is changed
+
+#### Scenario: A reference is resolved
+- **WHEN** "??" becomes the number it stands for
+- **THEN** the number is unchanged and a note names it
+
+#### Scenario: A reference is resolved together with its name
+- **WHEN** "??" becomes "Section 2.4"
+- **THEN** both words are unchanged and a note names them
+
+#### Scenario: Plain numbers count
+- **WHEN** "2 apples" becomes "5 apples"
+- **THEN** the number is changed
+
+### Requirement: Numbers that stand for other pages
+`page-numbers` SHALL also cover a number that is the label of another page: when the label is more
+than a mere number, as "3:07", or when a link at the number, or at the title beside it, leads to that
+page before and after. It SHALL cover the number of all pages behind a page number if a sign or a word
+such as "of" links the two. A part of a page number that is the same on all pages, such as a year or
+the number or letter of a lecture, SHALL count as changed when it changes.
+
+#### Scenario: Page numbers in a table of contents
+- **WHEN** a new chapter raises the page numbers of the later ones, and their titles are links
+- **THEN** these numbers are only shifted and a note names them
+
+#### Scenario: A label in the text names another page
+- **WHEN** "page 1:02" becomes "page 1:03" and the pages keep their labels
+- **THEN** the label in the text is changed
+
+#### Scenario: The number of pages beside the page number
+- **WHEN** a page is added at the end and "Page 1 of 4" becomes "Page 1 of 5" on every page
+- **THEN** every page that was there before is unchanged and a note names the numbers, also in other
+  languages, as with "Sida 1 av 4" and "Side 1 af 4"
+
+#### Scenario: A date in the footer ends with the number of pages
+- **WHEN** a page is added to four, and in the footer "2026-12-04" becomes "2026-12-05" and "Page 1 of 4"
+  becomes "Page 1 of 5"
+- **THEN** the date is changed on every page, and a note names the number of pages
+
+#### Scenario: A date behind the page number
+- **WHEN** a page is added to four, and in the footer "1 | 2026-12-04" becomes "1 | 2026-12-05"
+- **THEN** the date is changed on every page
+
+#### Scenario: Other numbers that equal the number of pages
+- **WHEN** a page is added to four, and in the footer "Sheet 4", "Page 1 of 4" and "1 | 4%" become
+  "Sheet 5", "Page 1 of 5" and "1 | 5%"
+- **THEN** the numbers of the sheet and before "%" are changed on every page, and a note names the
+  number of pages
+
+#### Scenario: A year in one word with the page number
+- **WHEN** "1/2024", "2/2024" and so on become "1/2025", "2/2025" and so on
+- **THEN** these words are changed on every page
+
+#### Scenario: The number of a lecture in the page labels
+- **WHEN** the PDF names its pages "4-1", "4-2" and so on, prints these names in the footer, and they
+  become "5-1", "5-2" and so on
+- **THEN** these words are changed on every page
+
+#### Scenario: The letter of a lecture in the page labels
+- **WHEN** the PDF names its pages "A-1", "A-2" and so on, prints these names in the footer, and they
+  become "B-1", "B-2" and so on
+- **THEN** these words are changed on every page
+
+#### Scenario: An appendix is put in before another
+- **WHEN** a new appendix takes the letter A, and the pages "A-1" and "A-2" of the one behind it become
+  "B-1" and "B-2"
+- **THEN** the pages of the old appendix are unchanged and a note names the numbers
+
+### Requirement: Numbers of a list that count on
+`page-numbers` SHALL cover the number of an entry of a table of contents that only counts on with its entry. If
+no link leads to its page, the title SHALL stand on the page with this label or printed number, as a line of its
+own, before and after. The numbers of the list go up from line to line, and this one moved because an entry was
+added or removed above it, or by the same as one beside it, or both pages belong together. Any other number that
+changed SHALL be changed.
+
+#### Scenario: Page numbers in a table of contents without links
+- **WHEN** a new entry raises the numbers of the later ones by one, so that each stands where an equal number
+  stood, and no entry is a link
+- **THEN** the new entry is changed with its number, the numbers behind it are only shifted, and a note names them
+
+#### Scenario: A chapter gets longer in a table of contents without links
+- **WHEN** no entry is added, and the numbers from one entry on go up by the same
+- **THEN** these numbers count on
+- **TEST** `crates/difftych-core/tests/contents.rs::numbers_count_on_behind_a_chapter_that_got_longer`
+
+#### Scenario: All numbers of a table of contents move on without links
+- **WHEN** a page is inserted before the first entry, so that all numbers of the list go up by one, and no entry
+  is a link
+- **THEN** the page with the list is unchanged and a note names the numbers
+
+#### Scenario: The last number of a table of contents moves on
+- **WHEN** an entry is added right above the last one, whose number goes up
+- **THEN** that number counts on; if it goes down, it is changed
+- **TEST** `crates/difftych-core/tests/contents.rs::the_last_number_counts_on_behind_a_new_entry`
+
+#### Scenario: One number in a table of contents changes
+- **WHEN** the number of one entry changes, and those of the entries below it stay, also behind a new entry
+- **THEN** this number is changed
+- **TEST** `crates/difftych-core/tests/contents.rs::a_number_that_changed_alone_does_not_count_on`
+
+#### Scenario: Prices in a sorted list go up by the same
+- **WHEN** in a list of one page with whole prices from low to high several in a row go up by the same
+- **THEN** each of these prices is changed, and no note names them
+
+#### Scenario: A table of contents without its pages
+- **WHEN** the numbers of a table of contents count on, but the PDF does not hold the pages they name
+- **THEN** these numbers are changed
+- **TEST** `crates/difftych-core/tests/contents.rs::numbers_of_pages_the_document_lacks_are_changed`
+
+#### Scenario: The printed numbers differ from the count of the pages
+- **WHEN** the numbers of a table of contents are those printed on the pages, which start behind a cover, and the
+  PDF names no pages
+- **THEN** a number that counts on gets no mark
+- **TEST** `crates/difftych-core/tests/contents.rs::a_printed_number_names_its_page_too`
+
+#### Scenario: Numbers in a list of prices
+- **WHEN** numbers behind dots go up, but the PDF has no pages with these numbers, or none with the titles, or the
+  numbers of the list do not go up from line to line, or have decimals
+- **THEN** these numbers are changed
+- **TEST** `crates/difftych-core/tests/contents.rs::numbers_in_a_list_of_prices_do_not_count_on`

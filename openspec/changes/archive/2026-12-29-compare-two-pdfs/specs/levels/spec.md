@@ -1,5 +1,9 @@
 # levels
 
+## Purpose
+Tells what makes a word or a drawing unchanged, only shifted or changed. The three levels let a reader see what
+an edit did, without the things it only pushed along.
+
 ## ADDED Requirements
 
 ### Requirement: Three levels

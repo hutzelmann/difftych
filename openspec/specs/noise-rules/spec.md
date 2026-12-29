@@ -1,6 +1,11 @@
-# noise-rules
+# noise-rules Specification
 
-## ADDED Requirements
+## Purpose
+
+Tells which differences are left unmarked, because nobody can see them or because a number only counted on.
+What a rule leaves out is named in a note, and each rule can be switched off.
+
+## Requirements
 
 ### Requirement: Nothing visible, nothing marked
 Differences that no reader can see SHALL NOT be marked: other bytes, other dates, another order of

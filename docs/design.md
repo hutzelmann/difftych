@@ -1,4 +1,7 @@
-# Design of the first stage
+# Design
+
+Why difftych works as it does, and all known limits with their reasons. For developers; what it does is written in
+[openspec/specs](../openspec/specs/).
 
 ## Context
 

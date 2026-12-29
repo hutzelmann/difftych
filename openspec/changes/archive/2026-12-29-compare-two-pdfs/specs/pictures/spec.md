@@ -1,5 +1,9 @@
 # pictures
 
+## Purpose
+Describes how `difftych pictures` draws the pages: the levels as brightness, which pages are not dimmed, and the
+list of the files it wrote.
+
 ## ADDED Requirements
 
 ### Requirement: Levels as brightness

@@ -1,6 +1,11 @@
-# result-format
+# result-format Specification
 
-## ADDED Requirements
+## Purpose
+
+Describes the JSON that `difftych compare` writes: the pairs of pages, the regions with their levels, the notes
+and the differences without a place. Other programs rely on it.
+
+## Requirements
 
 ### Requirement: One versioned document
 The result SHALL be one JSON document with `format` "difftych-result" and `version` 1. `before` and

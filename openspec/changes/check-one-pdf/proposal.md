@@ -1,4 +1,4 @@
-# After the first stage: look for jumps inside one PDF
+# Look for jumps inside one PDF
 
 ## Why
 
@@ -18,5 +18,4 @@ A comparison of two versions does not tell: the figure may stand in both where i
 
 ## Impact
 
-It uses the page model and the comparison of the change `compare-two-pdfs`, and starts after it. How the
-check is called is decided then.
+It uses the page model and the comparison that are there. How the check is called is its first task.

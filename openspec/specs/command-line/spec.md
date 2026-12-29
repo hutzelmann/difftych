@@ -1,6 +1,11 @@
-# command-line
+# command-line Specification
 
-## ADDED Requirements
+## Purpose
+
+Describes the commands of difftych, their options and limits, the exit codes and the messages. Other programs
+start it this way.
+
+## Requirements
 
 ### Requirement: Comparing
 `difftych compare <before.pdf> <after.pdf>` SHALL write the result to standard output and nothing
