@@ -65,6 +65,18 @@ soffice --headless --convert-to pdf before.fodt after.fodt
   pages but other bytes. The word files hold the checksum of the PDF, so `cargo xtask case build <id>`
   writes them anew with it.
 
+## Marp
+
+```sh
+CHROME_PATH=<chrome> marp --pdf before.md
+```
+
+Each source sets a free font by name, here Noto Sans. Marp's own list of fonts begins with those of the
+operating system, and most of them may not be given away, not even in part inside a PDF. The test
+`all_fonts_in_pdfs_are_free` refuses a font it does not know; `xtask/src/pdf/fonts.rs` lists the free
+ones. Building again gives the same pages but other bytes, so `cargo xtask case build <id>` writes the
+word files anew.
+
 ## Images
 
 The small images beside some `.tex` files are made with ImageMagick, each with one command. It gives

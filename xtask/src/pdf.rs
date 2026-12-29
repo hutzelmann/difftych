@@ -2,6 +2,9 @@
 //! which a short word turns up by chance; that part is left out. Everything else is searched: the
 //! content of the pages, metadata, object streams, embedded files and the names in them.
 
+#[cfg(test)]
+mod fonts;
+
 use std::io::Read;
 use std::sync::LazyLock;
 
