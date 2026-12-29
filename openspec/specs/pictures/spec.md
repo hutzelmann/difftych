@@ -109,12 +109,18 @@ picture.
 
 ### Requirement: Resolution and size
 `--dpi` SHALL be the resolution, a number from 1 to 10000, 144 unless given. The picture of one side
-SHALL have at most 100 million pixels and at most 65535 each way.
+SHALL have at most 100 million pixels and at most 65535 each way. A part of a pixel at the right or lower edge of
+a page SHALL get a whole one, as with Poppler and MuPDF, so that pictures of both lie over each other.
 
 #### Scenario: Another resolution
 - **WHEN** a page is drawn at 72 and at 216 dpi
-- **THEN** the second picture is three times as wide and high
+- **THEN** the second picture is three times as wide and high, but for the part of a pixel at the edge
 - **TEST** `crates/difftych-cli/tests/pictures.rs::the_resolution_can_be_chosen`
+
+#### Scenario: A page that is no whole number of pixels
+- **WHEN** a page comes to 318.8 x 219.2 pixels
+- **THEN** its picture has 319 x 220, and one of 790 pixels keeps 790
+- **TEST** `crates/difftych-hayro/src/picture.rs::a_part_of_a_pixel_gets_a_whole_one_but_rounding_does_not`
 
 #### Scenario: A resolution out of range
 - **WHEN** `--dpi` is below 1, above 10000 or no number

@@ -77,7 +77,7 @@ Standard output is a list of what was drawn:
       "after": 1,
       "levels": true,
       "light": { "before": "dimmed", "after": "dimmed" },
-      "size": [478, 398],
+      "size": [479, 399],
       "files": { "before": "1-1-before.webp", "after": "1-1-after.webp" }
     },
     {
@@ -85,7 +85,7 @@ Standard output is a list of what was drawn:
       "after": 2,
       "levels": true,
       "light": { "before": "dimmed", "after": "dimmed" },
-      "size": [478, 398],
+      "size": [479, 399],
       "files": { "before": "2-2-before.webp", "after": "2-2-after.webp" }
     }
   ]
@@ -95,7 +95,8 @@ Standard output is a list of what was drawn:
 - `before` and `after` are the page numbers, null for a missing side.
 - `files` has the names in the folder: `before`, `after` and `both`, as far as they were asked for. Take the
   names from here.
-- `size` is the width and height of one side in pixels. Both sides of a pair have the same size. If the pages
+- `size` is the width and height of one side in pixels. A part of a pixel at the edge counts as a whole one, as with
+  `pdftoppm`, so a picture of the same page at the same resolution has the same size there. Both sides of a pair have the same size. If the pages
   differ in size, it is the greater width and the greater height. Each page then stands at the top left, and the rest
   is a light grey, `#e4e4e4`, that is never dimmed.
 - A `both` picture has before on the left, after on the right and 12 pt of the same grey between them. So it is twice

@@ -210,10 +210,11 @@ fn memory(sizes: Sides<[f32; 2]>, dpi: f32) -> usize {
 /// Refuses a pair whose picture is too large, also for its format, before the long work of drawing it.
 fn fits(sizes: Sides<[f32; 2]>, arguments: &Pictures) -> Result<(), String> {
     let scale = arguments.dpi / 72.0;
-    let [width, height] = place(sizes);
-    image::can_be_drawn([width * scale, height * scale])?;
-    let width = if arguments.layout == Layout::Sides { width } else { 2.0 * width + GAP };
-    image::fits([width, height].map(|length| (length * scale) as usize), arguments.format)
+    let [width, height] = difftych_hayro::pixels(place(sizes), scale);
+    image::can_be_drawn([width, height])?;
+    let gap = (GAP * scale).round();
+    let width = if arguments.layout == Layout::Sides { width } else { 2.0 * width + gap };
+    image::fits([width as usize, height as usize], arguments.format)
 }
 
 /// A page from 1, dimmed by its mask unless there is a reason not to.

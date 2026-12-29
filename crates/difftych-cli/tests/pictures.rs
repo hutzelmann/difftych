@@ -236,7 +236,7 @@ fn the_resolution_can_be_chosen() {
     let folder = folder("resolution");
     let size = |dpi: &str| pictures(WORD, &folder, &["--dpi", dpi])["pictures"][0]["size"].clone();
     // The page is 318.8 x 219.2 pt.
-    assert_eq!((size("72"), size("216")), (serde_json::json!([318, 219]), serde_json::json!([956, 657])));
+    assert_eq!((size("72"), size("216")), (serde_json::json!([319, 220]), serde_json::json!([957, 658])));
 }
 
 #[test]
