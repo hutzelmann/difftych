@@ -49,11 +49,12 @@ for pair in result["pages"]:
   the page also stands in `unchanged`.
 - To show one page, use `--only-before` or `--only-after`. The whole documents are still compared, so text
   that went to another page is found. With `--pair` it is not.
-- To draw pairs you know already, `pictures --pair` is the fast way in a long document: it reads the named pages,
+- To draw pairs you know already, `pictures --pair` is mostly the fast way in a long document: it reads the named pages,
   those beside them and some all over the document. Name all of them in one call, ranges as `3-7:5-9`. The levels
   are those of the whole documents, with one exception: a header, a footer or a page number that is on about half
-  of the pages may count as such in the one and not in the other. A rule that needs more pages makes difftych read
-  all of them, so some calls take as long as `compare`. `compare --pair` always reads what the whole result needs.
+  of the pages may count as such in the one and not in the other. Where these pages do not
+  tell a level for certain, difftych reads all of them. So allow each call the time of the whole documents: in our
+  trials about three of ten pairs needed it. `compare --pair` always reads what the whole result needs.
 
 ## Pictures or regions?
 

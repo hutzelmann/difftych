@@ -4,9 +4,11 @@ What changed for those who use difftych, the newest version first.
 
 ## Unreleased
 
-- `difftych pictures --pair` reads only a small part of a long document, unless a rule needs more. With some
-  hundred slides this takes a fifth to a tenth of the processor time. `compare --pair` is as before.
-  The levels are those of the whole documents, also in tables and texts whose words are repeated on many pages.
+- `difftych pictures --pair` reads only a small part of a long document where that is enough to tell the levels.
+  With some hundred pages this takes a fifth to a twelfth of the processor time. Where it is not enough, difftych
+  reads the whole documents and takes about as long as before, sometimes a sixth longer. That was so for three of
+  ten pairs in the lecture slides and handouts we tried. Either way the levels are those of the whole documents,
+  also in tables and texts whose words are repeated on many pages. `compare --pair` is as before.
 - `--pair 3-7:5-9` names pages in turn: 3 with 5, 4 with 6 and so on.
 - Fixed: `difftych pictures` left out the mark of a citation that names another work now, when the list of
   references stood on a page without a change. `compare` had it right.

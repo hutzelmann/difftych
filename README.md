@@ -107,8 +107,9 @@ A page that `--pair` names is compared with its named partners only. Text that w
 counts as removed, and text that came from one as new. To see one page as part of the whole, take `--only-after`.
 
 `pictures` then draws the named pairs only, also those without a change. In a long document it reads few other
-pages for that. If a rule needs more, such as a list of references, it reads all of them. `compare` still lists the whole
-documents: difftych finds the pairs of all other pages itself. A page whose partner was given away may
+pages if they are enough to tell the levels, and that is several times faster. If not, as with some citations or
+table rows that share words, it reads the whole documents and takes about as long as `compare`. `compare` itself
+always lists the whole documents: difftych finds the pairs of all other pages itself. A page whose partner was given away may
 then stand there as added or removed.
 
 ### Options of `pictures`
