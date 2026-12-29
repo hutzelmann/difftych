@@ -314,7 +314,9 @@ start difftych, read its answer and show it in their own way.
   not count: a text that was written anew shares such words with the old one at any place. Longer phrases meet by
   chance as well, but mostly inside a line, so words that are inside theirs before and after must be a third of it.
   A higher limit would lose lines that were edited at both ends. Known limits: a phrase at the start or end of a
-  line may still meet by chance; a drawing without words that passes a text has no such note.
+  line may still meet by chance; phrases that truly change places inside one line, away from its start and end and
+  each less than a third of it, are not named, so the note is missing if nothing else moved; a drawing without words
+  that passes a text has no such note.
 - **Words that change places.** One or two single words that go elsewhere in their line are changed,
   since the line says something else. Phrases, lines and columns are only shifted.
 
