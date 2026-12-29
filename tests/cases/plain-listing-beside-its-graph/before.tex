@@ -1,0 +1,32 @@
+\documentclass{article}
+\usepackage[paperwidth=440pt, paperheight=240pt, margin=20pt]{geometry}
+\usepackage{xcolor}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\unitlength}{1pt}
+\newcommand{\code}[3]{\put(#1,-#2){\texttt{#3}}}
+\newcommand{\node}[3]{\put(#1,-#2){\fontsize{6}{7}\ttfamily\color{gray}#3}}
+% A listing on the left and the graph of its steps on the right.
+\newcommand{\program}[5]{\begin{picture}(400,1)
+  \code{0}{10}{Listing and graph of #1}
+  \code{0}{50}{#2 = read();}
+  \code{0}{64}{#3 = read();}
+  \code{0}{78}{#4 = 1.0;}
+  \code{0}{92}{if (#2 == #5) \{}
+  \code{12}{106}{#4 = 2.0;}
+  \code{0}{120}{\}}
+  \code{0}{134}{show(#3 * #4);}
+  \node{170}{74}{#2 = read();}
+  \node{320}{74}{#3 = read();}
+  \node{170}{115}{if (#2 == #5)}
+  \node{270}{115}{#4 = 1.0;}
+  \node{170}{156}{#4 = 2.0;}
+  \node{300}{156}{show(#3 * #4);}
+  \node{200}{94}{to #2}
+  \node{190}{135}{yes}
+\end{picture}\newpage}
+\begin{document}
+\program{parcels}{mode}{qty}{factor}{FAST}
+\program{tickets}{zone}{seats}{share}{NIGHT}
+\program{lamps}{state}{watts}{hours}{DIM}
+\end{document}

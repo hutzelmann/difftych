@@ -3,9 +3,9 @@
 //! In the order of [`compare`]; each step builds on the partners that the ones before it found:
 //!
 //! 1. `frames`, `objects`, `items`: words and drawings, with equal numbers for equal contents,
-//! 2. `runs`, `lines`, `wording`: equal lines that follow each other in a text, then whole lines that stayed
-//!    the same or nearly so, also over the end of a page, and which rows of one wording are two rows and
-//!    share cells by chance only,
+//! 2. `runs`, `lines`, `twins`, `wording`: equal lines that follow each other in a text, then whole lines
+//!    that stayed the same or nearly so, also over the end of a page, each in type of its own size, and which
+//!    rows of one wording are two rows and share cells by chance only,
 //! 3. `partners`, first part (`sure`): partners on pages that belong together, by what stands around each
 //!    thing, as far as much speaks for them,
 //! 4. `stays`: titles, logos and bars that stand where they stood, also on a second partner page,
@@ -67,6 +67,7 @@ mod stays;
 mod stripes;
 mod totals;
 mod travel;
+mod twins;
 mod underlines;
 mod wording;
 

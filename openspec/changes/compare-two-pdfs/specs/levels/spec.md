@@ -376,6 +376,12 @@ be changed, and so SHALL two single words that change places there: the line say
 - **THEN** only the new sentence is changed, the text above it is unchanged, and every line behind it is
   only shifted, each to its own new place
 
+#### Scenario: A line stands in a listing and in a diagram
+- **WHEN** a line stands in a listing and, in smaller type, in the diagram beside it, and both go to other
+  places past other lines, on three pages
+- **THEN** each of the two is only shifted to its own new place, and no note says that words changed their
+  size or colour
+
 #### Scenario: A label in a diagram changes
 - **WHEN** a label in a drawn diagram gets longer and its box wider
 - **THEN** the new words of the label are changed; its box, the words in it that stayed and the

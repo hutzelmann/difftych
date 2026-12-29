@@ -1,0 +1,37 @@
+\documentclass{article}
+\usepackage[paperwidth=440pt, paperheight=240pt, margin=20pt]{geometry}
+\usepackage{xcolor}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\unitlength}{1pt}
+\newcommand{\code}[3]{\put(#1,-#2){\texttt{#3}}}
+\newcommand{\node}[3]{\put(#1,-#2){\fontsize{6}{7}\ttfamily\color{gray}#3}}
+% A listing on the left and the graph of its steps on the right.
+\newcommand{\program}[5]{\begin{picture}(400,1)
+  \code{0}{10}{Listing and graph of #1}
+  \code{0}{50}{int cost(void) \{}
+  \code{12}{64}{int #2 = read();}
+  \code{12}{78}{int low = 30;}
+  \code{12}{92}{int high = low * 2;}
+  \code{12}{106}{int price = low;}
+  \code{12}{120}{if (#2 == #5)}
+  \code{24}{134}{price = high;}
+  \code{12}{148}{int #3 = read();}
+  \code{12}{162}{return #3 * price;}
+  \code{0}{176}{\}}
+  \node{180}{74}{int #2 = read();}
+  \node{330}{74}{int low = 30;}
+  \node{190}{108}{if (#2 == #5)}
+  \node{300}{108}{int high = low * 2;}
+  \node{190}{142}{price = high;}
+  \node{310}{142}{int price = low;}
+  \node{170}{176}{int #3 = read();}
+  \node{290}{176}{return #3 * price;}
+  \node{210}{91}{to #2}
+  \node{205}{125}{yes}
+\end{picture}\newpage}
+\begin{document}
+\program{parcels}{mode}{qty}{factor}{FAST}
+\program{tickets}{zone}{seats}{share}{NIGHT}
+\program{lamps}{state}{watts}{hours}{DIM}
+\end{document}

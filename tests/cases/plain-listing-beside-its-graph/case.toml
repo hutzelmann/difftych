@@ -1,0 +1,112 @@
+id = "plain-listing-beside-its-graph"
+spec = "levels"
+scenario = "A line stands in a listing and in a diagram"
+source = ["before.tex", "after.tex"]
+
+# A program and the graph of its steps, with the same statements in type of 10 and 6 pt. Both get new lines, and
+# one statement moves far down in both. "to mode" moves by less than the limit.
+# Whether the bracket at the end is the old one nobody can tell.
+[document]
+notes = []
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "small-shift", by = [9.96, -2.99] }]
+
+[page.expect.before]
+rest = "changed"
+shifted = [
+  { text = "mode = read();", nth = 1, by = [32.88, 13.95] },
+  { text = "qty = read();", nth = 1, by = [32.88, 83.69] },
+  { text = "if (mode == FAST)", nth = 1, by = [11.96, 27.90] },
+  { text = "mode = read();", nth = 2, by = [22.67, 0] },
+  { text = "qty = read();", nth = 2, by = [-136.74, 101.62] },
+  { text = "if (mode == FAST)", nth = 2, by = [19.93, -6.97] },
+  { text = "yes", by = [14.94, -9.96] },
+]
+unchanged = ["Listing and graph of parcels", "to mode"]
+any = ["}"]
+
+[page.expect.after]
+rest = "changed"
+shifted = [
+  { text = "mode = read();", nth = 1, by = [32.88, 13.95] },
+  { text = "qty = read();", nth = 1, by = [32.88, 83.69] },
+  { text = "if (mode == FAST)", nth = 1, by = [11.96, 27.90] },
+  { text = "mode = read();", nth = 2, by = [22.67, 0] },
+  { text = "qty = read();", nth = 2, by = [-136.74, 101.62] },
+  { text = "if (mode == FAST)", nth = 2, by = [19.93, -6.97] },
+  { text = "yes", by = [14.94, -9.96] },
+]
+unchanged = ["Listing and graph of parcels", "to mode"]
+any = ["}"]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = [{ code = "small-shift", by = [9.96, -2.99] }]
+
+[page.expect.before]
+rest = "changed"
+shifted = [
+  { text = "zone = read();", nth = 1, by = [32.88, 13.95] },
+  { text = "seats = read();", nth = 1, by = [32.88, 83.69] },
+  { text = "if (zone == NIGHT)", nth = 1, by = [11.96, 27.90] },
+  { text = "zone = read();", nth = 2, by = [22.67, 0] },
+  { text = "seats = read();", nth = 2, by = [-136.74, 101.62] },
+  { text = "if (zone == NIGHT)", nth = 2, by = [19.93, -6.97] },
+  { text = "yes", by = [14.94, -9.96] },
+]
+unchanged = ["Listing and graph of tickets", "to zone"]
+any = ["}"]
+
+[page.expect.after]
+rest = "changed"
+shifted = [
+  { text = "zone = read();", nth = 1, by = [32.88, 13.95] },
+  { text = "seats = read();", nth = 1, by = [32.88, 83.69] },
+  { text = "if (zone == NIGHT)", nth = 1, by = [11.96, 27.90] },
+  { text = "zone = read();", nth = 2, by = [22.67, 0] },
+  { text = "seats = read();", nth = 2, by = [-136.74, 101.62] },
+  { text = "if (zone == NIGHT)", nth = 2, by = [19.93, -6.97] },
+  { text = "yes", by = [14.94, -9.96] },
+]
+unchanged = ["Listing and graph of tickets", "to zone"]
+any = ["}"]
+
+[[page]]
+before = 3
+after = 3
+status = "changed"
+notes = [{ code = "small-shift", by = [9.96, -2.99] }]
+
+[page.expect.before]
+rest = "changed"
+shifted = [
+  { text = "state = read();", nth = 1, by = [32.88, 13.95] },
+  { text = "watts = read();", nth = 1, by = [32.88, 83.69] },
+  { text = "if (state == DIM)", nth = 1, by = [11.96, 27.90] },
+  { text = "state = read();", nth = 2, by = [22.67, 0] },
+  { text = "watts = read();", nth = 2, by = [-136.74, 101.62] },
+  { text = "if (state == DIM)", nth = 2, by = [19.93, -6.97] },
+  { text = "yes", by = [14.94, -9.96] },
+]
+unchanged = ["Listing and graph of lamps", "to state"]
+any = ["}"]
+
+[page.expect.after]
+rest = "changed"
+shifted = [
+  { text = "state = read();", nth = 1, by = [32.88, 13.95] },
+  { text = "watts = read();", nth = 1, by = [32.88, 83.69] },
+  { text = "if (state == DIM)", nth = 1, by = [11.96, 27.90] },
+  { text = "state = read();", nth = 2, by = [22.67, 0] },
+  { text = "watts = read();", nth = 2, by = [-136.74, 101.62] },
+  { text = "if (state == DIM)", nth = 2, by = [19.93, -6.97] },
+  { text = "yes", by = [14.94, -9.96] },
+]
+unchanged = ["Listing and graph of lamps", "to state"]
+any = ["}"]

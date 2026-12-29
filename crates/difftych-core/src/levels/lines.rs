@@ -14,6 +14,7 @@ use super::links::{Links, apart, far};
 use super::rows::Words;
 use super::runs;
 use super::travel::Named;
+use super::twins::Twins;
 use super::wording::Wording;
 
 /// A line of fewer words says little by itself, unless it stayed where it was.
@@ -234,7 +235,11 @@ fn join_alike(
             }
         }
     }
-    for (i, j) in align_own(worths, |i, j| may_join(old[i], new[j])) {
+    let twins = Twins::part(&mut worths, [sizes(links.sides.before, old), sizes(links.sides.after, new)]);
+    let may_join = |i: usize, j: usize| may_join(old[i], new[j]);
+    let mut found = align_own(worths, may_join);
+    found.extend(twins.of(&found, may_join));
+    for (i, j) in found {
         let mut common = weights.held(old[i], new[j]);
         common.retain(|(before, after)| links.is_free(*before, *after));
         // Of two lines side by side one may be another one now, and only share a word or two.
@@ -249,6 +254,12 @@ fn join_alike(
         }
     }
     doubtful
+}
+
+/// The size of the largest type in each line.
+fn sizes(side: &Side<'_>, lines: &[&Words]) -> Vec<f32> {
+    let size = |word: &usize| side.word(*word).map_or(0.0, |word| word.size);
+    lines.iter().map(|line| line.iter().map(size).fold(0.0, f32::max)).collect()
 }
 
 /// Aligns lines and leaves out the pairs that may not be joined. Such pairs hold their lines, so nothing
