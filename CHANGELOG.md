@@ -13,6 +13,8 @@ What changed for those who use difftych, the newest version first.
   same place and the rest of the line was common on other pages.
 - Fixed: a removed or added block gave several narrow marks on the other side, some on empty paper, when words of it
   went to another page. Now it has one, where the block began. A note far below replaced text no longer loses its mark.
+- Fixed: when a tint behind a part of a word, or a box behind several lines, came or went and the text stayed, only
+  the page with the tint had a mark. Now the words that stood on it are changed on both pages.
 
 ## 0.1.0
 

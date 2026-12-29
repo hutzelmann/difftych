@@ -22,8 +22,9 @@
 //! 11. `underlines`: lines under words that broke elsewhere, piece by piece with their words,
 //! 12. `marks`, first part (`join_resized`): drawings that became larger or smaller by less than anybody
 //!     sees. From here on nothing gets another partner,
-//! 13. `marks`, second part (`Marks::new`), with `bars`, `dress`, `order` and `highlights`: what counts as
-//!     changed. Frames and lines that grew, what came to lie on top, words that got or lost a line or a bar,
+//! 13. `marks`, second part (`Marks::new`), with `bars`, `dress`, `order`, `highlights` and `tints`: what counts
+//!     as changed. Frames and lines that grew, what came to lie on top, words that got or lost a line, a bar
+//!     or a ground,
 //! 14. `own_place`, with `blocks`: small moves by which something got another place among its neighbours,
 //! 15. `spots`, `regions`, `pieces`, `notes`, `reordered`, `causes`: what the reader gets.
 
@@ -67,6 +68,7 @@ mod slots;
 mod spots;
 mod stays;
 mod stripes;
+mod tints;
 mod totals;
 mod travel;
 mod twins;

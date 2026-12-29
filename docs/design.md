@@ -218,6 +218,12 @@ start difftych, read its answer and show it in their own way.
   with this one too and tells them there. A cell of a table has a mark of its own, one for each column.
   Known limit: two things that were removed close below each other have one mark, also if they had nothing to do
   with each other.
+- **Words tell of a ground that went.** Where a tint or a box behind text is gone, the later page has nothing
+  to mark but the words, so they are changed on both sides. A word stands on a ground if one of its letters does
+  from edge to edge; the text beside may touch it. Not so if the ground has the colour of the page, if
+  something opaque hides it, or if it only got larger, or is the stripe of a table, which a note tells. Words that
+  went to a page that is not compared with theirs are only shifted. Known limit: grounds that are images or
+  have a mask, such as soft shadows, do not count, since their boxes do not tell where they can be seen.
 - **Small shifts.** A shift below 10 pt gives a note and no mark, unless the thing has another place among
   its neighbours. Then it is half lit as in larger print. The caller can set another limit.
 - **Moved and also changed.** What changed is bright, the rest of what moved is half lit.

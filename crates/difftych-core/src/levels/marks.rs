@@ -13,6 +13,7 @@ use super::items::Side;
 use super::links::{Link, Links, alike, far};
 use super::order;
 use super::stripes::Stripes;
+use super::tints;
 use super::underlines::Underlines;
 use super::{INSIDE, THIN, UNSEEN};
 use crate::look;
@@ -122,6 +123,9 @@ impl Marks {
         // Of `order` and `highlights`: the last changed words, any of which may be the reason that the
         // waiting lines lack.
         waiting.into_iter().for_each(|waiting| marks.release(links, waiting));
+        // Of all steps: the grounds that are still changed. Words on them are no reason for a table to grow, so
+        // nothing comes after this.
+        tints::mark(links, &mut marks.changed, &marks.quiet, pairs);
         marks
     }
 

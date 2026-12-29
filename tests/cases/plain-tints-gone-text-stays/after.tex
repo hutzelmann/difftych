@@ -1,0 +1,17 @@
+\documentclass{article}
+\usepackage[paperwidth=300pt, paperheight=220pt, margin=24pt]{geometry}
+\usepackage{tikz}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\newcommand{\tinted}[1]{\tikz[baseline=(t.base)]\node[inner sep=0pt, outer sep=0pt, line width=0.4pt] (t) {#1};}
+\begin{document}
+\texttt{Row,\tinted{63,5},end} is the first bed.
+
+The second bed has only beans.
+
+\bigskip
+\colorbox{white}{\parbox{200pt}{Water the peas early.\\ Pick the beans late.}}
+
+\bigskip
+Nothing grows in the third bed.
+\end{document}

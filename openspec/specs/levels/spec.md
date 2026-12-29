@@ -96,6 +96,12 @@ under or through it or a bar behind it on one side only, looks different.
 - **WHEN** a coloured bar is drawn behind words that stay
 - **THEN** the words are changed on both sides and the bar is changed after
 
+#### Scenario: A tint is put behind a part of a word or behind some lines
+- **WHEN** a tint with an edge goes away behind a part of a word, or a ground goes away behind lines that
+  stay or move on together, or they appear there
+- **THEN** the words that stood on it are changed on both sides, at their own places, and the words beside
+  it keep their level
+
 #### Scenario: A bar or line goes to other words
 - **WHEN** a bar behind words or a line under them goes to other words, however near they stand
 - **THEN** the words that lose it and those that get it are changed on both sides, and so is the bar
