@@ -424,6 +424,10 @@ on a further pair of a page, since the same words may stand at one place there b
 - **THEN** none of these is marked on any of the pages; only what was added to the title, and new text,
   is changed
 
+#### Scenario: A page with a footer is split in two
+- **WHEN** the last line of a page goes to a new page behind it, and both have the footer of the old one
+- **THEN** the footer is unchanged on all of them, and the line is only shifted
+
 #### Scenario: A slide changes beside a new one with the same bar
 - **WHEN** the title of a slide and its first line change, and a new slide with the same logo and bar
   is added before it

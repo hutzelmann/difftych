@@ -1,0 +1,33 @@
+id = "plain-footer-stays-when-a-page-is-split"
+spec = "levels"
+scenario = "A page with a footer is split in two"
+source = ["before.tex", "after.tex"]
+
+# The footer stands at the same place on all three pages. The last line goes from the third line of page 1 to the
+# first one of page 2, two lines of 12 TeX points up.
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = ["moved-to-page"]
+
+[page.expect.before]
+unchanged = ["Sourdough", "Stir the flour into warm water and let it rest.", "Notes on bread"]
+shifted = [{ text = "Bake the loaf when the dough has doubled its size.", other_page = 2 }]
+
+[page.expect.after]
+unchanged = ["Sourdough", "Stir the flour into warm water and let it rest.", "Notes on bread"]
+
+# The first two lines have their partners on page 1.
+[[page]]
+before = 1
+after = 2
+status = "shifted"
+
+[page.expect.before]
+unchanged = ["Sourdough", "Stir the flour into warm water and let it rest.", "Notes on bread"]
+shifted = [{ text = "Bake the loaf when the dough has doubled its size.", by = [0, -23.91] }]
+
+[page.expect.after]
+unchanged = ["Notes on bread"]
+shifted = [{ text = "Bake the loaf when the dough has doubled its size.", by = [0, -23.91] }]
