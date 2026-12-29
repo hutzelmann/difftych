@@ -12,4 +12,4 @@ status = "changed"
 spots = [[370, 44, 395, 54]]
 
 [page.expect.after]
-changed = ["</>"]
+changed = ["new"]
