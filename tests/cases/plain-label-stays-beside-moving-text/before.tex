@@ -1,0 +1,30 @@
+\documentclass[10pt]{article}
+\usepackage[paperwidth=300pt, paperheight=150pt, margin=0pt]{geometry}
+\usepackage[T1]{fontenc}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\unitlength}{1pt}
+% The diagram on the left has the labels yes and no twice on each page. Only the text beside it differs.
+\newcommand{\at}[3]{\put(#1,-#2){#3}}
+\newcommand{\question}[2]{\at{20}{#1}{#2}%
+  \at{62}{#1}{\line(1,0){30}}\at{66}{\numexpr#1-4}{\tiny no}%
+  \at{30}{\numexpr#1+5}{\line(0,-1){20}}\at{34}{\numexpr#1+18}{\tiny yes}}
+\newcommand{\slide}[1]{\begin{picture}(0,0)
+  \at{20}{24}{\large Water the garden only when it is dry}
+  \question{58}{Is it dry?}\question{118}{Is it late?}
+  #1
+\end{picture}\newpage}
+\begin{document}
+\slide{
+  \at{130}{40}{Good times}
+  \at{140}{58}{1. In the morning when it is cool}
+  \at{140}{78}{2. In the evening after a warm day}
+}
+\slide{
+  \at{130}{40}{Good times}
+  \at{140}{58}{1. In the morning when it is cool}
+  \at{140}{78}{2. In the evening after a warm day}
+  \at{140}{98}{3. Just before the guests arrive}
+  \at{130}{128}{Late: after the gate is closed}
+}
+\end{document}

@@ -1,0 +1,55 @@
+id = "plain-label-stays-beside-moving-text"
+spec = "levels"
+scenario = "A label stays beside text that moves"
+source = ["before.tex", "after.tex"]
+
+# The diagram is the same on all pages. The upper "no" stands level with item 1 before and alone in its row
+# after, and the lower "no" on page 1 is the same word, but neither of them went over the end of a page.
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = ["2. In the evening after a warm day"]
+shifted = [
+  { text = "Good times", by = [0, 31.88] },
+  { text = "1. In the morning when it is cool", by = [0, 31.88] },
+]
+unchanged = ["Water the garden only when it is dry", [18, 45, 128, 142]]
+spots = [[126, 30, 134, 56]]
+
+[page.expect.after]
+changed = ["Late: after the gate is closed"]
+shifted = [
+  { text = "Good times", by = [0, 31.88] },
+  { text = "1. In the morning when it is cool", by = [0, 31.88] },
+]
+unchanged = ["Water the garden only when it is dry", [18, 45, 128, 142]]
+spots = [[136, 86, 144, 114]]
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+
+[page.expect.before]
+shifted = [
+  { text = "Good times", by = [0, 31.88] },
+  { text = "1. In the morning when it is cool", by = [0, 31.88] },
+  { text = "2. In the evening after a warm day", by = [0, 31.88] },
+  { text = "3. Just before the guests arrive", by = [0, 31.88] },
+  { text = "Late: after the gate is closed", by = [0, -87.67] },
+]
+unchanged = ["Water the garden only when it is dry", [18, 45, 128, 142]]
+
+[page.expect.after]
+shifted = [
+  { text = "Late: after the gate is closed", by = [0, -87.67] },
+  { text = "Good times", by = [0, 31.88] },
+  { text = "1. In the morning when it is cool", by = [0, 31.88] },
+  { text = "2. In the evening after a warm day", by = [0, 31.88] },
+  { text = "3. Just before the guests arrive", by = [0, 31.88] },
+]
+unchanged = ["Water the garden only when it is dry", [18, 45, 128, 142]]

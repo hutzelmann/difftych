@@ -10,7 +10,7 @@ use std::iter::successors;
 
 use super::align::{align, align_rows};
 use super::items::Side;
-use super::links::{Links, far};
+use super::links::{Links, apart, far};
 use super::rows::Words;
 use super::runs;
 use super::travel::Named;
@@ -418,11 +418,31 @@ fn over_the_end(
         *(if is_down { &mut come } else { &mut gone }) = free;
         (needed, is_way) = (needed.max(SURE), true);
     }
-    if !is_way {
+    if !is_way || gone.is_empty() || come.is_empty() {
         return;
     }
+    // A label may be the same on many pages. Where it still stands, it did not come from another one.
+    gone.retain(|row| !stands(before, row, after, |old, new| links.is_free(old, new)));
+    come.retain(|row| !stands(after, row, before, |new, old| links.is_free(old, new)));
     let weights = Weights::new(links, &old.iter().collect::<Vec<_>>(), &new.iter().collect::<Vec<_>>());
     join_alike(links, &weights, &gone, &come, needed, |_, _| true);
+}
+
+/// Whether all words of a row stand at the same places on a page of `other` that belongs to its page, as
+/// far as these may still be joined.
+fn stands(side: &Side<'_>, row: &[usize], other: &Side<'_>, is_free: impl Fn(usize, usize) -> bool) -> bool {
+    let group = side.items[row[0]].group;
+    let mut pages = other.compared().map(|page| other.on(page));
+    pages.any(|page| {
+        page.clone().next().is_some_and(|first| other.items[first].group == group)
+            && row.iter().all(|word| {
+                let (key, at) = (side.items[*word].key, side.items[*word].at);
+                page.clone().any(|there| {
+                    let item = &other.items[there];
+                    item.key == key && far(apart(at, item.at)) <= PUSHED && is_free(*word, there)
+                })
+            })
+    })
 }
 
 /// The free rows nearest to the lower edge of a page, or to the upper one, from top to bottom, and

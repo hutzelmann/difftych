@@ -282,6 +282,11 @@ be changed, and so SHALL two single words that change places there: the line say
 - **THEN** only the added or removed line is changed, and the line that went over is only shifted and
   names the other page
 
+#### Scenario: A label stays beside text that moves
+- **WHEN** a diagram with the same label in two places stands on several pages, and the text beside it moves
+  down on each of them, so that a label is no longer level with a line of it
+- **THEN** the diagram with its labels is unchanged, and the text beside it is only shifted
+
 #### Scenario: A section goes behind the next one
 - **WHEN** a numbered section goes to a later page and the section behind it moves up on its own page and
   takes its number

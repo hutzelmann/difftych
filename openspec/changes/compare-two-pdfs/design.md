@@ -44,7 +44,8 @@ start difftych, read its answer and show it in their own way.
   more lines hold it, and a number less than a word, since an added line changes all numbers below.
   On a page centred from top to bottom the heading moves too. There a line went over if the gap
   below the heading opened or closed, and more of the two lines must be the same, since a new line
-  may stand there as well.
+  may stand there as well. A line that still stands at its place on its own page did not go over: the
+  same label may stand on many pages.
 - **Columns of text.** Two columns make one row, and when only one of them moves, no row stays the same.
   A gap of 1.2 em divides a row into lines. One of 0.7 em does so too, if it goes through four rows with
   four words right beside it on each side: the space between two columns is often that narrow, and so
