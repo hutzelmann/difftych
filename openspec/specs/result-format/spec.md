@@ -189,7 +189,9 @@ A note of a page pair about content that moved, or about how much changed, SHALL
 ### Requirement: Boxes of what changed its order
 A note `reordered` SHALL give in `boxes`, as `before` and `after`, the boxes of what moved, from top to bottom.
 Of two that change places both SHALL be named; of a line and the several ones it passes only that line. It SHALL
-NOT change a level. Text that is only pushed, or breaks at other places, SHALL have no such note.
+NOT change a level. Text that is only pushed, or breaks at other places, SHALL have no such note. Words that neither
+start nor end their line on any side SHALL count only if they are at least a third of it on both sides, the dots
+of a table of contents left out.
 
 #### Scenario: Two lines change places
 - **WHEN** two lines of code change places
@@ -199,6 +201,15 @@ NOT change a level. Text that is only pushed, or breaks at other places, SHALL h
 - **WHEN** a line goes below the two lines behind it
 - **THEN** the note names the box of this line alone
 - **TEST** `crates/difftych-core/src/levels/reordered.rs::of_a_line_and_those_it_passes_only_the_line_is_named`
+
+#### Scenario: Text written anew shares a few words
+- **WHEN** the paragraphs above and below a line are written anew, and four words that stood inside a line of the
+  upper one stand inside a line of the lower one now
+- **THEN** the page has no note `reordered`
+
+#### Scenario: Two rows of a table of contents change places
+- **WHEN** two rows of a table of contents change places, get other numbers, and one title also gets another last word
+- **THEN** the page has the note `reordered`
 
 ### Requirement: Codes for what is not marked
 A note of a page pair about a difference that has no mark of its own SHALL have one of the codes

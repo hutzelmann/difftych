@@ -6,6 +6,7 @@
 
 use difftych_model::Rect;
 
+use super::items::Side;
 use super::links::Links;
 use super::marks::Marks;
 use super::own_place::{ACROSS, DOWN, order};
@@ -17,6 +18,9 @@ const MOST: usize = 4_000_000;
 /// Fewer words of a line say nothing of its order unless they are half of it: short ones as "in the" meet by
 /// chance when a text is written anew.
 const PHRASE: usize = 3;
+/// Words that neither start nor end their line, before and after, must be at least one part in so many of it:
+/// longer phrases as "the end of the month" meet by chance too.
+const INSIDE: usize = 3;
 
 /// Words that follow each other in one line, before and after.
 struct Run {
@@ -71,18 +75,45 @@ fn runs(links: &Links<'_, '_>, marks: &Marks, i: usize, j: usize) -> Vec<Run> {
                 None => runs.push((Run { keys: vec![key], areas }, vec![*item])),
             }
         }
-        let count = |words: &[usize]| -> usize {
-            let letters = |item: &usize| before.word(*item).map_or(0, |word| word.text.chars().count());
-            words.iter().map(letters).sum()
+        let goes_with_line = |words: &[usize]| {
+            let new: Vec<usize> = words.iter().filter_map(|item| partner(*item)).collect();
+            let mut lines = after.lines.get(&j).into_iter().flatten();
+            lines.find(|line| line.contains(&new[0])).is_some_and(|new_line| {
+                is_at_end(new_line, &new) || is_part(before, line, words) && is_part(after, new_line, &new)
+            })
         };
-        let has_text =
-            |item: &usize| before.word(*item).is_some_and(|word| word.text.contains(char::is_alphanumeric));
         let says_much = |words: &[usize]| {
-            words.iter().any(has_text) && (words.len() >= PHRASE || 2 * count(words) >= count(line))
+            let is_phrase = words.len() >= PHRASE || 2 * letters(before, words) >= letters(before, line);
+            let is_text = words.iter().any(|item| has_text(before, *item));
+            is_phrase && is_text && (is_at_end(line, words) || goes_with_line(words))
         };
         found.extend(runs.into_iter().filter(|(_, words)| says_much(words)).map(|(run, _)| run));
     }
     found
+}
+
+/// The letters and other signs of some words.
+fn letters(side: &Side<'_>, words: &[usize]) -> usize {
+    words.iter().filter_map(|item| side.word(*item)).map(|word| word.text.chars().count()).sum()
+}
+
+/// Not so the dots between a title and its page.
+fn has_text(side: &Side<'_>, item: usize) -> bool {
+    side.word(item).is_some_and(|word| word.text.contains(char::is_alphanumeric))
+}
+
+/// Whether words start or end their line.
+fn is_at_end(line: &[usize], words: &[usize]) -> bool {
+    line.first() == words.first() || line.last() == words.last()
+}
+
+/// Whether words inside a line are enough of it.
+fn is_part(side: &Side<'_>, line: &[usize], words: &[usize]) -> bool {
+    let text = |words: &[usize]| -> usize {
+        let words: Vec<usize> = words.iter().copied().filter(|item| has_text(side, *item)).collect();
+        letters(side, &words)
+    };
+    INSIDE * text(words) >= text(line)
 }
 
 /// Before and after, the boxes of all runs that passed at least as many others as each of these did.

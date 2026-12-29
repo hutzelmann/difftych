@@ -7,6 +7,8 @@ What changed for those who use difftych, the newest version first.
 - Fixed: when a tint behind some letters of a long word came or went, such as in code without spaces, the whole word
   was marked. Now the mark covers the tint and the letters on it, also when an equal tint stays behind other letters
   of the word.
+- Fixed: the note `reordered` named a few words such as "the end of the" as moved, when two paragraphs that were
+  written anew had them in common by chance.
 
 ## 0.1.1
 

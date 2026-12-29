@@ -1,0 +1,30 @@
+id = "plain-contents-rows-swapped"
+spec = "result-format"
+scenario = "Two rows of a table of contents change places"
+source = ["before.tex", "after.tex"]
+
+# "Nets on young" stands inside its row, and there is little of it beside the dots, but nothing else of the
+# row is left. The numbers 4.2 and 4.3 stay where they are. All dots look alike, so they may stay or go along.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = ["reordered"]
+
+[page.expect.before]
+unchanged = ["4.1 Tools", "31", "4.2", "4.3"]
+changed = ["pears", "33", "36"]
+shifted = [
+  { text = "Nets on young", by = [0, 11.95] },
+  { text = "Water from a well", by = [0, -11.95] },
+]
+any = [[123, 33, 360, 57]]
+
+[page.expect.after]
+unchanged = ["4.1 Tools", "31", "4.2", "4.3"]
+changed = ["plums", "34", "38"]
+shifted = [
+  { text = "Nets on young", by = [0, 11.95] },
+  { text = "Water from a well", by = [0, -11.95] },
+]
+any = [[123, 33, 360, 57]]

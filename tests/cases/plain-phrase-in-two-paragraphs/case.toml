@@ -1,0 +1,22 @@
+id = "plain-phrase-in-two-paragraphs"
+spec = "result-format"
+scenario = "Text written anew shares a few words"
+source = ["before.tex", "after.tex"]
+
+# The first and the last paragraph are other texts, and both speak of "the end of" a month by chance. Nothing
+# passed the line on rye. Whether these few words are the old ones or new ones, nobody can say.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+unchanged = ["Barley", "Rye needs 140 days and little water, even on sandy ground."]
+any = ["at the end of"]
+rest = "changed"
+
+[page.expect.after]
+unchanged = ["Barley", "Rye needs 140 days and little water, even on sandy ground."]
+any = ["at the end of"]
+rest = "changed"
