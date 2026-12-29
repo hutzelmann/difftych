@@ -3,6 +3,7 @@
 mod apart;
 mod compare;
 mod only;
+mod pairs;
 mod pictures;
 mod watch;
 
@@ -12,6 +13,7 @@ use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
+use crate::pairs::Pairs;
 use crate::watch::Watch;
 
 /// Compares two PDFs and shows what is unchanged, only shifted or changed.
@@ -43,11 +45,11 @@ struct Compare {
     /// Mark what this rule leaves out; may be given several times
     #[arg(long, value_name = "NAME")]
     without_rule: Vec<Rule>,
-    /// Compare these two pages with each other, such as 3:5, whatever they hold; may be given
-    /// several times. Text on other pages is not looked for: what went to another page counts as
+    /// Compare these two pages with each other, such as 3:5, whatever they hold, or those of two
+    /// ranges in turn, such as 3-7:5-9; may be given several times. Text on other pages is not looked for: what went to another page counts as
     /// removed, what came from one as new
-    #[arg(long, value_name = "BEFORE:AFTER", value_parser = pair)]
-    pair: Vec<[usize; 2]>,
+    #[arg(long, value_name = "BEFORE:AFTER", value_parser = Pairs::read)]
+    pair: Vec<Pairs>,
     /// Compare the whole documents, but list or draw only the pairs with this page of the earlier
     /// PDF; may be given several times
     #[arg(long, value_name = "PAGE", value_parser = page, conflicts_with = "pair")]
@@ -169,9 +171,4 @@ fn resolution(text: &str) -> Result<f32, String> {
 fn page(text: &str) -> Result<usize, String> {
     let page = text.parse::<usize>().ok().filter(|page| *page > 0);
     page.ok_or_else(|| "not a page number, counted from 1".into())
-}
-
-fn pair(text: &str) -> Result<[usize; 2], String> {
-    let pair = text.split_once(':').and_then(|(before, after)| Some([page(before).ok()?, page(after).ok()?]));
-    pair.ok_or_else(|| "not two page numbers such as 3:5".into())
 }

@@ -88,7 +88,7 @@ difftych pictures tests/cases/plain-centred-item-flows/before.pdf tests/cases/pl
 | `--shift-limit <PT>` | what moves by less than this counts as unchanged, see [above](#the-three-levels) | 10 |
 | `--without-rule <NAME>` | mark what this rule leaves out, see [below](#numbers-that-only-count-on) | all rules are on |
 | `--only-before <PAGE>`, `--only-after <PAGE>` | compare all, but list or draw only the pairs with this page of the earlier or later PDF; a pair without a mark or a note is still not drawn | all pages |
-| `--pair <BEFORE:AFTER>` | compare these two pages with each other, whatever they hold | difftych finds the pairs |
+| `--pair <BEFORE:AFTER>` | compare these two pages with each other, whatever they hold; `3-7:5-9` names 3 with 5, 4 with 6 and so on | difftych finds the pairs |
 | `--time-limit <SECONDS>` | the most processor time, of all threads together, in whole seconds from 1; for pictures it counts anew after each pair | 120 |
 | `--memory-limit <MB>` | the most memory | 2000 |
 
@@ -100,6 +100,7 @@ Beyond a limit difftych ends with a message. A limit never changes an answer.
 difftych compare before.pdf after.pdf --only-after 3 --only-after 4
 difftych compare before.pdf after.pdf --shift-limit 2
 difftych pictures before.pdf after.pdf --to pictures --pair 3:5
+difftych pictures before.pdf after.pdf --to pictures --pair 1-2:2-3
 ```
 
 A page that `--pair` names is compared with its named partners only. Text that went from it to another page

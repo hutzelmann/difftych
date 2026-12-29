@@ -116,11 +116,11 @@ pub fn write(answer: &impl Serialize, watch: &Watch) -> Result<(), Failure> {
 }
 
 pub fn settings(arguments: &Compare, before: &Side<'_>, after: &Side<'_>) -> Result<Settings, Failure> {
-    for [i, j] in &arguments.pair {
-        for (page, side) in [(i, before), (j, after)] {
+    for pairs in &arguments.pair {
+        for (range, side) in [(pairs.before, before), (pairs.after, after)] {
             let count = side.pdf.page_count();
-            if *page > count {
-                let text = format!("--pair {i}:{j}: {} has {count} pages", side.path.display());
+            if range.last > count {
+                let text = format!("--pair {pairs}: {} has {count} pages", side.path.display());
                 return Err(Failure::Usage(text));
             }
         }
@@ -141,7 +141,8 @@ pub fn settings(arguments: &Compare, before: &Side<'_>, after: &Side<'_>) -> Res
     };
     // In which order the options came, and how often, has no say.
     let without: BTreeSet<_> = arguments.without_rule.iter().map(rule).collect();
-    let pairs: BTreeSet<_> = arguments.pair.iter().map(|[i, j]| [i - 1, j - 1]).collect();
+    let pairs: BTreeSet<_> =
+        arguments.pair.iter().flat_map(|pairs| pairs.each()).map(|[i, j]| [i - 1, j - 1]).collect();
     Ok(Settings {
         shift_limit: arguments.shift_limit,
         without: without.into_iter().collect(),

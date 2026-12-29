@@ -89,7 +89,7 @@ pub fn run(arguments: &Pictures, watch: &Watch) -> Result<(), Failure> {
 /// The pairs to draw. When pairs are named and the comparison fails, they are still drawn, plain.
 fn drawn(arguments: &Pictures, sides: Sides<&Side<'_>>, watch: &Watch) -> Result<Vec<Drawn>, Failure> {
     let settings = compare::settings(&arguments.compare, sides.before, sides.after)?;
-    let mut pairs = arguments.compare.pair.clone();
+    let mut pairs: Vec<_> = arguments.compare.pair.iter().flat_map(|pairs| pairs.each()).collect();
     pairs.sort_by_key(|[before, after]| (*after, *before));
     pairs.dedup();
     let plain = || pairs.iter().map(|[before, after]| Drawn::plain(*before, *after)).collect();

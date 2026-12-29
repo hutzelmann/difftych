@@ -5,6 +5,8 @@ use std::process::{Command, Output};
 
 use serde_json::Value;
 
+/// Three pages, then four.
+const CASE: &str = "P4-removed-and-added";
 const LISTS: &str = "plain-list-of-references-for-each-chapter";
 
 fn tests() -> PathBuf {
@@ -32,6 +34,32 @@ fn pictures(case: &str, name: &str, arguments: &[&str]) -> (PathBuf, Value) {
     let to = ["--to", folder.to_str().expect("a plain path")];
     let answer = json(&difftych("pictures", case, &[&to, arguments].concat()));
     (folder, answer)
+}
+
+#[test]
+fn a_range_is_the_same_as_its_pairs() {
+    let (range, alone) = (["--pair", "1-2:2-3"], ["--pair", "2:3", "--pair", "1:2"]);
+    let answer = difftych("compare", CASE, &range);
+    assert_eq!(json(&answer)["options"]["pairs"].as_array().map(Vec::len), Some(2));
+    assert!(answer.stdout == difftych("compare", CASE, &alone).stdout);
+    let drawn = [("range", &range[..]), ("alone", &alone[..])];
+    let [(one, list), (other, same)] = drawn.map(|(name, arguments)| pictures(CASE, name, arguments));
+    assert_eq!(list, same);
+    assert_eq!(list["pictures"].as_array().map(Vec::len), Some(2));
+    for name in ["1-2-before.webp", "1-2-after.webp", "2-3-before.webp", "2-3-after.webp"] {
+        assert!(std::fs::read(one.join(name)).unwrap() == std::fs::read(other.join(name)).unwrap(), "{name}");
+    }
+}
+
+#[test]
+fn a_range_that_cannot_be_is_wrong_usage() {
+    for range in ["1-2:1-3", "2-1:2-1", "1-9:1-9", "1-:2", "1-18446744073709551615:1-18446744073709551615"] {
+        let output = difftych("compare", CASE, &["--pair", range]);
+        assert_eq!(output.status.code(), Some(2), "{range}");
+        assert!(output.stdout.is_empty());
+        let message = String::from_utf8_lossy(&output.stderr);
+        assert!(message.contains("--pair") && message.contains(range), "{message}");
+    }
 }
 
 /// Page 4 has the list and looks equal, so it is only read when a rule asks for it.
