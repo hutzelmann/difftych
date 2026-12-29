@@ -63,8 +63,8 @@ fn main() -> ExitCode {
         Task::Limits => limits::run(),
         Task::Imports => imports::run(),
         Task::Licences => licences::write(),
-        Task::Private => private::run(),
-        Task::Speed => speed::run(),
+        Task::Private => check::all(&[("private words", Box::new(private::run))]),
+        Task::Speed => check::all(&[("speed", Box::new(speed::run))]),
         Task::Case { action } => case::run(&action),
     };
     match result {

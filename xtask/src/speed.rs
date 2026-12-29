@@ -8,6 +8,7 @@ use std::process::{Command, Stdio};
 
 use serde::Deserialize;
 
+use crate::check::Done;
 use crate::files;
 
 /// The most a comparison may take, in hundredths of a second: more than three times what it takes on a busy laptop from 2023.
@@ -25,10 +26,9 @@ struct Metadata {
     target_directory: String,
 }
 
-pub fn run() -> Result<(), String> {
+pub fn run() -> Result<Done, String> {
     if spent().is_none() {
-        println!("speed: not measured, this system does not tell the time of a program in /proc");
-        return Ok(());
+        return Ok(Done::Skipped("this system does not tell the time of a program in /proc".into()));
     }
     files::succeeds(
         Command::new("cargo").args(["build", "--quiet", "--profile", "speed", "--locked"]).args([
@@ -49,7 +49,8 @@ pub fn run() -> Result<(), String> {
             slow.push(format!("{LECTURE}/{version}: {} s", seconds(fastest)));
         }
     }
-    crate::report("Comparing takes too long (xtask/src/speed.rs)", &slow)
+    crate::report("Comparing takes too long (xtask/src/speed.rs)", &slow)?;
+    Ok(Done::Passed)
 }
 
 fn seconds(hundredths: u64) -> String {

@@ -10,6 +10,7 @@ use std::process::{Command, Stdio};
 use regex::bytes::Regex;
 use serde::Deserialize;
 
+use crate::check::Done;
 use crate::cleared::Cleared;
 use crate::poppler::{Poppler, Text};
 use crate::{files, pdf, report};
@@ -18,6 +19,8 @@ const LIST: &str = "openspec/local.md";
 const HEADING: &str = "## Private words";
 /// Below it stands the one `Name <address>` that may be author and committer.
 const AUTHOR: &str = "## Public author";
+/// Below it stands the one address of this repository, let through where it stands as a whole.
+const ADDRESS: &str = "## Public address";
 
 #[derive(Deserialize)]
 struct Metadata {
@@ -25,20 +28,19 @@ struct Metadata {
 }
 
 /// Everything there is.
-pub fn run() -> Result<(), String> {
+pub fn run() -> Result<Done, String> {
     look(&files::of_repository()?, "--all")
 }
 
 /// These files and what was committed after `base`.
-pub fn run_since(base: &str, paths: &[PathBuf]) -> Result<(), String> {
+pub fn run_since(base: &str, paths: &[PathBuf]) -> Result<Done, String> {
     look(paths, &format!("{base}..HEAD"))
 }
 
 /// `commits` is what git calls them.
-fn look(paths: &[PathBuf], commits: &str) -> Result<(), String> {
+fn look(paths: &[PathBuf], commits: &str) -> Result<Done, String> {
     let Ok(list) = std::fs::read_to_string(LIST) else {
-        println!("private words: not checked, there is no {LIST} (see CONTRIBUTING.md)");
-        return Ok(());
+        return Ok(Done::Skipped(format!("nothing was searched, there is no {LIST} (see CONTRIBUTING.md)")));
     };
     let words = parse(&list).map_err(|error| format!("{LIST}: {error}"))?;
     let author = public_author(&list).map_err(|error| format!("{LIST}: {error}"))?;
@@ -50,11 +52,7 @@ fn look(paths: &[PathBuf], commits: &str) -> Result<(), String> {
         return Err(format!("{LIST} must be ignored by git"));
     }
     let poppler = Poppler::find();
-    if !poppler.is_complete() {
-        println!(
-            "private words: text of PDFs read in part only, pdftotext and pdfinfo (Poppler) are missing"
-        );
-    }
+    let is_complete = poppler.is_complete();
     let metadata: Metadata = files::metadata()?;
     let place = metadata.target_directory.join("without-private-words");
     let cleared = Cleared::read(&place, &format!("{} {}", searcher()?, poppler.version()));
@@ -65,7 +63,11 @@ fn look(paths: &[PathBuf], commits: &str) -> Result<(), String> {
     contents.cleared.write();
     violations.sort();
     violations.dedup();
-    report("Private words found", &violations)
+    report("Private words found", &violations)?;
+    if is_complete {
+        return Ok(Done::Passed);
+    }
+    Ok(Done::Skipped("text of PDFs read in part only, pdftotext or pdfinfo (Poppler) is missing".into()))
 }
 
 /// Names this program and the list of words: with another of the two the search may find more.
@@ -90,7 +92,7 @@ fn ids(paths: &[PathBuf]) -> Result<Vec<String>, String> {
 
 /// Searches each content once, wherever it stands.
 struct Contents<'a> {
-    words: &'a [Regex],
+    words: &'a Words,
     poppler: Poppler,
     /// Searched by an earlier run, without a find.
     cleared: Cleared,
@@ -128,10 +130,26 @@ fn public_author(list: &str) -> Result<Option<&str>, String> {
     if items.next().is_some() { Err(format!("more than one below {AUTHOR:?}")) } else { Ok(author) }
 }
 
+struct Words {
+    patterns: Vec<Regex>,
+    /// The address of this repository, which may hold a private word.
+    address: Option<Regex>,
+}
+
 /// The private words: a word or phrase, or a pattern between slashes.
-fn parse(list: &str) -> Result<Vec<Regex>, String> {
-    let words: Vec<Regex> = items(list, HEADING).map(pattern).collect::<Result<_, _>>()?;
-    if words.is_empty() { Err(format!("no list below {HEADING:?}")) } else { Ok(words) }
+fn parse(list: &str) -> Result<Words, String> {
+    let patterns: Vec<Regex> = items(list, HEADING).map(pattern).collect::<Result<_, _>>()?;
+    if patterns.is_empty() {
+        return Err(format!("no list below {HEADING:?}"));
+    }
+    let mut addresses = items(list, ADDRESS);
+    let address = addresses.next();
+    if addresses.next().is_some() {
+        return Err(format!("more than one below {ADDRESS:?}"));
+    }
+    // A longer name behind it is another address.
+    let address = address.map(|address| Regex::new(&format!(r"{}(?:[^\w-]|$)", regex::escape(address))));
+    Ok(Words { patterns, address: address.transpose().map_err(|error| error.to_string())? })
 }
 
 fn pattern(item: &str) -> Result<Regex, String> {
@@ -157,14 +175,14 @@ fn search_files(contents: &mut Contents, paths: &[PathBuf]) -> Result<Vec<String
     Ok(violations)
 }
 
-fn search_texts(words: &[Regex], place: &str, texts: &[Text]) -> Vec<String> {
+fn search_texts(words: &Words, place: &str, texts: &[Text]) -> Vec<String> {
     let found =
         texts.iter().flat_map(|text| search(words, &format!("{place} ({})", text.program), &text.bytes));
     found.collect()
 }
 
 /// A commit: its name, author, committer and message, each from a new line.
-fn search_commit(words: &[Regex], author: Option<&str>, commit: &[u8]) -> Vec<String> {
+fn search_commit(words: &Words, author: Option<&str>, commit: &[u8]) -> Vec<String> {
     let mut parts = commit.trim_ascii_start().splitn(4, |byte| *byte == b'\n');
     let mut part = || parts.next().unwrap_or_default();
     let name = String::from_utf8_lossy(part());
@@ -175,7 +193,7 @@ fn search_commit(words: &[Regex], author: Option<&str>, commit: &[u8]) -> Vec<St
 }
 
 /// `Name <address>`; only the public author as a whole is let through.
-fn search_person(words: &[Regex], author: Option<&str>, place: &str, person: &[u8]) -> Vec<String> {
+fn search_person(words: &Words, author: Option<&str>, place: &str, person: &[u8]) -> Vec<String> {
     if author.is_some_and(|author| author.as_bytes() == person) {
         return Vec::new();
     }
@@ -183,7 +201,7 @@ fn search_person(words: &[Regex], author: Option<&str>, place: &str, person: &[u
 }
 
 /// A branch or tag: its name; of a tag with a message also who made it and the message.
-fn search_ref(words: &[Regex], author: Option<&str>, reference: &[u8]) -> Vec<String> {
+fn search_ref(words: &Words, author: Option<&str>, reference: &[u8]) -> Vec<String> {
     let mut parts = reference.trim_ascii_start().splitn(3, |byte| *byte == b'\n');
     let mut part = || parts.next().unwrap_or_default();
     let (name, tagger, message) = (part(), part(), part());
@@ -197,7 +215,7 @@ fn search_ref(words: &[Regex], author: Option<&str>, reference: &[u8]) -> Vec<St
     violations
 }
 
-fn search_refs(words: &[Regex], author: Option<&str>) -> Result<Vec<String>, String> {
+fn search_refs(words: &Words, author: Option<&str>) -> Result<Vec<String>, String> {
     let format = "--format=%(refname)%0a%(taggername) %(taggeremail)%0a%(contents)%00";
     let refs = files::output("git", &["for-each-ref", format, "refs/heads", "refs/tags"])?;
     Ok(refs.split(|byte| *byte == 0).flat_map(|one| search_ref(words, author, one)).collect())
@@ -266,7 +284,7 @@ fn object(
 
 /// Finds the words in a file; in a PDF also in packed streams and in two-byte text, but not in
 /// the binary data of fonts and images.
-fn search(words: &[Regex], place: &str, bytes: &[u8]) -> Vec<String> {
+fn search(words: &Words, place: &str, bytes: &[u8]) -> Vec<String> {
     if !bytes.starts_with(b"%PDF") {
         return search_plain(words, place, bytes);
     }
@@ -279,7 +297,7 @@ fn search(words: &[Regex], place: &str, bytes: &[u8]) -> Vec<String> {
 }
 
 /// Also finds text with two bytes a letter.
-fn search_wide(words: &[Regex], place: &str, bytes: &[u8]) -> Vec<String> {
+fn search_wide(words: &Words, place: &str, bytes: &[u8]) -> Vec<String> {
     let mut violations = search_plain(words, place, bytes);
     if bytes.contains(&0) {
         let narrow: Vec<u8> = bytes.iter().copied().filter(|byte| *byte != 0).collect();
@@ -291,8 +309,12 @@ fn search_wide(words: &[Regex], place: &str, bytes: &[u8]) -> Vec<String> {
     violations
 }
 
-fn search_plain(words: &[Regex], place: &str, bytes: &[u8]) -> Vec<String> {
-    let found = words.iter().filter_map(|word| word.find(bytes));
+fn search_plain(words: &Words, place: &str, bytes: &[u8]) -> Vec<String> {
+    let public: Vec<_> = words.address.iter().flat_map(|address| address.find_iter(bytes)).collect();
+    let is_public = |hit: &regex::bytes::Match| {
+        public.iter().any(|address| address.start() <= hit.start() && hit.end() <= address.end())
+    };
+    let found = words.patterns.iter().filter_map(|word| word.find_iter(bytes).find(|hit| !is_public(hit)));
     let line = |at: usize| bytes[..at].iter().filter(|byte| **byte == b'\n').count() + 1;
     found
         .map(|hit| {
@@ -318,7 +340,7 @@ mod tests {
 
     #[test]
     fn only_the_list_below_the_heading_counts() {
-        assert_eq!(parse(LIST).unwrap().len(), 2);
+        assert_eq!(parse(LIST).unwrap().patterns.len(), 2);
         assert!(parse("# Local\n- word\n").is_err());
         assert_eq!(found(b"not this, nor this"), 0);
     }
@@ -328,6 +350,23 @@ mod tests {
         assert_eq!(found(b"the secret course."), 1);
         assert_eq!(found(b"the secret courses"), 0);
         assert_eq!(found(b"see z1234-05"), 1);
+    }
+
+    #[test]
+    fn only_the_public_address_as_a_whole_is_let_through() {
+        let address = "https://example.org/z1234-5/tool";
+        let list = format!("{LIST}## Public address\n\n- {address}\n");
+        let words = parse(&list).unwrap();
+        let found = |text: &str| search(&words, "file", text.as_bytes()).len();
+        for text in [address, &format!("at {address}."), &format!("{address}/issues and {address}\n")] {
+            assert_eq!(found(text), 0, "{text}");
+        }
+        for text in
+            ["https://example.org/z1234-5/other", &format!("{address}-2"), &format!("{address} z1234-5")]
+        {
+            assert_eq!(found(text), 1, "{text}");
+        }
+        assert!(parse(&format!("{list}- https://example.org/more\n")).is_err());
     }
 
     #[test]

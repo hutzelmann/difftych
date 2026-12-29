@@ -34,11 +34,11 @@ fn check_some(
     affected: &BTreeSet<String>,
 ) -> Result<(), String> {
     let mut steps: Vec<check::Step> = vec![
-        ("format", Box::new(check::format)),
-        ("limits", Box::new(crate::limits::run)),
-        ("imports", Box::new(crate::imports::run)),
+        check::step("format", check::format),
+        check::step("limits", crate::limits::run),
+        check::step("imports", crate::imports::run),
         ("private words", Box::new(|| private::run_since(base, &there(changed)))),
-        ("scenarios", Box::new(proofs)),
+        check::step("scenarios", proofs),
     ];
     let mut left_out =
         vec!["speed".to_owned(), "licences and their texts".into(), "private words in the history".into()];
@@ -52,8 +52,8 @@ fn check_some(
         left_out.push("lints".into());
     } else {
         let folders = own.iter().map(|one| one.folder.as_str()).collect();
-        steps.push(("lints", Box::new(check::lints)));
-        steps.push(("tests", Box::new(move || tests_of::run(&folders))));
+        steps.push(check::step("lints", check::lints));
+        steps.push(check::step("tests", move || tests_of::run(&folders)));
         left_out.push("tests in documentation".into());
     }
     if !others.is_empty() {
