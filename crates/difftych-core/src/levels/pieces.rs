@@ -49,10 +49,15 @@ pub fn is_turned(word: &Word) -> bool {
 
 /// The letters of a slanted word, as few in each piece as the slant asks for.
 pub fn pieces(side: &Side<'_>, item: usize) -> Vec<Piece> {
+    pieces_of(side, item, &side.indices(item))
+}
+
+/// The same for some letters of the word, given by their places in the drawing.
+pub fn pieces_of(side: &Side<'_>, item: usize, letters: &[usize]) -> Vec<Piece> {
     let Some(word) = side.word(item) else { return Vec::new() };
     let drawing = &side.page(item).drawing;
     let mut pieces: Vec<Piece> = Vec::new();
-    for element in side.elements(item) {
+    for element in letters.iter().map(|index| &drawing.elements[*index]) {
         let Content::Glyph(glyph) = &element.content else { continue };
         let Some(area) = drawing.visible(element) else { continue };
         let next = Piece { area, from: glyph.origin, to: glyph.end };

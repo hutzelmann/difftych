@@ -49,32 +49,41 @@ struct Page {
 
 type Sheets = BTreeMap<usize, Page>;
 
-/// Marks the words that got or lost a line or a bar, on both sides.
-pub fn mark(links: &Links<'_, '_>, changed: &mut Sides<Vec<bool>>, quiet: &Sides<Vec<bool>>) {
+/// Marks the words that got or lost a line or a bar, on both sides. Gives those that have a mark for another
+/// reason than a bar: `tints` finds which letters of the others stood on it.
+pub fn mark(
+    links: &Links<'_, '_>,
+    changed: &mut Sides<Vec<bool>>,
+    quiet: &Sides<Vec<bool>>,
+) -> Sides<Vec<bool>> {
+    let mut whole = changed.clone();
     let (before, after) = (links.sides.before, links.sides.after);
     let old = of_changed(before, &changed.before);
     let new = of_changed(after, &changed.after);
     let sheets = Sides { before: sheets(before, &quiet.before), after: sheets(after, &quiet.after) };
     let lost = gone((before, &sheets.before), (after, &sheets.after), links.before());
     let got = gone((after, &sheets.after), (before, &sheets.before), links.after());
-    for word in old.into_iter().chain(lost.words) {
-        changed.before[word] = true;
-        if let Some(link) = links.before()[word] {
-            changed.after[link.item] = true;
+    for (word, is_line) in old.into_iter().chain(lost.words) {
+        let partner = links.before()[word].map(|link| link.item);
+        for all in std::iter::once(&mut *changed).chain(is_line.then_some(&mut whole)) {
+            all.before[word] = true;
+            partner.into_iter().for_each(|partner| all.after[partner] = true);
         }
     }
-    for word in new.into_iter().chain(got.words) {
-        changed.after[word] = true;
-        if let Some(link) = links.after()[word] {
-            changed.before[link.item] = true;
+    for (word, is_line) in new.into_iter().chain(got.words) {
+        let partner = links.after()[word].map(|link| link.item);
+        for all in std::iter::once(&mut *changed).chain(is_line.then_some(&mut whole)) {
+            all.after[word] = true;
+            partner.into_iter().for_each(|partner| all.before[partner] = true);
         }
     }
     lost.drawn.into_iter().for_each(|item| changed.before[item] = true);
     got.drawn.into_iter().for_each(|item| changed.after[item] = true);
+    whole
 }
 
-/// The words with a changed line or bar.
-fn of_changed(side: &Side<'_>, changed: &[bool]) -> Vec<usize> {
+/// The words with a changed line or bar, and whether it is a line.
+fn of_changed(side: &Side<'_>, changed: &[bool]) -> Vec<(usize, bool)> {
     let mut found = Vec::new();
     for page in side.compared() {
         let drawn: Vec<usize> = side.on(page).filter(|i| changed[*i] && !side.items[*i].is_word()).collect();
@@ -83,7 +92,7 @@ fn of_changed(side: &Side<'_>, changed: &[bool]) -> Vec<usize> {
         }
         let words = words(side, page);
         for one in highlights(side, &drawn) {
-            found.extend(at(side, &words, &one));
+            found.extend(at(side, &words, &one).into_iter().map(|word| (word, one.is_line)));
         }
     }
     found
@@ -111,7 +120,8 @@ fn sheets(side: &Side<'_>, quiet: &[bool]) -> Sheets {
 /// What the other document no longer has.
 #[derive(Default)]
 struct Gone {
-    words: Vec<usize>,
+    /// Each with whether it had a line.
+    words: Vec<(usize, bool)>,
     /// The lines and bars none of whose words have one like it there.
     drawn: Vec<usize>,
 }
@@ -137,7 +147,7 @@ fn gone(here: (&Side<'_>, &Sheets), there: (&Side<'_>, &Sheets), links: &[Option
             if !lost.is_empty() && !stays {
                 gone.drawn.extend(&one.items);
             }
-            gone.words.extend(lost);
+            gone.words.extend(lost.into_iter().map(|word| (word, one.is_line)));
         }
     }
     gone

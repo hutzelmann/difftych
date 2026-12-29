@@ -99,8 +99,14 @@ under or through it or a bar behind it on one side only, looks different.
 #### Scenario: A tint is put behind a part of a word or behind some lines
 - **WHEN** a tint with an edge goes away behind a part of a word, or a ground goes away behind lines that
   stay or move on together, or they appear there
-- **THEN** the words that stood on it are changed on both sides, at their own places, and the words beside
-  it keep their level
+- **THEN** the letters and words that stood on it are changed on both sides, at their own places, and what
+  stands beside it keeps its level
+
+#### Scenario: A tint is put behind some letters of a long word
+- **WHEN** a tint or a bar goes away behind some letters of a long word, such as code without spaces, or
+  appears there, while an equal tint may stay behind other letters of it
+- **THEN** on both sides the mark covers these letters, and the tint where it is, and the rest of the word has
+  the level that its own shift gives
 
 #### Scenario: A bar or line goes to other words
 - **WHEN** a bar behind words or a line under them goes to other words, however near they stand

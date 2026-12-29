@@ -3,17 +3,18 @@ spec = "levels"
 scenario = "A tint is put behind a part of a word or behind some lines"
 source = ["before.tex", "after.tex"]
 
-# The tint behind "63,5" and the box behind two lines are gone, the words are the same. So these words are the place
-# on the page without them. The lines below the one that went away moved up by one line.
+# The tint behind "63,5" and the box behind two lines are gone, the words are the same. So these letters and lines
+# are the place on the page without them. The lines below the one that went away moved up by one line.
 [[page]]
 before = 1
 after = 1
 status = "changed"
 
 [page.expect.before]
-unchanged = ["is the first bed."]
+any = ["Row,63,5,end"]
+unchanged = ["is the first bed.", [24, 27, 43, 34], [68, 27, 86, 34]]
 changed = [
-  "Row,63,5,end",
+  [45, 27, 66, 35],
   "This line goes away.",
   "Water the peas early.",
   "Pick the beans late.",
@@ -26,8 +27,9 @@ shifted = [
 
 [page.expect.after]
 spots = [[22, 38, 26, 48]]
-unchanged = ["is the first bed."]
-changed = ["Row,63,5,end", "Water the peas early.", "Pick the beans late."]
+any = ["Row,63,5,end"]
+unchanged = ["is the first bed.", [24, 27, 43, 34], [68, 27, 86, 34]]
+changed = [[45, 27, 65.7, 34], "Water the peas early.", "Pick the beans late."]
 shifted = [
   { text = "The second bed has only beans.", by = [0, -11.96] },
   { text = "Nothing grows in the third bed.", by = [0, -11.96] },

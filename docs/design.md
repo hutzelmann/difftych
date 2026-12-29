@@ -236,6 +236,10 @@ start difftych, read its answer and show it in their own way.
   something opaque hides it, or if it only got larger, or is the stripe of a table, which a note tells. Words that
   went to a page that is not compared with theirs are only shifted. Known limit: grounds that are images or
   have a mask, such as soft shadows, do not count, since their boxes do not tell where they can be seen.
+- **Letters on a tint.** Code without spaces is one long word, and a mark for all of it lit most of a line for a
+  tint behind four digits. So if a word looks the same on both sides but for the tint, only the letters whose
+  middle got or lost it are lit, and an equal tint behind other letters says nothing about these. Known limit: a
+  line under or through more than half of a word still lights the whole word.
 - **Small shifts.** A shift below 10 pt gives a note and no mark, unless the thing has another place among
   its neighbours. Then it is half lit as in larger print. The caller can set another limit.
 - **Moved and also changed.** What changed is bright, the rest of what moved is half lit.

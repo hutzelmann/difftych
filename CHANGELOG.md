@@ -2,6 +2,12 @@
 
 What changed for those who use difftych, the newest version first.
 
+## Unreleased
+
+- Fixed: when a tint behind some letters of a long word came or went, such as in code without spaces, the whole word
+  was marked. Now the mark covers the tint and the letters on it, also when an equal tint stays behind other letters
+  of the word.
+
 ## 0.1.1
 
 - A new note `reordered` tells when lines of a page stand in another order, with the boxes of those that moved. The

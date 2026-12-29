@@ -256,8 +256,8 @@ impl Levels<'_, '_, '_> {
                 .spots(i, j, &partners.after),
         };
         let mut regions = Sides {
-            before: regions::regions(before, i, old, spots.before),
-            after: regions::regions(after, j, new, spots.after),
+            before: regions::regions(before, i, (old, &self.marks.lit.before), spots.before),
+            after: regions::regions(after, j, (new, &self.marks.lit.after), spots.after),
         };
         let ground = |side: &Side<'_>, page: usize| side.grounds.get(&page).cloned().unwrap_or_default();
         if !look::same_ground(&ground(before, i), &ground(after, j)) {

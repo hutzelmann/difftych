@@ -1,0 +1,25 @@
+\documentclass{article}
+\usepackage[paperwidth=320pt, paperheight=200pt, margin=24pt]{geometry}
+\usepackage{tikz}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+% The edge touches the letters, so the code is one long word with or without it.
+\newcommand{\tinted}[1]{\tikz[baseline=(t.base)]\node[inner sep=0pt, outer sep=0pt, fill=teal!20, draw=teal, line width=0.4pt] (t) {#1};}
+\newcommand{\plain}[1]{{\setlength{\fboxsep}{0pt}\colorbox{orange!35}{#1}}}
+\begin{document}
+Each ferry has its harbours and minutes in one line.
+
+\medskip
+\texttt{north=12,47,island,\tinted{08,31},pier} sails daily.
+
+\medskip
+\texttt{east=lighthouse,55,20,bay} sails on Sundays.
+
+\bigskip
+The last one waits for the train.
+
+Its crew sells hot soup on deck.
+
+\medskip
+\texttt{south=mill,19,26,castle,quay} sails at night.
+\end{document}

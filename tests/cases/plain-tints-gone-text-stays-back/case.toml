@@ -12,17 +12,19 @@ status = "changed"
 
 [page.expect.before]
 spots = [[22, 38, 26, 48]]
-unchanged = ["is the first bed."]
-changed = ["Row,63,5,end", "Water the peas early.", "Pick the beans late."]
+any = ["Row,63,5,end"]
+unchanged = ["is the first bed.", [24, 27, 43, 34], [68, 27, 86, 34]]
+changed = [[45, 27, 65.7, 34], "Water the peas early.", "Pick the beans late."]
 shifted = [
   { text = "The second bed has only beans.", by = [0, 11.96] },
   { text = "Nothing grows in the third bed.", by = [0, 11.96] },
 ]
 
 [page.expect.after]
-unchanged = ["is the first bed."]
+any = ["Row,63,5,end"]
+unchanged = ["is the first bed.", [24, 27, 43, 34], [68, 27, 86, 34]]
 changed = [
-  "Row,63,5,end",
+  [45, 27, 66, 35],
   "This line goes away.",
   "Water the peas early.",
   "Pick the beans late.",

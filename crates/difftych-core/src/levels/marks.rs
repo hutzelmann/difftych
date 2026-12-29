@@ -13,7 +13,7 @@ use super::items::Side;
 use super::links::{Link, Links, alike, far};
 use super::order;
 use super::stripes::Stripes;
-use super::tints;
+use super::tints::{self, Lit};
 use super::underlines::Underlines;
 use super::{INSIDE, THIN, UNSEEN};
 use crate::look;
@@ -54,6 +54,8 @@ struct Waiting<'g> {
 
 pub struct Marks {
     pub changed: Sides<Vec<bool>>,
+    /// Words that did not change but for a tint behind a part of them, with the letters that stand there.
+    pub lit: Sides<Lit>,
     /// Differs, but only because of something else that has a mark.
     pub quiet: Sides<Vec<bool>>,
     /// Frames and lines that grew with their content, before and after.
@@ -83,6 +85,7 @@ impl Marks {
             |links: &[Option<Link>]| links.iter().map(|link| link.is_none_or(|link| !link.same)).collect();
         let mut marks = Self {
             changed: Sides { before: changed(links.before()), after: changed(links.after()) },
+            lit: Sides::default(),
             quiet: Sides {
                 before: vec![false; links.before().len()],
                 after: vec![false; links.after().len()],
@@ -119,13 +122,13 @@ impl Marks {
         }
         // Of all steps above: the lines and bars that are still changed, since the words at them get a mark.
         // Those of tables and those that grew are quiet by now.
-        highlights::mark(links, &mut marks.changed, &marks.quiet);
+        let whole = highlights::mark(links, &mut marks.changed, &marks.quiet);
         // Of `order` and `highlights`: the last changed words, any of which may be the reason that the
         // waiting lines lack.
         waiting.into_iter().for_each(|waiting| marks.release(links, waiting));
         // Of all steps: the grounds that are still changed. Words on them are no reason for a table to grow, so
         // nothing comes after this.
-        tints::mark(links, &mut marks.changed, &marks.quiet, pairs);
+        marks.lit = tints::mark(links, &mut marks.changed, (&whole, &marks.quiet), pairs);
         marks
     }
 

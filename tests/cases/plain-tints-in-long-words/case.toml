@@ -1,0 +1,42 @@
+id = "plain-tints-in-long-words"
+spec = "levels"
+scenario = "A tint is put behind some letters of a long word"
+source = ["before.tex", "after.tex"]
+
+# Code without spaces is one long word. In the first one the tint behind "12,47" is gone and the equal one behind
+# "08,31" stays; in the second one a bar without an edge is gone behind more than half of the word; the third one
+# lost its tint and also moved down by one line. Only the letters that stood on what is gone are changed.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+spots = [[22, 96, 26, 109]]
+any = ["north=12,47,island,08,31,pier", "east=lighthouse,55,20,bay", "south=mill,19,26,castle,quay"]
+changed = [[55.5, 45.7, 81.6, 53.2], [50.1, 63.7, 133.7, 72], [81.6, 105.5, 107.8, 113]]
+unchanged = [[24, 45, 53.5, 52], [84, 45, 176, 52], [24, 63, 48, 70], [136, 63, 154, 70]]
+shifted = [
+  { box = [24, 104.6, 80, 111.6], by = [0, 11.95] },
+  { box = [109, 104.6, 170.5, 111.6], by = [0, 11.95] },
+  { text = "sails at night.", by = [-0.4, 11.95] },
+]
+
+[page.expect.after]
+any = ["north=12,47,island,08,31,pier", "east=lighthouse,55,20,bay", "south=mill,19,26,castle,quay"]
+changed = [
+  "Its crew sells hot soup on deck.",
+  [55.4, 44.8, 81.3, 52],
+  [50.1, 62.8, 133.7, 70],
+  [81.6, 116.6, 107.4, 123.7],
+]
+unchanged = [[24, 45, 53.5, 52], [84, 45, 175.8, 52], [24, 63, 48, 70], [136, 63, 154, 70]]
+shifted = [
+  { box = [24, 116.6, 80, 123.6], by = [0, 11.95] },
+  { box = [109, 116.6, 170.2, 123.6], by = [0, 11.95] },
+  { text = "sails at night.", by = [-0.4, 11.95] },
+]
+
+# A letter beside the tint is 5 pt wide, so a mark may not reach over it.
+[tolerance]
+spill = 2
