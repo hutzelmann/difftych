@@ -12,8 +12,9 @@
 //! 5. `travel`: partners on other pages, for text and figures that are free so far,
 //! 6. `partners`, second part (`rest`): what found no partner on another page either and has less that
 //!    speaks for it,
-//! 7. `gaps`, `signs`, `leaders`: single words between words that have a partner, formulas whose spaces
-//!    stretched with their line, and lines with dots, whose title tells what dots and number belong to,
+//! 7. `wraps`, `gaps`, `signs`, `leaders`: words that broke to the next line of a box close beside another
+//!    one, single words between words that have a partner, formulas whose spaces stretched with their line,
+//!    and lines with dots, whose title tells what dots and number belong to,
 //! 8. `noise`: numbers that only counted on, by the rules `references`, `citations` and `page_numbers`
 //!    and the `slots` they stand in,
 //! 9. `rules`, `borders`, `heads`, `parts`: the lines of tables, by the rows and columns they belong to,
@@ -74,6 +75,7 @@ mod travel;
 mod twins;
 mod underlines;
 mod wording;
+mod wraps;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -154,6 +156,8 @@ pub fn compare(
     links.check("travel");
     search.rest(&mut links);
     links.check("other partners");
+    wraps::fill(&mut links);
+    links.check("wraps");
     gaps::fill(&mut links);
     links.check("gaps");
     let entries = leaders::settle(&mut links);

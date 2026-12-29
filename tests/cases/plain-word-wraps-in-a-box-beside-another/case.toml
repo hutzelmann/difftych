@@ -1,0 +1,19 @@
+id = "plain-word-wraps-in-a-box-beside-another"
+spec = "levels"
+scenario = "Words wrap in two boxes close beside each other"
+source = ["before.tex", "after.tex"]
+
+# Both questions went up into two narrow boxes, and the last word of each is alone on its line now. No word
+# of the page is new. The gap between the boxes is so narrow that their lines read as one.
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+
+[page.expect.before]
+unchanged = ["A walk in the garden"]
+rest = "shifted"
+
+[page.expect.after]
+unchanged = ["A walk in the garden"]
+rest = "shifted"

@@ -290,6 +290,12 @@ be changed, and so SHALL two single words that change places there: the line say
   side, and a word stands at the same place in both, such as "the"
 - **THEN** all their words are only shifted, whatever words stand on the other pages
 
+#### Scenario: Words wrap in two boxes close beside each other
+- **WHEN** two exercises that stood one below the other are set into two narrow boxes side by side, with a
+  gap between them that is hardly wider than one between two words, and the last word of an exercise goes
+  to a line of its own
+- **THEN** all their words are only shifted
+
 #### Scenario: A table with equal cells flows over several pages
 - **WHEN** a row is added on the first page of such a table and the last row of each page goes to the
   next one

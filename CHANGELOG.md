@@ -15,6 +15,8 @@ What changed for those who use difftych, the newest version first.
   went to another page. Now it has one, where the block began. A note far below replaced text no longer loses its mark.
 - Fixed: when a tint behind a part of a word, or a box behind several lines, came or went and the text stayed, only
   the page with the tint had a mark. Now the words that stood on it are changed on both pages.
+- Fixed: a word that wrapped to a line of its own was marked when its text went into a narrow box with another box
+  close beside it.
 - Fixed: a line that stayed was marked when a box with the same line moved beside it, or when a like line or paragraph
   was added or removed near it.
 

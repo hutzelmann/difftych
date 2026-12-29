@@ -68,6 +68,14 @@ start difftych, read its answer and show it in their own way.
   others, the order leaves room for one of them only, and by their words either would do. So a line whose
   size differs by a fifth or more is no partner where one as good in the very same size is there, and once one
   of the two lines has its partner, the other one goes to the line that is left.
+  Two boxes with a gap no wider than one between words read as one line, and a word alone on the next line of
+  its box has nothing beside it that tells whose it is. So where two neighbours stand in different lines in the
+  other document and do not follow each other there, the text goes on in the next line that starts flush with
+  this one, if that has the very word that comes next. Known limit: if the boxes touch, so that a line ends less
+  than 0.18 em before the text of the other box, the last word of the one and the first word of the other are
+  read as one. "Seal" and "if" are then "Sealif" and marked on both sides, and so is a word that wraps behind
+  them. Letters without a space between them are what a word is, and a reader sees one there too; to take it
+  apart would hide a space that somebody deleted.
   Known limit: where whole sentences occur many times, a word that stands twice in its line, mostly a short
   one, may still take a partner from another such line, and then two words too many are changed.
 - **Partners by what stands around.** Many words and bullets occur several times. So each possible
