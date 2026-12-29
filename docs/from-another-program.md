@@ -75,6 +75,14 @@ Standard output is a list of what was drawn:
     {
       "before": 1,
       "after": 1,
+      "status": "changed",
+      "notes": [
+        {
+          "code": "moved-to-page",
+          "text": "content went to page 2",
+          "other_pages": { "before": [2], "after": [] }
+        }
+      ],
       "levels": true,
       "light": { "before": "dimmed", "after": "dimmed" },
       "size": [479, 399],
@@ -83,6 +91,14 @@ Standard output is a list of what was drawn:
     {
       "before": 2,
       "after": 2,
+      "status": "shifted",
+      "notes": [
+        {
+          "code": "moved-to-page",
+          "text": "content came from page 1",
+          "other_pages": { "before": [], "after": [1] }
+        }
+      ],
       "levels": true,
       "light": { "before": "dimmed", "after": "dimmed" },
       "size": [479, 399],
@@ -93,6 +109,11 @@ Standard output is a list of what was drawn:
 ```
 
 - `before` and `after` are the page numbers, null for a missing side.
+- `status` and `notes` are those that [`compare`](result-format.md#pairs-of-pages) gives for this pair, so one call is
+  enough to show the pictures with a caption. Both are missing if the pair was not compared: with `--plain` and
+  `--pair` together, or when it could not be.
+  A named pair on which only numbers counted on is `unchanged` without a note, as `compare` tells that for the whole
+  result.
 - `files` has the names in the folder: `before`, `after` and `both`, as far as they were asked for. Take the
   names from here.
 - `size` is the width and height of one side in pixels. A part of a pixel at the edge counts as a whole one, as with

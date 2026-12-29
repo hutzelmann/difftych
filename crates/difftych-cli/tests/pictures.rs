@@ -240,6 +240,26 @@ fn the_resolution_can_be_chosen() {
 }
 
 #[test]
+fn the_list_has_the_status_and_the_notes_of_the_result() {
+    let folder = folder("found");
+    for case in ["M18-lines-swapped", REPLACED, WIDER] {
+        let (list, result) = (pictures(case, &folder, &[]), json(&difftych("compare", case, &[])));
+        let drawn = list["pictures"].as_array().unwrap();
+        assert!(!drawn.is_empty());
+        for entry in drawn {
+            let is_it = |pair: &&Value| ["before", "after"].iter().all(|side| pair[side] == entry[side]);
+            let pair = result["pages"].as_array().unwrap().iter().find(is_it).expect("a listed pair");
+            assert_eq!([&entry["status"], &entry["notes"]], [&pair["status"], &pair["notes"]], "{case}");
+        }
+    }
+    let first = |arguments: &[&str]| pictures(REPLACED, &folder, arguments)["pictures"][0].clone();
+    let same = first(&["--pair", "1:1"]);
+    assert_eq!((&same["status"], &same["notes"]), (&"unchanged".into(), &serde_json::json!([])));
+    let plain = first(&["--pair", "1:1", "--plain"]);
+    assert!(plain.get("status").is_none() && plain.get("notes").is_none());
+}
+
+#[test]
 fn only_named_pairs_are_drawn_when_there_are_any() {
     let answer = pictures(ADDED, &folder("named"), &["--pair", "1:1"]);
     let pairs = answer["pictures"].as_array().unwrap();

@@ -115,6 +115,11 @@ fn a_named_pair_has_the_levels_of_the_whole_documents() {
             |one: &&difftych_core::PagePair| [one.before, one.after] == pair.map(|page| Some(page + 1));
         comparison.pages.iter().find(is_it).map(|one| one.regions.clone()).unwrap_or_default()
     };
+    let notes = |comparison: &Comparison, pair: [usize; 2]| {
+        let is_it =
+            |one: &&difftych_core::PagePair| [one.before, one.after] == pair.map(|page| Some(page + 1));
+        comparison.pages.iter().find(is_it).map(|one| one.notes.clone())
+    };
     // Every ninth page with its partner: a page came in before the 30th one. One pair does not belong
     // together.
     let pairs = (0..90).step_by(9).map(|page| [page, page + usize::from(page >= 29)]).chain([[20, 63]]);
@@ -131,6 +136,7 @@ fn a_named_pair_has_the_levels_of_the_whole_documents() {
         };
         let whole = plan.compare(&pages.before, &pages.after);
         assert_eq!(regions(&alone, pair), regions(&whole, pair), "{pair:?}");
+        assert_eq!(notes(&alone, pair), notes(&whole, pair), "{pair:?}");
         assert!(!regions(&whole, pair).after.is_empty(), "{pair:?}: the date is new");
         assert!(alone.pages.len() == 1 && alone.unchanged.is_empty());
     }

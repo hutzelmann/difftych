@@ -19,7 +19,7 @@ use crate::only::Only;
 use crate::watch::Watch;
 use crate::{Failure, Format, Layout, Pictures};
 use image::Image;
-use look::{Drawn, Light};
+use look::{Drawn, Found, Light};
 use read::Compared;
 
 /// Between two pages in one picture, in pt.
@@ -40,6 +40,9 @@ struct Answer {
 struct Entry {
     before: Option<usize>,
     after: Option<usize>,
+    /// Missing when the pair was not compared.
+    #[serde(flatten)]
+    found: Option<Found>,
     /// Whether the levels are drawn.
     levels: bool,
     light: Lights,
@@ -185,7 +188,9 @@ fn draw(pair: &Drawn, arguments: &Pictures, sides: Sides<&Side<'_>>) -> Result<E
     if arguments.layout != Layout::Sides {
         files.both = Some(save("both", Image::row(&both, size, (GAP * scale).round() as usize))?);
     }
-    Ok(Entry { before: pair.before, after: pair.after, levels: pair.levels.is_some(), light, size, files })
+    let Drawn { before, after, levels, found } = pair;
+    let found = found.clone();
+    Ok(Entry { before: *before, after: *after, found, levels: levels.is_some(), light, size, files })
 }
 
 /// The sizes of both pages in pt, 0 for a missing one.

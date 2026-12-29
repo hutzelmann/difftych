@@ -148,6 +148,16 @@ plain picture), `light`, the `size` of one side in pixels, and `files` with the 
 - **THEN** the files and the list are equal byte for byte
 - **TEST** `crates/difftych-cli/tests/pictures.rs::the_same_input_gives_the_same_files`
 
+### Requirement: Status and notes in the list
+An entry of the list SHALL have the `status` and the `notes` of the pair as `compare` gives them. Both SHALL be
+missing if the pair was not compared.
+
+#### Scenario: What the result says of a pair
+- **WHEN** a pair is drawn, also one that is named and has no difference
+- **THEN** its entry has the status and the notes that `compare` gives, and neither if the pair was drawn plain
+  without a comparison
+- **TEST** `crates/difftych-cli/tests/pictures.rs::the_list_has_the_status_and_the_notes_of_the_result`
+
 ### Requirement: Why a page is not dimmed
 `light` SHALL say for each side that has a page, as `before` and `after`, whether that page is dimmed
 or why it is not:

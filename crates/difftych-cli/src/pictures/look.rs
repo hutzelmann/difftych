@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use difftych_core::{Comparison, Level, Region, Sides, Status};
+use difftych_core::{Comparison, Level, Note, PagePair, Region, Sides, Status};
 use difftych_light::{Mask, Regions};
 use serde::Serialize;
 
@@ -13,6 +13,23 @@ pub struct Drawn {
     pub after: Option<usize>,
     /// `None` for a plain picture.
     pub levels: Option<Sides<Regions>>,
+    /// `None` for a pair that was not compared.
+    pub found: Option<Found>,
+}
+
+/// What `compare` says of a pair as a whole.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Found {
+    status: Status,
+    notes: Vec<Note>,
+}
+
+impl Found {
+    /// A pair that is not listed has no difference.
+    fn new(pair: Option<&PagePair>) -> Self {
+        let nothing = || Self { status: Status::Unchanged, notes: Vec::new() };
+        pair.map_or_else(nothing, |pair| Self { status: pair.status, notes: pair.notes.clone() })
+    }
 }
 
 /// Whether the picture of a page is dimmed, and if not, why.
@@ -34,7 +51,7 @@ pub enum Light {
 
 impl Drawn {
     pub fn plain(before: usize, after: usize) -> Self {
-        Self { before: Some(before), after: Some(after), levels: None }
+        Self { before: Some(before), after: Some(after), levels: None, found: None }
     }
 
     /// The light on each page, or why it is not dimmed. Pages are in pt. Both pages of a pair are
@@ -74,12 +91,17 @@ impl Drawn {
 pub fn listed(comparison: &Comparison) -> Vec<Drawn> {
     // A page that only stands at another place looks as before.
     let shows = |pair: &&_| {
-        let difftych_core::PagePair { status, notes, .. } = pair;
+        let PagePair { status, notes, .. } = pair;
         *status != Status::Unchanged || !notes.is_empty()
     };
     let pairs = comparison.pages.iter().filter(shows);
     pairs
-        .map(|pair| Drawn { before: pair.before, after: pair.after, levels: Some(sides(&pair.regions)) })
+        .map(|pair| Drawn {
+            before: pair.before,
+            after: pair.after,
+            levels: Some(sides(&pair.regions)),
+            found: Some(Found::new(Some(pair))),
+        })
         .collect()
 }
 
@@ -95,9 +117,8 @@ pub fn named(
         }
         let mut pages = comparison.pages.iter();
         let pair = pages.find(|pair| (pair.before, pair.after) == (Some(before), Some(after)));
-        // A pair that is not listed has no difference.
         let levels = pair.map_or_else(Sides::default, |pair| sides(&pair.regions));
-        Drawn { levels: Some(levels), ..Drawn::plain(before, after) }
+        Drawn { levels: Some(levels), found: Some(Found::new(pair)), ..Drawn::plain(before, after) }
     };
     pairs.iter().copied().map(drawn).collect()
 }
@@ -161,7 +182,7 @@ mod tests {
 
     #[test]
     fn a_page_without_a_partner_or_a_mark_says_why_it_is_not_dimmed() {
-        let marks = |before, after, levels| Drawn { before, after, levels }.marks().map(|_| ());
+        let marks = |before, after, levels| Drawn { before, after, levels, found: None }.marks().map(|_| ());
         let none = || Some(Sides::default());
         assert_eq!(marks(None, Some(1), none()), Err(Light::Added));
         assert_eq!(marks(Some(1), None, none()), Err(Light::Removed));
