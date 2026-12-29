@@ -63,11 +63,16 @@ the list below the heading `## Private words`:
 ## Public address
 
 - https://example.org/name/repository
+
+## Public licence line
+
+- Copyright (c) 2026 Name
 ```
 
 It also reads author and committer of every commit. The one name and address below
 `## Public author`, if given, may stand there, and only there. The one address below
-`## Public address`, if given, is that of the repository. It may stand anywhere, but only as a whole.
+`## Public address`, if given, is that of the repository. It may stand anywhere, but only as a whole. The one line below `## Public licence line`, if given, may
+stand once in `LICENSE`, as a whole line, and in no other file.
 
 In a PDF, earlier versions included, it searches the file, its packed streams and the text Poppler
 reads from it. It leaves out the binary data of embedded fonts and images, where a short word turns

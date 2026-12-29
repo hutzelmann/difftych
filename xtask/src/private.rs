@@ -21,6 +21,10 @@ const HEADING: &str = "## Private words";
 const AUTHOR: &str = "## Public author";
 /// Below it stands the one address of this repository, let through where it stands as a whole.
 const ADDRESS: &str = "## Public address";
+/// Below it stands the one line of the licence that may hold a private word.
+const HOLDER: &str = "## Public licence line";
+/// The one file that line is let through in.
+const LICENCE: &str = "LICENSE";
 
 #[derive(Deserialize)]
 struct Metadata {
@@ -105,7 +109,19 @@ impl Contents<'_> {
         self.seen.contains(id) || self.cleared.contains(id)
     }
 
-    fn search(&mut self, id: &str, place: &str, bytes: &[u8], texts: &[Text]) -> Vec<String> {
+    /// `is_licence` says that this content stands in the licence and nowhere else.
+    fn search(
+        &mut self,
+        id: &str,
+        place: &str,
+        bytes: &[u8],
+        texts: &[Text],
+        is_licence: bool,
+    ) -> Vec<String> {
+        // Not remembered: in another file the same content must be searched again.
+        if let Some(rest) = is_licence.then(|| without_licence_line(self.words, bytes)).flatten() {
+            return search(self.words, place, &rest);
+        }
         let mut violations = search(self.words, place, bytes);
         violations.extend(search_texts(self.words, place, texts));
         self.seen.insert(id.into());
@@ -114,6 +130,14 @@ impl Contents<'_> {
         }
         violations
     }
+}
+
+/// The licence with its public line left empty, if it has that line; a second one stays.
+fn without_licence_line(words: &Words, bytes: &[u8]) -> Option<Vec<u8>> {
+    let public = words.licence_line.as_deref()?.as_bytes();
+    let mut lines: Vec<&[u8]> = bytes.split(|byte| *byte == b'\n').collect();
+    *lines.iter_mut().find(|line| **line == public)? = b"";
+    Some(lines.join(&b'\n'))
 }
 
 /// The list items below a heading.
@@ -134,6 +158,8 @@ struct Words {
     patterns: Vec<Regex>,
     /// The address of this repository, which may hold a private word.
     address: Option<Regex>,
+    /// The line of the licence that names its holder.
+    licence_line: Option<String>,
 }
 
 /// The private words: a word or phrase, or a pattern between slashes.
@@ -149,7 +175,13 @@ fn parse(list: &str) -> Result<Words, String> {
     }
     // A longer name behind it is another address.
     let address = address.map(|address| Regex::new(&format!(r"{}(?:[^\w-]|$)", regex::escape(address))));
-    Ok(Words { patterns, address: address.transpose().map_err(|error| error.to_string())? })
+    let mut lines = items(list, HOLDER);
+    let licence_line = lines.next().map(ToOwned::to_owned);
+    if lines.next().is_some() {
+        return Err(format!("more than one below {HOLDER:?}"));
+    }
+    let address = address.transpose().map_err(|error| error.to_string())?;
+    Ok(Words { patterns, address, licence_line })
 }
 
 fn pattern(item: &str) -> Result<Regex, String> {
@@ -169,7 +201,8 @@ fn search_files(contents: &mut Contents, paths: &[PathBuf]) -> Result<Vec<String
         if !contents.is_done(&id) {
             let bytes = std::fs::read(path).map_err(|error| format!("{name}: {error}"))?;
             let texts = contents.poppler.read_file(path, &bytes);
-            violations.extend(contents.search(&id, &name, &bytes, &texts));
+            let is_licence = path.as_os_str() == LICENCE;
+            violations.extend(contents.search(&id, &name, &bytes, &texts, is_licence));
         }
     }
     Ok(violations)
@@ -256,12 +289,23 @@ fn search_history(
             object(&mut to, &mut from, id).map_err(|error| format!("git cat-file {id}: {error}"))?;
         if kind == "blob" {
             let texts = contents.poppler.read_bytes(&bytes)?;
-            violations.extend(contents.search(id, &place, &bytes, &texts));
+            // git names a content once, also when it stands in several files.
+            let is_licence = path == LICENCE && stands_only_in_licence(folder, commits, id)?;
+            violations.extend(contents.search(id, &place, &bytes, &texts, is_licence));
         }
     }
     drop(to);
     reader.wait().map_err(|error| format!("git cat-file: {error}"))?;
     Ok(violations)
+}
+
+/// Whether no commit has this content under another name than that of the licence.
+fn stands_only_in_licence(folder: &str, commits: &str, id: &str) -> Result<bool, String> {
+    let find = format!("--find-object={id}");
+    let arguments =
+        ["--git-dir", folder, "log", commits, "-m", "--no-renames", "--format=", "--name-only", &find];
+    let names = files::output("git", &arguments)?;
+    Ok(String::from_utf8_lossy(&names).lines().all(|name| name.is_empty() || name == LICENCE))
 }
 
 fn object(
@@ -396,6 +440,51 @@ mod tests {
         assert_eq!(public_author(LIST), Ok(None));
         assert_eq!(public_author("## Public author\n\n- A <a@b.c>\n"), Ok(Some("A <a@b.c>")));
         assert!(public_author("## Public author\n- A <a@b.c>\n- B <b@b.c>\n").is_err());
+    }
+
+    #[test]
+    fn the_public_licence_line_is_let_through_in_the_licence_only() {
+        let line = "Copyright (c) 2026 Z1234-5";
+        let list = format!("{LIST}## Public licence line\n\n- {line}\n");
+        assert!(parse(&format!("{list}- another\n")).is_err());
+        let words = parse(&list).unwrap();
+        let folder = std::env::temp_dir().join(format!("difftych-licence-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        git(&folder, &["init", "--quiet"]);
+        let place = folder.join(".git").display().to_string();
+        let hits = |name: &str, text: String| {
+            std::fs::write(folder.join(name), text).unwrap();
+            git(&folder, &["add", "."]);
+            git(&folder, &["commit", "--quiet", "-m", "test: a"]);
+            let cleared = Cleared::read(&folder.join("cleared"), "test");
+            let poppler = Poppler::find();
+            let mut contents = Contents { words: &words, poppler, cleared, seen: HashSet::new() };
+            let hits = search_history(&mut contents, None, &place, "HEAD~..HEAD").unwrap();
+            contents.cleared.write();
+            hits.len()
+        };
+        git(&folder, &["commit", "--quiet", "--allow-empty", "-m", "test: first"]);
+        assert_eq!(hits("LICENSE", format!("MIT\n\n{line}\n")), 0);
+        for (name, text) in [
+            ("COPY", format!("{line}\nMIT\n")),
+            ("notes", line.to_owned()),
+            ("LICENSE", format!("{line}\n{line}\n")),
+            ("LICENSE", format!("{line} and others\n")),
+            ("LICENSE", format!("{line}\nby z1234-5\n")),
+        ] {
+            assert_eq!(hits(name, text.clone()), 1, "{name}: {text}");
+        }
+        // Also in a commit that brings the licence and its copy at once.
+        std::fs::write(folder.join("zz"), format!("{line}\n\n")).unwrap();
+        assert_eq!(hits("LICENSE", format!("{line}\n\n")), 1);
+        // What passed as the licence is searched again when it stands elsewhere.
+        let cleared = Cleared::read(&folder.join("none"), "test");
+        let poppler = Poppler::find();
+        let mut contents = Contents { words: &words, poppler, cleared, seen: HashSet::new() };
+        let mut found = |is_licence| contents.search("1", "f", line.as_bytes(), &[], is_licence).len();
+        assert_eq!((found(true), found(false)), (0, 1));
+        assert!(!contents.cleared.contains("1"));
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     fn packed(bytes: &[u8]) -> Vec<u8> {
