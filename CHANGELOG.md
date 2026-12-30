@@ -4,6 +4,10 @@ What changed for those who use difftych, the newest version first.
 
 ## Unreleased
 
+- A release has built programs for Linux and Windows, each on x86-64 and ARM64, and for macOS on Apple silicon and Intel.
+  The name of the file for Linux x86-64 stays. `SHA256SUMS` names all of them now, so `sha256sum -c SHA256SUMS` needs
+  `--ignore-missing` when only one is there.
+- difftych is tested on macOS and Windows too. The answers are the same as on Linux, byte for byte, pictures included.
 - Fixed: on Windows the work went on when the caller ended the program.
 
 ## 0.2.0

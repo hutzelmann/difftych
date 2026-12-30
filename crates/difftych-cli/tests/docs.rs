@@ -12,8 +12,15 @@ const RESULT: &str = "docs/result-format.md";
 const DOCUMENTS: [&str; 3] = [README, PROGRAMS, RESULT];
 /// The documents show this case.
 const CASE: &str = "tests/cases/plain-centred-item-flows";
-/// What a release has for those who do not build.
-const ARCHIVE: &str = "difftych-x86_64-linux.tar.gz";
+/// What a release has for those who do not build; `.github/release/archive.sh` makes these names.
+const ARCHIVES: [&str; 6] = [
+    "difftych-x86_64-linux.tar.gz",
+    "difftych-aarch64-linux.tar.gz",
+    "difftych-aarch64-macos.tar.gz",
+    "difftych-x86_64-macos.tar.gz",
+    "difftych-x86_64-windows.zip",
+    "difftych-aarch64-windows.zip",
+];
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -88,15 +95,11 @@ fn every_command_runs_as_written() {
             }
             // The same for the built program; `.github/release/archive.sh` makes and tries the files.
             if line.starts_with("curl ") {
-                let start = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest/download/");
-                let file = line.rsplit_once(start).expect("an address of a release").1;
-                assert!([ARCHIVE, "SHA256SUMS"].contains(&file), "{line}");
+                assert!(is_of_a_release(line), "{line}");
                 continue;
             }
-            if ["sha256sum -c SHA256SUMS", &format!("tar -xzf {ARCHIVE}")].contains(&line)
-                || line.starts_with("install -D ")
-                || line == "cd difftych"
-            {
+            let installs = ["sha256sum ", "shasum ", "tar -xzf difftych-", "install ", "mkdir -p ~/"];
+            if installs.iter().any(|start| line.starts_with(start)) || line == "cd difftych" {
                 continue;
             }
             assert!(line.starts_with("difftych "), "{document}: {line}");
@@ -108,15 +111,36 @@ fn every_command_runs_as_written() {
     assert!(json(&std::fs::read(folder.join("result.json")).unwrap())["pages"].is_array());
 }
 
+/// Whether a line fetches a file that a release has.
+fn is_of_a_release(line: &str) -> bool {
+    let start = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest/download/");
+    line.rsplit_once(start).is_some_and(|(_, file)| file == "SHA256SUMS" || ARCHIVES.contains(&file))
+}
+
+#[test]
+fn the_documents_name_the_files_of_a_release() {
+    let windows = blocks(README, "powershell").join("\n");
+    let fetched: Vec<_> = windows.lines().filter(|line| line.starts_with("curl.exe ")).collect();
+    assert!(fetched.len() == 2 && fetched.iter().all(|line| is_of_a_release(line)), "{fetched:?}");
+    for document in [README, PROGRAMS] {
+        let text = text(document);
+        for archive in ARCHIVES {
+            assert!(text.contains(&format!("`{archive}`")), "{document} does not name {archive}");
+        }
+    }
+}
+
 #[test]
 fn the_example_program_runs_where_python_is_installed() {
     let folder = folder("python");
     let programs = blocks(PROGRAMS, "python");
     assert_eq!(programs.len(), 1);
-    let Ok(output) = run("python3", &["-X", "utf8", "-c", &programs[0]], &folder) else {
+    // Windows has a `python3` that only leads to its shop.
+    if !run("python3", &["--version"], &folder).is_ok_and(|output| output.status.success()) {
         println!("python3 is not installed, the example was not run");
         return;
-    };
+    }
+    let output = run("python3", &["-X", "utf8", "-c", &programs[0]], &folder).expect("python3 starts");
     succeeded(&output, "the example program");
     assert!(String::from_utf8_lossy(&output.stdout).contains(" → "), "{output:?}");
 }
@@ -249,8 +273,8 @@ fn the_documents_name_all_options_and_no_others() {
     let readme = options(&text(README));
     let missing: Vec<_> = known.difference(&readme).collect();
     assert!(missing.is_empty(), "README.md does not name {missing:?}");
-    // Those of cargo, and one that needs no explanation.
-    known.extend(["--path", "--git", "--locked", "--version"].map(str::to_owned));
+    // Those of cargo and sha256sum, and one that needs no explanation.
+    known.extend(["--path", "--git", "--locked", "--ignore-missing", "--version"].map(str::to_owned));
     for document in DOCUMENTS {
         let named = options(&text(document));
         let unknown: Vec<_> = named.difference(&known).collect();

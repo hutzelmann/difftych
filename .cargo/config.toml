@@ -1,2 +1,8 @@
 [alias]
 xtask = "run --quiet --locked --package xtask --"
+
+# Every ARM64 processor that Windows 11 supports has these instructions, but Rust cannot detect them there. Without
+# them moxcms turns CMYK into RGB on another way, and some colours differ by 1 of 255 from all other systems.
+# .github/release/archive.sh sets the same.
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-Ctarget-feature=+rdm"]

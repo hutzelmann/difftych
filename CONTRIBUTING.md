@@ -46,6 +46,9 @@ crate comes without a licence text, the command says where to name it.
   everything. At the end it says what it left out.
 - **Before a commit lands**: `cargo xtask check`, once. CI runs the same without the private
   words, and builds everything with the oldest Rust that `Cargo.toml` promises.
+  It also runs all tests on each system a release has a program for, and holds what difftych answers and draws for
+  every case there against the others: `cargo xtask answers <program> <folder>` writes it into a new folder. `check` itself
+  is made for Linux; on macOS and Windows run `cargo test --workspace`.
 - **Before a release** maintainers compare further private documents with the last version.
 
 ## Private words
@@ -103,32 +106,52 @@ There are two numbers, and they rise on their own:
 
 ## A release
 
-A release is a tag, from which `cargo install --git` builds, with the built program for Linux x86-64. Nothing
-goes to crates.io (`publish = false`).
+A release is a tag, from which `cargo install --git` builds, with a built program for each system
+[README.md](README.md#the-built-program) names. Nothing goes to crates.io (`publish = false`).
 
 1. Set `version` in `Cargo.toml` and in the example of `docs/result-format.md`, and run
    `cargo update --workspace --offline`.
 2. Write in `CHANGELOG.md` what changed for users.
 3. Compare further private documents with the last version.
 4. Run `cargo xtask check` where `openspec/local.md` is. Its last lines must name nothing as skipped.
-   Make the archive once as below.
-5. Commit, push, and wait until CI passes on that commit.
-6. Tag it `v` and the version, as in `v0.1.0`, and push the tag. `.github/workflows/release.yml` then builds the
-   archive and puts it with `SHA256SUMS` into a draft of a release. It stops when the tag is not the version in
-   `Cargo.toml`. If it fails for another reason, run it again; delete a draft it left first.
+5. Commit, push, and wait until CI passes on that commit. Then start `release` by hand (`gh workflow run release.yml`).
+   It builds and tries everything and makes no release. What a release would have is its artifact `release`.
+6. Tag it `v` and the version, as in `v0.1.0`, and push the tag. `.github/workflows/release.yml` then builds
+   the archives, each on its own system, and puts them with `SHA256SUMS` into a draft of a release. It stops when the
+   tag is not the version in `Cargo.toml`. When one system fails, or answers otherwise than the rest, there is no
+   draft. If it fails for another reason, run it again; delete a draft it left first.
 7. Write the part of `CHANGELOG.md` into the draft and publish it. Nobody else sees it before.
 
-`.github/release/archive.sh` does all but the draft, here as on GitHub. It needs `jq` and
-Docker or Podman, takes a few minutes, and leaves both files in `target/archive`:
+`.github/release/archive.sh` makes the archive for the system it runs on, here as on GitHub. It takes a few minutes and
+leaves the archive and its checksum in `target/archive`:
 
 ```sh
-.github/release/archive.sh v0.1.0
+.github/release/archive.sh
 ```
 
-It builds in a container with an old glibc, since the program runs only with that one or a newer one. The image
-is pinned; a new Rust in `rust-toolchain.toml` needs its own, and the script stops until it has it. It also stops
-when the program needs a newer glibc than `README.md` says or holds a path of the computer that built it, and
-tries the packed program on a case.
+It stops when the program needs more than `README.md` says or holds a path of the computer that built it, and tries the
+packed program on a case. It needs `jq` everywhere, and
+
+- on Linux Docker or Podman. It builds in a container with an old glibc, since the program runs only with that one or
+  a newer one. The image is pinned; a new Rust in `rust-toolchain.toml` needs its own, and the script stops until it has it.
+- on macOS nothing more. `MACOSX_DEPLOYMENT_TARGET` in it is the oldest macOS.
+- on Windows the Bash that comes with git. The C runtime is built in, so nothing has to be installed beside the program.
+  Rust itself sets the oldest Windows.
+
+The programs are made and tried on these computers of GitHub, free for public repositories
+([list](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)). When GitHub retires one, take the
+next in both workflows:
+
+| Program | Runner | Until |
+| --- | --- | --- |
+| `x86_64-linux`, `aarch64-linux` | `ubuntu-24.04`, `ubuntu-24.04-arm` | when two newer ones are out, by GitHub's rule |
+| `aarch64-macos` | `macos-26` | the same |
+| `x86_64-macos` | `macos-26-intel` | no date yet. macOS 26 is the last for Intel, so without a successor; then the program goes |
+| `x86_64-windows` | `windows-2025` | as for Linux |
+| `aarch64-windows` | `windows-11-arm` | no date |
+
+There is no program for 32-bit systems, Alpine (musl), FreeBSD or Windows before 10: GitHub has no such computers to
+try them on. Nor is one signed: Apple and Microsoft want a paid certificate.
 
 Whoever gives away a **built program** must put these files beside it, since licences ask for it. The archive
 has them:

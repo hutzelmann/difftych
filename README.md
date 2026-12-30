@@ -43,24 +43,74 @@ LibreOffice.
 
 ## Installation
 
-difftych is tested on Linux only. [CHANGELOG.md](CHANGELOG.md) says what each version brought.
+difftych is tested on Linux, macOS and Windows, and gives the same answers on all of them.
+[CHANGELOG.md](CHANGELOG.md) says what each version brought.
 
 ### The built program
 
-For Linux on x86-64 with glibc 2.31 or newer, such as Debian 11, Ubuntu 20.04 and all later ones, but not
-Alpine. Fetch it with its checksum, and unpack it only if the check says `OK`:
+| System | File | Needs |
+| --- | --- | --- |
+| Linux, x86-64 | `difftych-x86_64-linux.tar.gz` | glibc 2.31 or newer, such as Debian 11, Ubuntu 20.04 and all later ones, but not Alpine |
+| Linux, ARM64 | `difftych-aarch64-linux.tar.gz` | the same |
+| macOS, Apple silicon | `difftych-aarch64-macos.tar.gz` | macOS 11 or newer |
+| macOS, Intel | `difftych-x86_64-macos.tar.gz` | macOS 11 or newer |
+| Windows, x86-64 | `difftych-x86_64-windows.zip` | Windows 10, Windows Server 2016 or newer |
+| Windows, ARM64 | `difftych-aarch64-windows.zip` | Windows 11 |
+
+Version 0.2.0 has only the first of them. Fetch the file for your system with the checksums, and unpack it only if the
+check says `OK`. On Linux:
 
 ```sh
 curl -fLO https://github.com/hutzelmann/difftych/releases/latest/download/difftych-x86_64-linux.tar.gz
 curl -fLO https://github.com/hutzelmann/difftych/releases/latest/download/SHA256SUMS
-sha256sum -c SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
 tar -xzf difftych-x86_64-linux.tar.gz
 install -D difftych-x86_64-linux/difftych ~/.local/bin/difftych
 ```
 
-`~/.local/bin` must be in your `PATH`; then `difftych --version` should answer. For a certain version write
-`download/v0.2.0` instead of `latest/download`. The checksum tells whether the file arrived whole, not who made
-it. Who passes the program on must pass on the licence texts beside it too.
+On macOS, in the Terminal:
+
+```sh
+curl -fLO https://github.com/hutzelmann/difftych/releases/latest/download/difftych-aarch64-macos.tar.gz
+curl -fLO https://github.com/hutzelmann/difftych/releases/latest/download/SHA256SUMS
+shasum -a 256 --ignore-missing -c SHA256SUMS
+tar -xzf difftych-aarch64-macos.tar.gz
+mkdir -p ~/.local/bin
+install difftych-aarch64-macos/difftych ~/.local/bin/difftych
+```
+
+`~/.local/bin` must be in your `PATH`; then `difftych --version` should answer.
+
+On Windows, in PowerShell, where the check must say `True`:
+
+```powershell
+curl.exe -fLO https://github.com/hutzelmann/difftych/releases/latest/download/difftych-x86_64-windows.zip
+curl.exe -fLO https://github.com/hutzelmann/difftych/releases/latest/download/SHA256SUMS
+(-split (Get-Content -Raw SHA256SUMS)) -contains (Get-FileHash difftych-x86_64-windows.zip).Hash
+Expand-Archive difftych-x86_64-windows.zip -DestinationPath $HOME
+& "$HOME\difftych-x86_64-windows\difftych.exe" --version
+```
+
+To call it as `difftych`, add its folder to your `Path`. In Windows PowerShell 5.1, which comes with Windows, `>` writes
+UTF-16, and few programs read JSON in that. PowerShell 7.4 or newer and `cmd` write what difftych gives.
+
+For a certain version write `download/v0.2.0` instead of `latest/download`. The checksum tells whether the file arrived
+whole, not who made it. Who passes the program on must pass on the licence texts beside it too.
+
+### When macOS or Windows stops the program
+
+The programs are not signed: neither Apple nor Microsoft has checked them or who made them. Fetched with `curl` as above,
+the program starts at once. A browser marks what it fetches as coming from the internet, and then the system asks before
+the first start. Go on only if you trust this repository and the checksum is right; if not, build it from source.
+
+- **macOS** says that it could not verify the program, and does not start it. Within an hour after that, open System
+  Settings, Privacy & Security, and choose "Open Anyway" for difftych; it wants your password.
+  [Apple describes it](https://support.apple.com/guide/mac-help/mh40617/mac), and advises against it for programs you do not know.
+- **Windows** may say "Windows protected your PC". Choose "More info", then "Run anyway". Or take the mark away
+  before you unpack: in the properties of the zip file choose "Unblock".
+  [Microsoft describes it](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation).
+- Smart App Control of Windows 11, where it is on, may refuse the program without such a way, also one you built
+  yourself. So may the rules of a computer that others manage.
 
 ### From source
 
@@ -70,7 +120,8 @@ You need Rust 1.92 or newer, best through [rustup](https://rustup.rs):
 cargo install --git https://github.com/hutzelmann/difftych --locked difftych-cli
 ```
 
-This takes a few minutes. Afterwards `difftych --version` should answer.
+This takes a few minutes. Afterwards `difftych --version` should answer. On Windows Rust also needs the C++ build tools
+of Visual Studio, on macOS the command line tools of Xcode; both say so when they are missing.
 
 To have the source too, with the example below:
 

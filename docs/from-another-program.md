@@ -21,6 +21,31 @@ output names.
 `difftych --version` writes one line to standard output, `difftych X.Y.Z` with three whole numbers, such as
 `difftych 0.2.0`, and ends with exit code 0. This form stays. A result names the version too, as `difftych`.
 
+## Which file to fetch
+
+Each release from the one after 0.2.0 on has a built program for each of these systems. The names stay the same in all
+versions: `difftych-<processor>-<system>`, with `.zip` for Windows and `.tar.gz` for all others.
+
+| File | System | `platform.system()` and `platform.machine()` in Python |
+| --- | --- | --- |
+| `difftych-x86_64-linux.tar.gz` | Linux with glibc 2.31 or newer | `Linux`, `x86_64` |
+| `difftych-aarch64-linux.tar.gz` | the same on ARM64 | `Linux`, `aarch64` |
+| `difftych-aarch64-macos.tar.gz` | macOS 11 or newer on Apple silicon | `Darwin`, `arm64` |
+| `difftych-x86_64-macos.tar.gz` | macOS 11 or newer on Intel | `Darwin`, `x86_64` |
+| `difftych-x86_64-windows.zip` | Windows 10 or newer | `Windows`, `AMD64` |
+| `difftych-aarch64-windows.zip` | Windows 11 on ARM64 | `Windows`, `ARM64` |
+
+- They are at `https://github.com/hutzelmann/difftych/releases/download/v<version>/<file>`. Better name a version than
+  take `latest/download`, since another version may mark a page otherwise.
+- `SHA256SUMS` beside them has a line for each file, as `sha256sum` writes it: the checksum, two spaces, the name. Keep the
+  checksum of the version you take in your own program, so that nobody can give you another file later.
+- Each holds one folder with the name of the file without its ending. In it are `difftych`, or `difftych.exe`, and the
+  licence texts, which must stay beside it when you pass it on.
+- The programs are not signed. macOS and Windows stop only programs that carry the mark of a download, as browsers set it
+  and `curl` does not; see [README.md](../README.md#when-macos-or-windows-stops-the-program).
+- A system may lose its file when GitHub has no computer of its kind any more, as expected for macOS on Intel. The
+  changelog will say so. `cargo install` still works there.
+
 ## A small example
 
 This Python program prints the pages that differ:
@@ -48,8 +73,13 @@ for pair in result["pages"]:
 
 - Look at `format` and `version` first. Ignore fields you do not know. Show the `text` of a note whose `code`
   you do not know. [The result format](result-format.md) names every field.
-- The same files, options and version of difftych give the same bytes. So you can keep a result under the
-  two checksums, the options and the version.
+- The same files, options and version of difftych give the same bytes, also on another system. So you can keep a result
+  under the two checksums, the options and the version. Pictures have one exception: on old processors some pixels may be
+  darker or lighter by 1 of 255. These are x86-64 without AVX2 and FMA, which came in about 2013, and ARM64 before
+  version 8.1, such as the Raspberry Pi 4. The same goes for
+  a program for Windows on ARM64 that `cargo install --git` built.
+- Standard output is UTF-8 with `\n` at the end of the line on every system, Windows too. Read it as bytes or as UTF-8, not in
+  the encoding of the system.
 - A page can be in several pairs, as when it was split. The first pair that names it is its best one, unless
   the page also stands in `unchanged`.
 - To show one page, use `--only-before` or `--only-after`. The whole documents are still compared, so text

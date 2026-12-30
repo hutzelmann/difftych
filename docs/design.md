@@ -227,9 +227,13 @@ start difftych, read its answer and show it in their own way.
   then. Windows does not tell, so there standard input is a pipe from the first, which ends with it.
 - **The same on every system.** Lines end with `\n`, the work has a stack of its own size, since Windows gives 1 MB where
   others give 8, and CI holds the answers and pictures of all cases on six systems against each other.
-  Known limit: vello multiplies and adds in one step where the processor can, and rounds once instead of twice. All ARM64
+  Known limits, all in the pictures and never in the JSON: vello multiplies and adds in one step where the processor can, and rounds once instead of twice. All ARM64
   processors can, and x86-64 ones with AVX2 and FMA. On older ones 18 of the 1630 pictures of the cases came out otherwise,
-  in 78 of 78 million values and by 1 of 255 (measured with an emulated processor). The JSON was the same.
+  in 78 of 78 million values and by 1 of 255 (measured with an emulated processor).
+  And moxcms turns CMYK into RGB with whole numbers where an ARM64 processor has the instructions `rdm`, as from ARM 8.1 on,
+  otherwise with fractions. Without them 16 of the 1630 pictures came out otherwise, whole coloured areas by 1 of 255.
+  Rust cannot detect `rdm` on Windows. All processors that Windows 11 supports have it, so `.cargo/config.toml` and
+  `archive.sh` switch it on there; `cargo install --git` reads neither.
 
 ### What a reader sees
 
