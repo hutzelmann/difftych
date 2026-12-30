@@ -2,17 +2,17 @@
 
 What changed for those who use difftych, the newest version first.
 
-## Unreleased
+## 0.3.1
 
-- The numbers of list items that counted on are half lit now, as `shifted`, also where they stand still, such as on the
-  next page, or move by less than the limit. Before, they had no mark there. A page on which nothing else differs is listed with the note `renumbered` and
-  its rule `list-numbers`, and does not stand in `unchanged` any more. Page numbers, citations and references stay
-  without a mark.
-- Fixed: when an item was added to a list, and a line of text on the next page, in the next column or right below the list
-  started with the next number, as in "see step" and on the next line "5.", a change of this number had no mark and only
-  a note named it. Now it is marked as changed; that holds for indented paragraphs too, and for those that start with a dash
-  or a number. Where such a line looks just like an item, its number is half lit. `docs/design.md` says when.
-- The numbers of a list that goes on in the next column are taken for counted on too when an item was added before them.
+- When an item is added to a numbered list or removed, the numbers behind it that counted on are half lit now. Before,
+  those that hardly moved, as on the next page, stayed dim. A pair of pages on which only such numbers differ is listed as
+  `shifted`, with the note `renumbered` and its rule `list-numbers`; before, it stood in `unchanged`. Page numbers,
+  citations and references that counted on still have no mark.
+- Fixed: a changed number at the start of a line of text, as in "see step" and on the next line "5.", stayed dim when
+  it looked as if it counted on with a list before it. Now it is marked as changed.
+- Numbers of a list that goes on in the next column are taken for counted on too.
+- What stays: a line of text that looks just like the next item of the list has its changed number only half lit, and in
+  a few lists the numbers that counted on are marked as changed. [docs/design.md](docs/design.md) says when.
 
 ## 0.3.0
 

@@ -95,7 +95,7 @@ Windows Server 2016 and Windows 10 before version 1803 have no `curl.exe`; there
 To call it as `difftych`, add its folder to your `Path`. In Windows PowerShell 5.1, which comes with Windows, `>` writes
 UTF-16, and few programs read JSON in that. PowerShell 7.4 or newer and `cmd` write what difftych gives.
 
-For a certain version write `download/v0.3.0` instead of `latest/download`. The checksum tells whether the file arrived
+For a certain version write `download/v0.3.1` instead of `latest/download`. The checksum tells whether the file arrived
 whole, not who made it. Who passes the program on must pass on the licence texts beside it too.
 
 ### When macOS or Windows stops the program

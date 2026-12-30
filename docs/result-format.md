@@ -18,7 +18,7 @@ The answer comes in one line. Here it is with line breaks:
 {
   "format": "difftych-result",
   "version": 1,
-  "difftych": "0.3.0",
+  "difftych": "0.3.1",
   "options": { "shift_limit": 10.0, "without_rules": [], "pairs": [] },
   "before": {
     "sha256": "8e605df4fecec07768e859171007b3a43fa4839ea8d9b22bf38bf1fd4328fbe5",
