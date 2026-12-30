@@ -53,7 +53,10 @@ struct Dependency {
 pub fn crates(metadata: &Metadata, names_outside: impl Fn(&str) -> bool) -> Result<Vec<Crate>, String> {
     let is_member = |name: &str| metadata.packages.iter().any(|package| package.name == name);
     let crates = metadata.packages.iter().map(|package| {
-        let folder = package.manifest_path.strip_prefix(&metadata.workspace_root);
+        // git writes slashes on Windows too, cargo does not.
+        let [manifest, root] =
+            [&package.manifest_path, &metadata.workspace_root].map(|path| path.replace('\\', "/"));
+        let folder = manifest.strip_prefix(&root);
         let folder = folder.and_then(|path| path.strip_prefix('/')?.strip_suffix("/Cargo.toml"));
         let folder = folder.ok_or_else(|| format!("{} lies outside", package.manifest_path))?.to_owned();
         let uses = package.dependencies.iter().map(|one| one.name.clone()).filter(|name| is_member(name));
@@ -201,6 +204,10 @@ mod tests {
         let metadata: Metadata = serde_json::from_str(json).unwrap();
         let found = crates(&metadata, |folder| folder == "b").unwrap();
         assert_eq!(found, [one("a", "crates/a", &[], false), one("b", "b", &["a"], true)]);
+        let json = r#"{"workspace_root": "D:\\w", "packages": [
+            {"name": "a", "manifest_path": "D:\\w\\crates\\a\\Cargo.toml", "dependencies": []}]}"#;
+        let found = crates(&serde_json::from_str(json).unwrap(), |_| false).unwrap();
+        assert_eq!(found, [one("a", "crates/a", &[], false)], "as on Windows");
     }
 
     #[test]

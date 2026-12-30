@@ -4,7 +4,8 @@
 //! Poppler (`pdftotext`) is the referee: it adds up the widths of glyphs exactly, but writes down
 //! words only. MuPDF is a second look at every single glyph, with a wider limit. Both tests run where
 //! the programs are installed. MuPDF also wrote down the words of all cases (`before.words`), so
-//! those are always compared. `REFEREE=a.pdf:b.pdf` adds files.
+//! those are always compared. `REFEREE=a.pdf:b.pdf` adds files, with `;`
+//! between them on Windows.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -43,7 +44,8 @@ fn pdfs() -> Vec<PathBuf> {
     let files = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/files");
     let files = ["vertical.pdf", "spaced.pdf", "spaced-marp.pdf"].map(|name| files.join(name));
     let more = std::env::var("REFEREE").unwrap_or_default();
-    let more = more.split(':').filter(|path| !path.is_empty()).map(PathBuf::from);
+    let more: Vec<PathBuf> =
+        std::env::split_paths(&more).filter(|path| !path.as_os_str().is_empty()).collect();
     pdfs_of_cases().into_iter().chain(files).chain(more).collect()
 }
 

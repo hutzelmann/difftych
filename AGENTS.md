@@ -39,6 +39,8 @@ Do not weaken a test or an expectation to get there. `CONTRIBUTING.md` says more
   from what difftych answers. The format is in `tests/README.md`.
 - **Example sources** are short plain LaTeX, Typst, Marp or flat LibreOffice XML that anyone can build
   with one call. Running the tests needs none of these programs (`tests/README.md`).
+- **Systems.** Everything works on Linux, macOS and Windows and gives the same bytes there. A test that needs what only
+  one system has says so. The names of the files in a release never change.
 - **Time.** A test that measures it takes the time of the processor (`cpu-time`), not the clock, and
   the limit leaves room for a slower computer. `cargo xtask speed` holds comparing 90 pages to a limit.
 - **Panics.** A broken PDF gives a message. `unwrap` and `panic!` are for tests only.

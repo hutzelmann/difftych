@@ -1,5 +1,6 @@
 //! Checks and helpers for working on difftych: `cargo xtask check` runs all checks.
 
+mod answers;
 mod case;
 mod check;
 mod cleared;
@@ -17,6 +18,7 @@ mod scope;
 mod speed;
 mod tests_of;
 
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
@@ -45,6 +47,14 @@ enum Task {
     Private,
     /// Hold the time for comparing a lecture of 90 pages to its limit
     Speed,
+    /// Write what a built program says and draws for every case into a new folder, to hold two systems
+    /// against each other
+    Answers {
+        /// The program
+        program: PathBuf,
+        /// The folder; it must not be there yet
+        to: PathBuf,
+    },
     /// Work with the cases of tests/cases
     Case {
         #[command(subcommand)]
@@ -65,6 +75,7 @@ fn main() -> ExitCode {
         Task::Licences => licences::write(),
         Task::Private => check::all(&[("private words", Box::new(private::run))]),
         Task::Speed => check::all(&[("speed", Box::new(speed::run))]),
+        Task::Answers { program, to } => answers::write(&program, &to),
         Task::Case { action } => case::run(&action),
     };
     match result {

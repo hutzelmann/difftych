@@ -1,1 +1,4 @@
+# The same bytes on every system: git for Windows would write CRLF otherwise.
+* text=auto eol=lf
 *.pdf binary
+*.png binary

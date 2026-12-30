@@ -24,6 +24,34 @@ jobs:
       - run: cargo xtask check
         env: { OPENSPEC_TELEMETRY: "0" }
       - run: cargo deny check advisories
+      - run: cargo xtask answers target/debug/difftych target/answers
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: answers-ubuntu-latest, path: target/answers/, retention-days: 3 }
+  # `check` above does this for Linux on x86-64, with all other checks.
+  systems:
+    strategy:
+      fail-fast: false
+      matrix: { runner: [ubuntu-24.04-arm, macos-26, macos-26-intel, windows-2025, windows-11-arm] }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - run: cargo test --workspace --locked
+      - run: cargo xtask answers target/debug/difftych target/answers
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "answers-${{ matrix.runner }}", path: target/answers/, retention-days: 3 }
+  # Every system must give the same answers and draw the same pictures, byte for byte.
+  same:
+    needs: [check, systems]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: "answers-*", path: answers }
+      - run: .github/release/same.sh answers
   oldest-rust:
     runs-on: ubuntu-latest
     timeout-minutes: 30

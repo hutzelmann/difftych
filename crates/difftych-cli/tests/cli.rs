@@ -90,6 +90,30 @@ fn the_same_input_gives_the_same_bytes() {
     assert!(first == answer());
 }
 
+/// Other systems end lines otherwise and may take names apart at spaces.
+#[test]
+fn names_with_spaces_and_umlauts_work_and_lines_end_the_same() {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("zwei Fassungen, größer");
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let case = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/cases/M19");
+    let [before, after] =
+        [("before.pdf", "früher 1.pdf"), ("after.pdf", "später 2.pdf")].map(|(from, to)| {
+            std::fs::copy(case.join(from), folder.join(to)).unwrap();
+            folder.join(to).to_str().unwrap().to_owned()
+        });
+    let compared = difftych(&["compare", &before, &after]);
+    assert!(compared.status.success(), "{}", String::from_utf8_lossy(&compared.stderr));
+    assert_eq!(compared.stdout, difftych(&["compare", "before.pdf", "after.pdf"]).stdout);
+    assert!(compared.stdout.ends_with(b"\n") && !compared.stdout.contains(&b'\r'));
+    let pictures = folder.join("Bilder für später");
+    let drawn = result(&["pictures", &before, &after, "--to", pictures.to_str().unwrap()]);
+    let name = drawn["pictures"][0]["files"]["after"].as_str().unwrap();
+    assert!(pictures.join(name).exists());
+    let missing = folder.join("weiß nicht.pdf");
+    fails_naming(&["compare", &before, missing.to_str().unwrap()], "weiß nicht.pdf");
+}
+
 /// The checksums are those that `sha256sum` gives.
 #[test]
 fn each_file_has_its_own_checksum() {
