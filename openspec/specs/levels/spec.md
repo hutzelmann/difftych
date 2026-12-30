@@ -517,6 +517,48 @@ changed without changed content inside SHALL be changed as a whole.
 - **THEN** the new words are changed, the words pushed on by them are only shifted, and the frame,
   the words before them and the text outside get no mark
 
+### Requirement: Boxes behind a number that counted on
+A box, a tint, a frame or a line under words SHALL go with the number at it that one of the named rules covers. If it only
+got longer or shorter along the text, by as much as the text on it, with the same words and the same space around
+them, it SHALL get no mark but a note. If its colour, border, height or space, or what stands in it, changed in
+any other way, it SHALL be changed. A sign that stands alone behind such a number SHALL go with it.
+
+#### Scenario: A reference in a box gets another digit
+- **WHEN** an inserted page raises references from 1:9 to 1:10, and they stand on a tint, in a frame, in a rounded
+  box, above a line, or two of them on one tint
+- **THEN** the page is unchanged, with one note for the numbers, one for the shift of the words behind them and one
+  for each box or line
+
+#### Scenario: A reference in a box loses a digit
+- **WHEN** a page is removed, so that such references fall from 1:10 to 1:9
+- **THEN** the page is unchanged, with the same notes
+
+#### Scenario: References in a row count on
+- **WHEN** the references from 1:9 to 1:13 follow each other, each in its own box, and become 1:10 to 1:14
+- **THEN** no number, no box and no comma between them has a mark
+
+#### Scenario: A reference goes out of a row
+- **WHEN** one of these references is removed while the others count on
+- **THEN** it is changed with its box and its comma, and the others are at most shifted
+
+#### Scenario: A line breaks anew behind a box that got wider
+- **WHEN** the new digit in a box sends the last word of the line to the next one
+- **THEN** that word and what it pushes on are only shifted, and neither the number nor its box has a mark
+
+#### Scenario: Citations and page numbers in boxes count on
+- **WHEN** a new entry raises [9] to [10], and a new page the page number from 9 to 10, each in a box
+- **THEN** neither the numbers nor their boxes have a mark
+
+#### Scenario: Numbers of items in boxes count on
+- **WHEN** each number of a list stands in a box, and a new first item raises 9 to 10
+- **THEN** the number is only shifted, and its box is not changed
+
+#### Scenario: A box behind a counted number changes in another way
+- **WHEN** a reference counts on, and its box also gets another colour, another border, more height, another height
+  at the number, or more space on one side or on both; or a word comes into it, it goes away, the reference names another page than before, or the
+  line under it goes on beyond it
+- **THEN** the box or what stands in it is changed on both sides
+
 ### Requirement: What lies on a drawing
 A drawing whose opacity as part of a group, whose mask or whose clip changed SHALL be changed, also when
 it only grew with changed content otherwise. When these only went along with the drawing, they SHALL not

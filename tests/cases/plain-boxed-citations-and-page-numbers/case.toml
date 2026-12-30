@@ -1,0 +1,42 @@
+id = "plain-boxed-citations-and-page-numbers"
+spec = "levels"
+scenario = "Citations and page numbers in boxes count on"
+source = ["before.tex", "after.tex"]
+
+# A new entry raises the citations, a new page the number in the footer from 9 to 10. Their boxes went along.
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+
+[page.expect.before]
+spots = [[21, 24, 27, 38]]
+shifted = [
+  { text = "[7] A. Mole, On quays", by = [0, 11.95] },
+  { text = "[8] B. Pier, On ropes", by = [0, 11.95] },
+  { text = "[9]", by = [0, 11.96] },
+  { text = "C. Buoy, On knots", by = [4.98, 11.96] },
+]
+
+[page.expect.after]
+changed = ["[7] D. Gull, On fish"]
+shifted = [
+  { text = "[8] A. Mole, On quays", by = [0, 11.95] },
+  { text = "[9] B. Pier, On ropes", by = [0, 11.95] },
+  { text = "[10]", by = [0, 11.96] },
+  { text = "C. Buoy, On knots", by = [4.98, 11.96] },
+]
+
+[[page]]
+after = 3
+status = "added"
+
+[[page]]
+before = 3
+after = 4
+status = "unchanged"

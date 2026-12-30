@@ -7,6 +7,7 @@ use difftych_model::{Content, Mode, Point, Rect, Segment};
 
 use super::bars::Bars;
 use super::borders::{Borders, Grown};
+use super::counted::Counted;
 use super::dress::{self, Way};
 use super::highlights;
 use super::items::Side;
@@ -41,6 +42,11 @@ impl Stretch {
     /// Whether only the length of a level line can have changed, not its thickness.
     fn is_level(&self) -> bool {
         (self.down[1] - self.down[0]).abs() <= NEAR
+    }
+
+    /// Whether nobody sees that it got higher or lower.
+    fn is_as_high(&self) -> bool {
+        (self.down[1] - self.down[0]).abs() <= UNSEEN
     }
 }
 
@@ -77,6 +83,7 @@ impl Marks {
         links: &Links<'_, '_>,
         borders: &Borders,
         (stripes, lines): (Stripes, Underlines),
+        counted: &Counted,
         pairs: &[(usize, usize)],
     ) -> Self {
         // Of the partners: whatever has none that looks the same counts as changed until a step says why
@@ -113,7 +120,7 @@ impl Marks {
         for pair in pairs {
             // Of the steps above: which drawings are still open, and the changed words, since a frame grew
             // with these.
-            marks.stretched(links, borders, *pair);
+            marks.stretched(links, borders, counted, *pair);
             // Of `stretched` only that it is done with these pages: a word that merely came to lie on top
             // is no reason why its frame grew.
             for (before, after) in order::turned(links, *pair, &lines.at_ends) {
@@ -132,9 +139,15 @@ impl Marks {
         marks
     }
 
-    /// Finds frames and lines that grew with changed words, then the connectors that lead to them or to
-    /// something else that moved.
-    fn stretched(&mut self, links: &Links<'_, '_>, borders: &Borders, (i, j): (usize, usize)) {
+    /// Finds frames and lines that grew with changed words or with numbers that counted on, then the
+    /// connectors that lead to them or to something else that moved.
+    fn stretched(
+        &mut self,
+        links: &Links<'_, '_>,
+        borders: &Borders,
+        counted: &Counted,
+        (i, j): (usize, usize),
+    ) {
         let (before, after) = (links.sides.before, links.sides.after);
         let fits = fits(links, borders, (i, j));
         if fits.is_empty() {
@@ -144,7 +157,11 @@ impl Marks {
         let bars = Bars::new(links, (i, j));
         for (a, b, stretch) in &fits {
             let changed = [&self.changed.before[..], &self.changed.after[..]];
-            if self.is_open(*a, *b) && stretch.is_level() && bars.grew(links, (*a, *b), changed) {
+            let grew = || {
+                bars.grew(links, (*a, *b), changed)
+                    || bars.spanned((*a, *b)).any(|words| counted.explain(links, (*a, *b), words))
+            };
+            if self.is_open(*a, *b) && stretch.is_level() && grew() {
                 self.hush(*a, *b);
                 self.grown.push((*a, *b));
                 continue;
@@ -155,7 +172,8 @@ impl Marks {
                 && is_frame(new)
                 && self.is_open(*a, *b)
                 && (self.holds_change(before, i, &self.changed.before, old)
-                    || self.holds_change(after, j, &self.changed.after, new));
+                    || self.holds_change(after, j, &self.changed.after, new)
+                    || stretch.is_as_high() && counted.explain_box(links, (*a, *b)));
             if grew {
                 self.hush(*a, *b);
                 self.grown.push((*a, *b));
@@ -169,8 +187,11 @@ impl Marks {
             }
         }
         for (a, b, _) in &fits {
+            // A line under a number leads to nothing either, though its end moved with the word behind it.
+            let is_at_number = || bars.spanned((*a, *b)).any(|(old, new)| counted.is_in(old, new));
             if self.is_open(*a, *b)
                 && !bars.divide((*a, *b))
+                && !is_at_number()
                 && leads(&ends((before, *a), (after, *b)), &moved)
             {
                 self.hush(*a, *b);
@@ -307,11 +328,30 @@ fn is_elsewhere(
         .any(|item| item.page != other_page || !other.contains(&item.area, INSIDE))
 }
 
-/// Joins drawings that only became a little larger or smaller.
-pub fn join_resized(links: &mut Links<'_, '_>, borders: &Borders, pairs: &[(usize, usize)]) {
+/// Joins drawings that only became a little larger or smaller. A box behind a number goes with it: one that found
+/// another box is free after this if its own one got another width.
+pub fn join_resized(
+    links: &mut Links<'_, '_>,
+    borders: &Borders,
+    counted: &Counted,
+    pairs: &[(usize, usize)],
+) {
+    let (before, after) = (links.sides.before, links.sides.after);
+    let mut grounds = counted.grounds(links);
+    grounds.retain(|(a, b)| stretch((before, *a), (after, *b)).is_some_and(|stretch| stretch.is_as_high()));
+    for (a, b) in &grounds {
+        if links.before()[*a].is_none_or(|link| link.item != *b) {
+            links.part_before(*a);
+            links.part_after(*b);
+        }
+    }
+    let grounds: BTreeSet<(usize, usize)> = grounds.into_iter().collect();
+    let old: HashSet<usize> = grounds.iter().map(|pair| pair.0).collect();
+    let new: HashSet<usize> = grounds.iter().map(|pair| pair.1).collect();
     for pair in pairs {
         for (a, b, stretch) in fits(links, borders, *pair) {
-            if stretch.growth() <= UNSEEN && links.is_free(a, b) {
+            let is_apart = (old.contains(&a) || new.contains(&b)) && !grounds.contains(&(a, b));
+            if stretch.growth() <= UNSEEN && links.is_free(a, b) && !is_apart {
                 links.join_alike(a, b);
             }
         }

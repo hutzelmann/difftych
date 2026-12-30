@@ -1,0 +1,58 @@
+\documentclass{article}
+\usepackage[paperwidth=300pt, paperheight=340pt, margin=24pt]{geometry}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\fboxsep}{2pt}
+\setcounter{page}{8}
+\renewcommand{\thepage}{1:\arabic{page}}
+\begin{document}
+Red tint \colorbox{red!20}{1:10} here.
+
+\medskip
+More room \colorbox{gray!20}{\kern2pt1:10\kern2pt} here.
+
+\medskip
+Room on one side \colorbox{gray!20}{1:10\kern3pt} here.
+
+\medskip
+Taller \colorbox{gray!20}{\rule{0pt}{10pt}1:10} here.
+
+\medskip
+Blue border \fcolorbox{blue}{white}{1:10} here.
+
+\medskip
+One more word \colorbox{gray!20}{page 1:10} here.
+
+\medskip
+No tint {\kern2pt1:10\kern2pt} here.
+
+\medskip
+Another page \colorbox{gray!20}{1:11} here.
+
+\medskip
+Longer line \underline{1:10\kern3pt} here.
+
+\medskip
+Lower tint \raisebox{-2pt}{\colorbox{gray!20}{\raisebox{2pt}[6.5pt][0pt]{1:10}}} here.
+
+\medskip
+Deeper \colorbox{gray!20}{\rule[-3pt]{0pt}{3pt}1:10} here.
+
+\medskip
+No number \colorbox{gray!20}{old\kern7pt ship} here.
+
+\medskip
+Only counted on \colorbox{gray!20}{1:10} here.
+\newpage
+The tide comes in twice a day.
+\newpage
+The ferry has room for forty cars.
+\newpage
+The lighthouse was built of brick.
+\newpage
+The crane lifts up to nine tons.
+\newpage
+The dock is dry in winter.
+\end{document}

@@ -18,6 +18,9 @@ use crate::result::{Note, Sides, Value};
 /// So many numbers are named to people; programs get all.
 const NAMED: usize = 5;
 
+/// So many times all rules run at most. Of numbers in a row such as "1:9, 1:10, 1:11" each needs the one before.
+const ROUNDS: usize = 12;
+
 /// What a number was and what it is now.
 type Number = (String, String);
 
@@ -55,7 +58,7 @@ pub fn ignore(
     let page_numbers = is_on(Rule::PageNumbers).then(|| page_numbers::Known::new(links.sides, facts));
     let mut found = Vec::new();
     // A number may stand beside another one, so what the first round joins helps the second one.
-    for _ in 0..2 {
+    for round in 0..ROUNDS {
         if is_on(Rule::References) {
             references::ignore(links, facts, &slots, &mut found);
         }
@@ -65,11 +68,38 @@ pub fn ignore(
         if let Some(known) = &page_numbers {
             known.ignore(links, (facts, &slots), pairs, &mut found);
         }
+        if !take_signs(links, &found) && round > 0 {
+            break;
+        }
     }
     if is_on(Rule::ListNumbers) {
         list_numbers::ignore(links, facts, &mut found);
     }
     found
+}
+
+/// Lets a sign that stands alone behind a number go with it, as the comma behind a number in a box. When 1:9 and
+/// 1:10 become 1:10 and 1:11, it went with the 1:10 that was there before. Tells whether one did.
+fn take_signs(links: &mut Links<'_, '_>, found: &[Ruled]) -> bool {
+    let (old, new) = (links.sides.before, links.sides.after);
+    let behind = |side: &Side<'_>, item: usize| {
+        side.items[item].place.next.filter(|next| !side.items[*next].place.starts_line)
+    };
+    let mut has_moved = false;
+    for (before, after) in found.iter().map(|one| one.items) {
+        if links.before()[before].is_none_or(|link| link.item != after) {
+            continue;
+        }
+        let Some((sign, other)) = behind(old, before).zip(behind(new, after)) else { continue };
+        let is_sign = parts(text(old, sign)).1.is_empty() && old.items[sign].key == new.items[other].key;
+        if is_sign && links.before()[sign].is_none_or(|link| link.item != other) {
+            links.part_before(sign);
+            links.part_after(other);
+            links.join(sign, other);
+            has_moved = true;
+        }
+    }
+    has_moved
 }
 
 /// Takes the numbers of a list that counted on as moved, also where they stand still: a change elsewhere pushed

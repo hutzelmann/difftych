@@ -1,0 +1,41 @@
+id = "plain-numbers-of-items-in-boxes"
+spec = "levels"
+scenario = "Numbers of items in boxes count on"
+source = ["before.tex", "after.tex"]
+
+# A new first item pushes the others down by 19.93 pt with their numbers and boxes. The box of the last one got longer
+# with its number, from 9 to 10, so it has a note and no mark of its own.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+spots = [[31, 24, 37, 38]]
+shifted = [
+  { text = "1. Coil the ropes.", by = [0, 19.93] },
+  { text = "2. Check the lamps.", by = [0, 19.93] },
+  { text = "3. Close the hatch.", by = [0, 19.93] },
+  { text = "4. Fill the tank.", by = [0, 19.93] },
+  { text = "5. Lift the anchor.", by = [0, 19.93] },
+  { text = "6. Greet the pilot.", by = [0, 19.93] },
+  { text = "7. Blow the horn.", by = [0, 19.93] },
+  { text = "8. Set the course.", by = [0, 19.93] },
+  { text = "9. Note the time.", by = [0, 19.93] },
+  [32, 25.5, 43.9, 175.4],
+]
+
+[page.expect.after]
+changed = ["1. Wash the deck.", [32, 25.5, 43.9, 35.9]]
+shifted = [
+  { text = "2. Coil the ropes.", by = [0, 19.93] },
+  { text = "3. Check the lamps.", by = [0, 19.93] },
+  { text = "4. Close the hatch.", by = [0, 19.93] },
+  { text = "5. Fill the tank.", by = [0, 19.93] },
+  { text = "6. Lift the anchor.", by = [0, 19.93] },
+  { text = "7. Greet the pilot.", by = [0, 19.93] },
+  { text = "8. Blow the horn.", by = [0, 19.93] },
+  { text = "9. Set the course.", by = [0, 19.93] },
+  { text = "10. Note the time.", by = [0, 19.93] },
+  [32, 45.4, 43.9, 195.3],
+]

@@ -1,0 +1,27 @@
+id = "plain-line-breaks-behind-a-wider-box"
+spec = "levels"
+scenario = "A line breaks anew behind a box that got wider"
+source = ["before.tex", "after.tex"]
+
+# The new digit sends "the" to the next line, which pushes the text there on by 17.16 pt, the box of 1:10 with it. Both
+# numbers and the first box, longer by its digit, are at their places in the line.
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+
+[page.expect.before]
+shifted = [
+  { box = [261.1, 26.9, 275, 33.9], by = [-237.23, 11.95] },
+  { box = [23.9, 38.8, 255.9, 45.9], by = [17.16, 0] },
+]
+
+[page.expect.after]
+shifted = [
+  { box = [23.9, 38.8, 37.8, 45.9], by = [-237.23, 11.95] },
+  { box = [41, 38.8, 273.1, 45.9], by = [17.16, 0] },
+]
+
+[[page]]
+after = 2
+status = "added"

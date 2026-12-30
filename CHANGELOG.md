@@ -6,6 +6,12 @@ What changed for those who use difftych, the newest version first.
 
 - Fixed: when items of a list exchange their numbers, all these numbers are marked as changed. Before, one was taken for
   counted on.
+- A box, a tint, a frame or an underline goes with the reference, citation, page number or number of an item on it. When
+  such a number only counted on and got another digit, as from 1:99 to 1:100, its box was marked as changed because it
+  got wider. Now it has a note `frame-grown` and no mark, and a pair of pages on which nothing else differs is listed as
+  `unchanged`. A box that changed in any other way, also by more than the digits need, is marked as before.
+- Fixed: when references with a box each follow each other and count on, as 1:9, 1:10 and 1:11 to 1:10, 1:11 and 1:12, some
+  of them and the commas between them were marked as changed.
 
 ## 0.3.1
 

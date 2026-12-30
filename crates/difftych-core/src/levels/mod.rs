@@ -21,11 +21,11 @@
 //!    also a single line below a head and the lines on the next page,
 //! 10. `stripes`: the grounds of rows, which alternate when a row was added,
 //! 11. `underlines`: lines under words that broke elsewhere, piece by piece with their words,
-//! 12. `marks`, first part (`join_resized`): drawings that became larger or smaller by less than anybody
-//!     sees. From here on nothing gets another partner,
-//! 13. `marks`, second part (`Marks::new`), with `bars`, `dress`, `order`, `highlights` and `tints`: what counts
-//!     as changed. Frames and lines that grew, what came to lie on top, words that got or lost a line, a bar
-//!     or a ground,
+//! 12. `marks`, first part (`join_resized`): boxes that go with the number on them, and drawings that became
+//!     larger or smaller by less than anybody sees. From here on nothing gets another partner,
+//! 13. `marks`, second part (`Marks::new`), with `bars`, `counted`, `dress`, `order`, `highlights` and `tints`: what
+//!     counts as changed. Frames and lines that grew, what came to lie on top, words that got or lost a line,
+//!     a bar or a ground,
 //! 14. `own_place`, with `blocks`: small moves by which something got another place among its neighbours; numbers
 //!     of a list that counted on are at least shifted too,
 //! 15. `spots`, `regions`, `pieces`, `notes`, `reordered`, `causes`: what the reader gets.
@@ -37,6 +37,7 @@ mod blocks;
 mod borders;
 mod causes;
 mod citations;
+mod counted;
 mod dress;
 mod frames;
 mod gaps;
@@ -85,6 +86,7 @@ use difftych_model::Document;
 
 pub use align::align;
 pub use belong::{Belong, Part};
+use counted::Counted;
 use items::{Keys, Side};
 use links::{Link, Links, far};
 use marks::Marks;
@@ -174,9 +176,10 @@ pub fn compare(
     links.check("stripes");
     let lines = underlines::settle(&mut links, pairs);
     links.check("underlines");
-    marks::join_resized(&mut links, &borders, pairs);
+    let counted = Counted::new(&links, &ruled);
+    marks::join_resized(&mut links, &borders, &counted, pairs);
     links.check("marks");
-    let marks = Marks::new(&links, &borders, (stripes, lines), pairs);
+    let marks = Marks::new(&links, &borders, (stripes, lines), &counted, pairs);
     let limit = settings.shift_limit - ROUNDING;
     let mut placed = own_place::find(&links, &marks, pairs, limit);
     noise::push_counted(&links, &ruled, &mut placed);

@@ -1,0 +1,24 @@
+id = "plain-box-grows-with-its-reference"
+spec = "levels"
+scenario = "A reference in a box gets another digit"
+source = ["before.tex", "after.tex"]
+
+# A page put in raises 1:9 to 1:10. Tint, frame, rounded box, underline and the tint behind two references are longer by
+# this one digit, 4.98 pt, with the same space around the text, and what stands behind them went along.
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+notes = [
+  { code = "renumbered", rule = "page-numbers", before = ["1:9", "1:10"], after = ["1:10", "1:11"] },
+  { code = "small-shift", by = [4.98, 0] },
+  { code = "frame-grown", text = "16.7 × 10.4 pt → 21.7 × 10.4 pt" },
+  { code = "frame-grown", text = "54.6 × 13.1 pt → 59.6 × 13.1 pt" },
+  { code = "frame-grown", text = "17.1 × 10.8 pt → 22.1 × 10.8 pt" },
+  { code = "frame-grown", text = "a line changed its length with its words: 12.7 → 17.7 pt" },
+  { code = "frame-grown", text = "40.5 × 12.3 pt → 45.5 × 12.3 pt" },
+]
+
+[[page]]
+after = 2
+status = "added"

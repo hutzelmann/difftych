@@ -1,0 +1,23 @@
+id = "plain-reference-goes-out-of-a-row"
+spec = "levels"
+scenario = "A reference goes out of a row"
+source = ["before.tex", "after.tex"]
+
+# 1:11 goes with its box and its comma, all others count on. What stood behind it moved back by 27.8 pt and on by the new
+# digit of the first one.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [[113.3, 24.9, 137.9, 35.9]]
+shifted = [{ box = [141, 24.9, 260.5, 35.9], by = [-22.8, 0] }]
+
+[page.expect.after]
+spots = [[113, 24, 119, 38]]
+shifted = [{ box = [118.2, 24.9, 237.7, 35.9], by = [-22.8, 0] }]
+
+[[page]]
+after = 2
+status = "added"

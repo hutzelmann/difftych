@@ -1,0 +1,15 @@
+id = "plain-boxes-of-references-in-a-row"
+spec = "levels"
+scenario = "References in a row count on"
+source = ["before.tex", "after.tex"]
+
+# 1:10 is there before and after, but the second one before is the first one after. Each number has its own box and the
+# first two a comma of their own; all of them only made room for the one new digit.
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+
+[[page]]
+after = 2
+status = "added"

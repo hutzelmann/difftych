@@ -70,6 +70,13 @@ impl Bars {
         old.is_as_long() && new.is_as_long() && same_words && follows
     }
 
+    /// The words that reach from end to end of two lines, those above both and those below both.
+    pub fn spanned(&self, (a, b): (usize, usize)) -> impl Iterator<Item = (&[usize], &[usize])> {
+        let rows = self.before.get(&a).zip(self.after.get(&b)).map(|(old, new)| old.0.iter().zip(&new.0));
+        let both = rows.into_iter().flatten().filter(|(old, new)| old.spans && new.spans);
+        both.map(|(old, new)| (&old.words[..], &new.words[..]))
+    }
+
     /// Whether two lines divide what stands above from what stands below, as in a fraction. Then
     /// they lead to nothing.
     pub fn divide(&self, (a, b): (usize, usize)) -> bool {

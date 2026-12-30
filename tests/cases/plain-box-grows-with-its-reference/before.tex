@@ -1,0 +1,32 @@
+\documentclass{article}
+\usepackage[paperwidth=300pt, paperheight=200pt, margin=24pt]{geometry}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\fboxsep}{2pt}
+\setcounter{page}{8}
+\renewcommand{\thepage}{1:\arabic{page}}
+\begin{document}
+The ferry \colorbox{gray!20}{1:9}, the oldest ship here, leaves at noon.
+
+\medskip
+Buy a ticket \fbox{on page 1:9} or on board.
+
+\medskip
+Bring a coat \tikz[baseline=(t.base)]\node[inner sep=2pt, rounded corners=2pt, fill=blue!10, draw=blue](t){1:9}; and a hat.
+
+\medskip
+Read the rules \underline{1:9} before you go.
+
+\medskip
+Both \colorbox{gray!20}{1:9, 1:10} open in May.
+\newpage
+The ferry has room for forty cars.
+\newpage
+The lighthouse was built of brick.
+\newpage
+The crane lifts up to nine tons.
+\newpage
+The dock is dry in winter.
+\end{document}

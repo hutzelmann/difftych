@@ -314,6 +314,16 @@ start difftych, read its answer and show it in their own way.
 - **A frame that grew with its text.** Only the new text is changed, and what it pushed on is only
   shifted. The frame, and a connector that got longer, get no mark; the frame gets a note. A frame
   that changed without changed content inside is changed as a whole.
+- **A box goes with the number on it.** A number that counted on has no mark, so it explains less than a changed word:
+  a box around it may only differ by the width that its text got longer. Its words must be the same and the space
+  above, before and behind them within 1 pt, which nobody sees; else the box is changed. More space between its words
+  shows as a shift of these words. In a row of references the box of 1:9 is as wide as another one was before, so
+  those behind partners become partners first, and a comma that stands alone goes with the number before it. All rules
+  that look for numbers run again after that, since each number of a row is found beside the one before.
+  Known limits, all with a mark too many: a box that got higher because its text wraps anew behind the new digit; the
+  lines of a table that got wider with such a number; a box with round corners or a border that a browser cuts in two
+  where its line breaks; upright text. One with a mark too few, at any word: a frame drawn as four lines, as `\fbox`
+  does, that has more space around its text. Each of its lines finds its partner alone, as moved or a little longer.
 - **Groups, masks and clips** stand on the page and not in the drawing they belong to. A drawing that
   grew or moved is the same one only if they went along. A browser draws a soft shadow as an image with
   other pixels at each place, so images in masks are compared by their brightness in a few cells.

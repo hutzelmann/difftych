@@ -1,0 +1,24 @@
+id = "plain-box-grows-with-its-reference-back"
+spec = "levels"
+scenario = "A reference in a box loses a digit"
+source = ["../plain-box-grows-with-its-reference/before.tex", "../plain-box-grows-with-its-reference/after.tex"]
+files = { before = "../plain-box-grows-with-its-reference/after.pdf", after = "../plain-box-grows-with-its-reference/before.pdf" }
+
+# The other way round the page goes, and 1:10 falls to 1:9.
+[[page]]
+before = 1
+after = 1
+status = "unchanged"
+notes = [
+  { code = "renumbered", rule = "page-numbers", before = ["1:10", "1:11"], after = ["1:9", "1:10"] },
+  { code = "small-shift", by = [-4.98, 0] },
+  { code = "frame-grown", text = "21.7 × 10.4 pt → 16.7 × 10.4 pt" },
+  { code = "frame-grown", text = "59.6 × 13.1 pt → 54.6 × 13.1 pt" },
+  { code = "frame-grown", text = "22.1 × 10.8 pt → 17.1 × 10.8 pt" },
+  { code = "frame-grown", text = "a line changed its length with its words: 17.7 → 12.7 pt" },
+  { code = "frame-grown", text = "45.5 × 12.3 pt → 40.5 × 12.3 pt" },
+]
+
+[[page]]
+before = 2
+status = "removed"
