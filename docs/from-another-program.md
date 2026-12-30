@@ -19,7 +19,7 @@ output names.
 ## Which version is it?
 
 `difftych --version` writes one line to standard output, `difftych X.Y.Z` with three whole numbers, such as
-`difftych 0.1.1`, and ends with exit code 0. This form stays. A result names the version too, as `difftych`.
+`difftych 0.2.0`, and ends with exit code 0. This form stays. A result names the version too, as `difftych`.
 
 ## A small example
 

@@ -2,7 +2,7 @@
 
 What changed for those who use difftych, the newest version first.
 
-## Unreleased
+## 0.2.0
 
 - Fixed: when a tint behind some letters of a long word came or went, such as in code without spaces, the whole word
   was marked. Now the mark covers the tint and the letters on it, also when an equal tint stays behind other letters
@@ -10,11 +10,12 @@ What changed for those who use difftych, the newest version first.
 - Fixed: the note `reordered` named a few words such as "the end of the" as moved, when two paragraphs that were
   written anew had them in common by chance.
 - A new rule `list-numbers`: when an item of a numbered list is added or removed, the numbers behind it go with their
-  items, and a note `renumbered` names them. Before, the last number of the list was marked and that of the new item
-  was not. This holds for "3.", "b)" and "(iv)"; a number that was skipped is marked. `--without-rule list-numbers`
-  switches it off.
+  items. They are not marked; a note `renumbered` with this rule names them. Before, the last number of the list was
+  marked and that of the new item was not. This holds for "3.", "b)" and "(iv)"; a number that was skipped is marked.
+  `--without-rule list-numbers` switches it off.
 - Fixed: in slides made with Beamer, the steps before a changed item were listed with the note `text-outside-page`,
-  because Beamer keeps covered text far beside the slide. Text 1000 pt or more beyond the edge has no such note now.
+  because Beamer keeps covered text far beside the slide. Text 1000 pt or more beyond the edge has no such note now,
+  and a pair of pages that was listed only for it is not listed any more.
 - `compare` says in `light` for each pair it lists whether its pages are to be dimmed or, for example because changes
   light most of a page, not. These are the values that the list of `pictures` has.
 - The form of `difftych --version` is promised: one line, `difftych X.Y.Z`.
