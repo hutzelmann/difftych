@@ -109,18 +109,20 @@ There are two numbers, and they rise on their own:
 A release is a tag, from which `cargo install --git` builds, with a built program for each system
 [README.md](README.md#the-built-program) names. Nothing goes to crates.io (`publish = false`).
 
-1. Set `version` in `Cargo.toml` and in the example of `docs/result-format.md`, and run
-   `cargo update --workspace --offline`.
+1. Set `version` in `Cargo.toml`, in `README.md` and in both documents in `docs/` that name it, and run
+   `cargo update --workspace --offline`. A test finds a place that was forgotten.
 2. Write in `CHANGELOG.md` what changed for users.
 3. Compare further private documents with the last version.
 4. Run `cargo xtask check` where `openspec/local.md` is. Its last lines must name nothing as skipped.
 5. Commit, push, and wait until CI passes on that commit. Then start `release` by hand (`gh workflow run release.yml`).
-   It builds and tries everything and makes no release. What a release would have is its artifact `release`.
+   It builds and tries everything, also the install commands of `README.md`, and makes no release. What a release would have is its artifact `release`.
 6. Tag it `v` and the version, as in `v0.1.0`, and push the tag. `.github/workflows/release.yml` then builds
    the archives, each on its own system, and puts them with `SHA256SUMS` into a draft of a release. It stops when the
    tag is not the version in `Cargo.toml`. When one system fails, or answers otherwise than the rest, there is no
    draft. If it fails for another reason, run it again; delete a draft it left first.
 7. Write the part of `CHANGELOG.md` into the draft and publish it. Nobody else sees it before.
+8. Start `install` by hand on the tag (`gh workflow run install.yml --ref v0.1.0`). It runs the install commands of
+   `README.md` on each system against what was published.
 
 `.github/release/archive.sh` makes the archive for the system it runs on, here as on GitHub. It takes a few minutes and
 leaves the archive and its checksum in `target/archive`:
@@ -140,7 +142,7 @@ packed program on a case. It needs `jq` everywhere, and
 
 The programs are made and tried on these computers of GitHub, free for public repositories
 ([list](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)). When GitHub retires one, take the
-next in both workflows:
+next in `check.yml`, `release.yml` and `install.yml`:
 
 | Program | Runner | Until |
 | --- | --- | --- |

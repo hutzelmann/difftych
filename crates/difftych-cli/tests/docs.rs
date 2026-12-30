@@ -1,6 +1,7 @@
 //! What README.md and docs/ say about the program is true.
 
 use std::collections::BTreeSet;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -21,6 +22,9 @@ const ARCHIVES: [&str; 6] = [
     "difftych-x86_64-windows.zip",
     "difftych-aarch64-windows.zip",
 ];
+
+/// Where the files of the newest release are.
+const RELEASE: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest/download/");
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -80,7 +84,9 @@ fn every_command_runs_as_written() {
     let folder = folder("commands");
     let mut count = 0;
     for document in DOCUMENTS {
-        for line in blocks(document, "sh").iter().flat_map(|block| block.lines()) {
+        // `.github/release/install.sh` runs those that install the built program, on each system.
+        let blocks = blocks(document, "sh");
+        for line in blocks.iter().filter(|block| !block.contains(RELEASE)).flat_map(|block| block.lines()) {
             // Installing takes minutes; so only its folder is looked at.
             if let Some(rest) = line.strip_prefix("cargo install --path ") {
                 let package = rest.split_whitespace().next().expect("a folder");
@@ -93,13 +99,7 @@ fn every_command_runs_as_written() {
                 assert!(line.starts_with("git ") || line.ends_with(env!("CARGO_PKG_NAME")), "{line}");
                 continue;
             }
-            // The same for the built program; `.github/release/archive.sh` makes and tries the files.
-            if line.starts_with("curl ") {
-                assert!(is_of_a_release(line), "{line}");
-                continue;
-            }
-            let installs = ["sha256sum ", "shasum ", "tar -xzf difftych-", "install ", "mkdir -p ~/"];
-            if installs.iter().any(|start| line.starts_with(start)) || line == "cd difftych" {
+            if line == "cd difftych" {
                 continue;
             }
             assert!(line.starts_with("difftych "), "{document}: {line}");
@@ -111,17 +111,35 @@ fn every_command_runs_as_written() {
     assert!(json(&std::fs::read(folder.join("result.json")).unwrap())["pages"].is_array());
 }
 
-/// Whether a line fetches a file that a release has.
-fn is_of_a_release(line: &str) -> bool {
-    let start = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest/download/");
-    line.rsplit_once(start).is_some_and(|(_, file)| file == "SHA256SUMS" || ARCHIVES.contains(&file))
-}
-
 #[test]
-fn the_documents_name_the_files_of_a_release() {
-    let windows = blocks(README, "powershell").join("\n");
-    let fetched: Vec<_> = windows.lines().filter(|line| line.starts_with("curl.exe ")).collect();
-    assert!(fetched.len() == 2 && fetched.iter().all(|line| is_of_a_release(line)), "{fetched:?}");
+fn the_install_commands_name_the_files_of_a_release() {
+    let mut installs = blocks(README, "sh");
+    installs.retain(|block| block.contains(RELEASE));
+    installs.extend(blocks(README, "powershell"));
+    // Word for word, since a wrong name in any line would stop the reader.
+    let linux = format!(
+        "curl -fLO {RELEASE}difftych-x86_64-linux.tar.gz\n\
+         curl -fLO {RELEASE}SHA256SUMS\n\
+         sha256sum --ignore-missing -c SHA256SUMS\n\
+         tar -xzf difftych-x86_64-linux.tar.gz\n\
+         install -D difftych-x86_64-linux/difftych ~/.local/bin/difftych"
+    );
+    let macos = format!(
+        "curl -fLO {RELEASE}difftych-aarch64-macos.tar.gz\n\
+         curl -fLO {RELEASE}SHA256SUMS\n\
+         shasum -a 256 --ignore-missing -c SHA256SUMS\n\
+         tar -xzf difftych-aarch64-macos.tar.gz\n\
+         mkdir -p ~/.local/bin\n\
+         install difftych-aarch64-macos/difftych ~/.local/bin/difftych"
+    );
+    let windows = format!(
+        "curl.exe -fLO {RELEASE}difftych-x86_64-windows.zip\n\
+         curl.exe -fLO {RELEASE}SHA256SUMS\n\
+         (-split (Get-Content -Raw SHA256SUMS)) -contains (Get-FileHash difftych-x86_64-windows.zip).Hash\n\
+         Expand-Archive difftych-x86_64-windows.zip -DestinationPath $HOME -Force\n\
+         & \"$HOME\\difftych-x86_64-windows\\difftych.exe\" --version"
+    );
+    assert_eq!(installs, [linux, macos, windows]);
     for document in [README, PROGRAMS] {
         let text = text(document);
         for archive in ARCHIVES {
@@ -131,13 +149,22 @@ fn the_documents_name_the_files_of_a_release() {
 }
 
 #[test]
+fn the_documents_name_this_version() {
+    let version = env!("CARGO_PKG_VERSION");
+    assert!(text(README).contains(&format!("`download/v{version}`")), "{README}");
+    assert!(text(PROGRAMS).contains(&format!("`difftych {version}`")), "{PROGRAMS}");
+}
+
+#[test]
 fn the_example_program_runs_where_python_is_installed() {
     let folder = folder("python");
     let programs = blocks(PROGRAMS, "python");
     assert_eq!(programs.len(), 1);
     // Windows has a `python3` that only leads to its shop.
     if !run("python3", &["--version"], &folder).is_ok_and(|output| output.status.success()) {
-        println!("python3 is not installed, the example was not run");
+        // Not `println`: that is shown only when the test fails.
+        let _ =
+            writeln!(std::io::stderr(), "NOT CHECKED: the example program, since python3 is not installed");
         return;
     }
     let output = run("python3", &["-X", "utf8", "-c", &programs[0]], &folder).expect("python3 starts");

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Holds what the program answered on each system (`cargo xtask answers`) against the others:
 #
-#   .github/release/same.sh FOLDER     # with a folder for each system in it
+#   .github/release/same.sh FOLDER COUNT    # with a folder for each system in it, and how many there must be
 set -euo pipefail
 cd "$1"
 systems=(*/)
-[ "${#systems[@]}" -gt 1 ] || { echo "same.sh: $1 holds fewer than two systems" >&2; exit 1; }
+[ "${#systems[@]}" -eq "$2" ] || { echo "same.sh: $1 holds ${#systems[@]} systems, not $2: ${systems[*]}" >&2; exit 1; }
 first=${systems[0]}
 differ=0
 for other in "${systems[@]:1}"; do

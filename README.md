@@ -57,8 +57,8 @@ difftych is tested on Linux, macOS and Windows, and gives the same answers on al
 | Windows, x86-64 | `difftych-x86_64-windows.zip` | Windows 10, Windows Server 2016 or newer |
 | Windows, ARM64 | `difftych-aarch64-windows.zip` | Windows 11 |
 
-Version 0.2.0 has only the first of them. Fetch the file for your system with the checksums, and unpack it only if the
-check says `OK`. On Linux:
+All six are there from version 0.3.0 on. Fetch the file for your system with the checksums, and unpack it only if the
+check says `OK`. For the other processor put the name of its file into the commands. On Linux:
 
 ```sh
 curl -fLO https://github.com/hutzelmann/difftych/releases/latest/download/difftych-x86_64-linux.tar.gz
@@ -87,10 +87,11 @@ On Windows, in PowerShell, where the check must say `True`:
 curl.exe -fLO https://github.com/hutzelmann/difftych/releases/latest/download/difftych-x86_64-windows.zip
 curl.exe -fLO https://github.com/hutzelmann/difftych/releases/latest/download/SHA256SUMS
 (-split (Get-Content -Raw SHA256SUMS)) -contains (Get-FileHash difftych-x86_64-windows.zip).Hash
-Expand-Archive difftych-x86_64-windows.zip -DestinationPath $HOME
+Expand-Archive difftych-x86_64-windows.zip -DestinationPath $HOME -Force
 & "$HOME\difftych-x86_64-windows\difftych.exe" --version
 ```
 
+Windows Server 2016 and Windows 10 before version 1803 have no `curl.exe`; there fetch both files with a browser.
 To call it as `difftych`, add its folder to your `Path`. In Windows PowerShell 5.1, which comes with Windows, `>` writes
 UTF-16, and few programs read JSON in that. PowerShell 7.4 or newer and `cmd` write what difftych gives.
 
@@ -104,7 +105,8 @@ the program starts at once. A browser marks what it fetches as coming from the i
 the first start. Go on only if you trust this repository and the checksum is right; if not, build it from source.
 
 - **macOS** says that it could not verify the program, and does not start it. Within an hour after that, open System
-  Settings, Privacy & Security, and choose "Open Anyway" for difftych; it wants your password.
+  Settings, Privacy & Security (before macOS 13 System Preferences, Security & Privacy, General), and choose
+  "Open Anyway" for difftych; it wants your password.
   [Apple describes it](https://support.apple.com/guide/mac-help/mh40617/mac), and advises against it for programs you do not know.
 - **Windows** may say "Windows protected your PC". Choose "More info", then "Run anyway". Or take the mark away
   before you unpack: in the properties of the zip file choose "Unblock".

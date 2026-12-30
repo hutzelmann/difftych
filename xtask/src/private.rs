@@ -548,7 +548,11 @@ mod tests {
     fn a_word_only_poppler_reads_is_found_in_a_replaced_pdf() {
         let poppler = Poppler::find();
         if !poppler.is_complete() {
-            println!("not tested, pdftotext and pdfinfo (Poppler) are missing");
+            // Not `println`: that is shown only when the test fails.
+            let _ = std::io::Write::write_all(
+                &mut std::io::stderr(),
+                b"NOT CHECKED: words that only Poppler reads, since pdftotext or pdfinfo is not installed\n",
+            );
             return;
         }
         let kerned = page("[(Sec) 20 (ret Co) -15 (urse)]", "A");

@@ -8,6 +8,7 @@
 //! between them on Windows.
 
 use std::collections::HashMap;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -52,7 +53,8 @@ fn pdfs() -> Vec<PathBuf> {
 fn is_missing(program: &str) -> bool {
     let missing = Command::new(program).arg("-v").output().is_err();
     if missing {
-        println!("not checked: {program} is not installed");
+        // Not `println`: that is shown only when the test fails.
+        let _ = writeln!(std::io::stderr(), "NOT CHECKED against {program}, which is not installed");
     }
     missing
 }

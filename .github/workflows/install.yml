@@ -1,0 +1,26 @@
+name: install
+# Runs the install commands of README.md on each system. By hand after a release was published, against what
+# everyone fetches; from release.yml before that, against the files just built.
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      built: { type: boolean, description: "Take the artifact `release` of this run", default: false }
+permissions: {}
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix: { runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-26, macos-26-intel, windows-2025, windows-11-arm] }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions: { contents: read }
+    defaults: { run: { shell: bash } }
+    steps:
+      # Actions are pinned to commits, since a tag can be moved.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - if: inputs.built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: release, path: release }
+      - run: .github/release/install.sh ${{ inputs.built && 'release' || '' }}
