@@ -108,8 +108,20 @@ start difftych, read its answer and show it in their own way.
   on one by one on both sides leaves items that came or went as the only reason for another number. An item is the
   same if a third of the words of its first line went along; between two such items those written anew go one for one.
   Known limits: if items also changed their order, or a list does not begin with the same number, its numbers stay
-  matched by place. A heading such as "2. Methods" in the size of the text is taken for an item. Numbers without a
-  sign behind them, or with more than one part as "2.1.", are not looked at.
+  matched by place. A heading such as "2. Methods" in the type of the text is taken for an item if it stands where
+  one would. Numbers without a sign behind them, or with more than one part as "2.1.", are not looked at.
+- **A line that starts with the next number need not be an item**, as in "see step" and on the next line "5. It takes
+  long". An item has its number written as the others, with the same space behind it. On its own page and the next one
+  it stands at the same place. In another column, or where margins alternate, it stands as far from the left edge of
+  the text around it as the other items do, and not at that edge. There a second item or a line that hangs below the
+  text shows a list too, unless other text starts where the numbers do. A line that goes on with a paragraph is no
+  item: the line close above it, or the last one of the page before, starts at the same place and leaves its sentence
+  open. "No." and "Fig." do not end one. Nor is it an item if the next line starts further left in the same sentence.
+  In doubt the number is marked. So these lose what they could have: a list whose lines all start at the margin, with
+  neither full stops nor space between the items, behind each item of several lines; a single item in another column
+  or beside other margins if no other text stands there; and a single item on the next page without a full stop if
+  text follows close below. Known limit: if the text of an item goes on below its own number, and that line starts with
+  the next number, it is taken for the next item.
 - **A number beside a word is no page number**, as in "Task 3" on page 3, unless the word is one such
   as "page" or "of". Another word before the number of a footer makes it count as changed.
   Known limit: "side" is the Danish and Norwegian word for page, so in English a header "Side 2" that

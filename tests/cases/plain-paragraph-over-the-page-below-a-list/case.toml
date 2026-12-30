@@ -1,0 +1,41 @@
+id = "plain-paragraph-over-the-page-below-a-list"
+spec = "noise-rules"
+scenario = "A paragraph below a list goes over the page"
+source = ["before.tex", "after.tex"]
+
+# The number stands first on page 2, where the items stand on page 1.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Print the song sheets."]
+shifted = [
+  { text = "2. Book the hall for May.", by = [0, 11.96] },
+  { text = "3. Tune the old piano.", by = [0, 11.96] },
+  { text = "The caretaker helps with step", by = [0, 11.96] },
+]
+spots = [[17, 44, 25, 58]]
+
+[page.expect.after]
+unchanged = ["1. Print the song sheets."]
+changed = ["2. Ask for two more altos."]
+shifted = [
+  { text = "3. Book the hall for May.", by = [0, 11.96] },
+  { text = "4. Tune the old piano.", by = [0, 11.96] },
+  { text = "The caretaker helps with step", by = [0, 11.96] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

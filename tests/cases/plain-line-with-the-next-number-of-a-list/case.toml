@@ -1,0 +1,39 @@
+id = "plain-line-with-the-next-number-of-a-list"
+spec = "noise-rules"
+scenario = "A line on the next page starts with the next number"
+source = ["before.tex", "after.tex"]
+
+# The 4 stands at the margin, where the text of the page starts and no item does.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Take the wheel off the bike."]
+shifted = [
+  { text = "2. Lift the tyre with two levers.", by = [0, 19.92] },
+  { text = "3. Glue a patch over the hole.", by = [0, 19.92] },
+]
+spots = [[29, 60, 37, 74]]
+
+[page.expect.after]
+unchanged = ["1. Take the wheel off the bike."]
+changed = ["2. Check the brakes for wear."]
+shifted = [
+  { text = "3. Lift the tyre with two levers.", by = [0, 19.92] },
+  { text = "4. Glue a patch over the hole.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

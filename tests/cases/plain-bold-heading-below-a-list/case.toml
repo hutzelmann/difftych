@@ -1,0 +1,32 @@
+id = "plain-bold-heading-below-a-list"
+spec = "noise-rules"
+scenario = "A bold heading below a list has its next number"
+source = ["before.tex", "after.tex"]
+
+# The heading stands where the items do and is as large as they are.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+changed = ["4."]
+unchanged = ["1. Print the song sheets."]
+shifted = [
+  { text = "2. Book the hall for May.", by = [0, 11.96] },
+  { text = "3. Tune the old piano.", by = [0, 11.96] },
+  { text = "The day itself", by = [0, 11.96] },
+  { text = "Doors open at six.", by = [0, 11.96] },
+]
+spots = [[17, 44, 25, 58]]
+
+[page.expect.after]
+unchanged = ["1. Print the song sheets."]
+changed = ["2. Ask for two more altos.", "5."]
+shifted = [
+  { text = "3. Book the hall for May.", by = [0, 11.96] },
+  { text = "4. Tune the old piano.", by = [0, 11.96] },
+  { text = "The day itself", by = [0, 11.96] },
+  { text = "Doors open at six.", by = [0, 11.96] },
+]

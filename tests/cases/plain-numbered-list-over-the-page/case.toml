@@ -1,0 +1,34 @@
+id = "plain-numbered-list-over-the-page"
+spec = "noise-rules"
+scenario = "A numbered list goes on over the page"
+source = ["before.tex", "after.tex"]
+
+# Nothing but the numbers differs on page 2.
+[[document.notes]]
+code = "renumbered"
+rule = "list-numbers"
+pages = [2]
+before = ["4", "5"]
+after = ["5", "6"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Take the wheel off the bike."]
+shifted = [
+  { text = "2. Lift the tyre with two levers.", by = [0, 19.92] },
+  { text = "3. Glue a patch over the hole.", by = [0, 19.92] },
+]
+spots = [[29, 60, 37, 74]]
+
+[page.expect.after]
+unchanged = ["1. Take the wheel off the bike."]
+changed = ["2. Check the brakes for wear."]
+shifted = [
+  { text = "3. Lift the tyre with two levers.", by = [0, 19.92] },
+  { text = "4. Glue a patch over the hole.", by = [0, 19.92] },
+]

@@ -2,6 +2,14 @@
 
 What changed for those who use difftych, the newest version first.
 
+## Unreleased
+
+- Fixed: when an item was added to a list, and a line of text on the next page, in the next column or right below the list
+  started with the next number, as in "see step" and on the next line "5.", a change of this number had no mark and only
+  a note named it. Now it is marked. The numbers of a list that goes on over a page are still not marked; where the page
+  does not show whether a line is an item, they are. `docs/design.md` says when.
+- The numbers of a list that goes on in the next column are not marked any more when an item was added before them.
+
 ## 0.3.0
 
 - A release has built programs for Linux and Windows, each on x86-64 and ARM64, and for macOS on Apple silicon and Intel.

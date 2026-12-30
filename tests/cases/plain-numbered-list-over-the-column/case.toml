@@ -1,0 +1,27 @@
+id = "plain-numbered-list-over-the-column"
+spec = "noise-rules"
+scenario = "A numbered list goes on in the next column"
+source = ["before.tex", "after.tex"]
+
+# The items in the right column stay where they are.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3", "4", "5"], after = ["3", "4", "5", "6"] }]
+
+[page.expect.before]
+unchanged = ["1. Dig a hole with flat edges."]
+shifted = [
+  { text = "2. Lay the sheet into it.", by = [0, 19.92] },
+  { text = "3. Let the water in slowly.", by = [0, 19.92] },
+]
+spots = [[24, 60, 32, 74]]
+
+[page.expect.after]
+unchanged = ["1. Dig a hole with flat edges."]
+changed = ["2. Pick all stones out."]
+shifted = [
+  { text = "3. Lay the sheet into it.", by = [0, 19.92] },
+  { text = "4. Let the water in slowly.", by = [0, 19.92] },
+]

@@ -4,6 +4,9 @@
 //!
 //! A number that was skipped or written in another way looks much alike. So both lists must begin with the same
 //! number and count on one by one, which leaves items that came or went as the only reason for another number.
+//! A line of text that starts with the next number by chance is none of them; [`surroundings`] tells.
+
+mod surroundings;
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -11,6 +14,8 @@ use super::items::Side;
 use super::links::Links;
 use super::noise::{Facts, Ruled, join, parts, text};
 use crate::compare::Rule;
+use crate::look;
+use surroundings::{Label, Sheet, goes_on, is_level, same_gap};
 
 /// Labels of one list start or end at one place, in pt.
 const NEAR: f32 = 1.0;
@@ -36,7 +41,7 @@ type Style<'t> = (&'t str, &'t str, Kind, bool);
 struct List<'t> {
     style: Style<'t>,
     first: u32,
-    labels: Vec<usize>,
+    labels: Vec<Label>,
 }
 
 /// The lists of one document.
@@ -54,7 +59,7 @@ struct Lists<'t> {
 /// Joins the numbers that only count on.
 pub fn ignore(links: &mut Links<'_, '_>, facts: &Facts<'_>, found: &mut Vec<Ruled>) {
     let sides = links.sides;
-    let (old, new) = (Lists::new(sides.before), Lists::new(sides.after));
+    let (old, new) = (Lists::new(links, sides.before), Lists::new(links, sides.after));
     let partners = partners(links, &old, &new);
     for list in &old.all {
         for (other, met) in met(list, &new, &partners) {
@@ -67,7 +72,7 @@ pub fn ignore(links: &mut Links<'_, '_>, facts: &Facts<'_>, found: &mut Vec<Rule
                 join_items(links, (list, other), &met, found);
             } else {
                 // They may go on from pages that were not read.
-                let page = |side: &Side<'_>, list: &List<'_>| side.items[list.labels[0]].page;
+                let page = |side: &Side<'_>, list: &List<'_>| side.items[list.labels[0].item].page;
                 facts.belong.ask_all((page(sides.before, list), page(sides.after, other)));
             }
         }
@@ -83,14 +88,14 @@ fn join_items(
     let pairs = with_rewritten(met, (list.labels.len(), other.labels.len()));
     let (stay, count_on): (Vec<_>, Vec<_>) = pairs.into_iter().partition(|(a, b)| a == b);
     for (a, b) in count_on {
-        let (a, b) = (list.labels[a], other.labels[b]);
+        let (a, b) = (list.labels[a].item, other.labels[b].item);
         if links.same_writing(a, b, false) {
             join(links, Rule::ListNumbers, (&[a], &[b]), found);
         }
     }
     // Only now is it known which numbers lost a partner to another item.
     for (a, b) in stay {
-        let (a, b) = (list.labels[a], other.labels[b]);
+        let (a, b) = (list.labels[a].item, other.labels[b].item);
         if links.is_free(a, b) {
             links.join(a, b);
         }
@@ -121,7 +126,8 @@ fn met<'n, 't>(
 ) -> Vec<(&'n List<'t>, Vec<(usize, usize)>)> {
     let mut met: BTreeMap<usize, Vec<(usize, usize)>> = BTreeMap::new();
     for (place, label) in list.labels.iter().enumerate() {
-        let others = partners.get(label).and_then(|other| new.of_label.get(other)).into_iter().flatten();
+        let others =
+            partners.get(&label.item).and_then(|other| new.of_label.get(other)).into_iter().flatten();
         for (other, there) in others.filter(|(other, _)| new.all[*other].style == list.style) {
             met.entry(*other).or_default().push((place, *there));
         }
@@ -145,45 +151,129 @@ fn with_rewritten(met: &[(usize, usize)], (old, new): (usize, usize)) -> Vec<(us
 }
 
 impl<'t> Lists<'t> {
-    fn new(side: &Side<'t>) -> Self {
+    fn new(links: &Links<'_, '_>, side: &Side<'t>) -> Self {
         let mut lists = Self::default();
-        for lines in side.lines.values() {
+        let sheets: BTreeMap<usize, Sheet<'_>> =
+            side.lines.iter().map(|(page, lines)| (*page, Sheet::new(side, lines))).collect();
+        let finder = Finder { links, side, sheets };
+        let mut parts = Vec::new();
+        for (page, lines) in &side.lines {
             let Some(size) = usual_size(side, lines) else { continue };
-            for label in lines.iter().map(|line| line[0]) {
-                let is_heading = side.word(label).is_none_or(|word| word.size > HEADING * size);
-                let words = first_line(side, label);
-                let styles = read(text(side, label));
-                if is_heading || words.is_empty() || styles.is_empty() {
+            let mut here = Vec::new();
+            for (line, item) in lines.iter().map(|line| line[0]).enumerate() {
+                let is_heading = side.word(item).is_none_or(|word| word.size > HEADING * size);
+                let words = first_line(side, item);
+                let styles = read(text(side, item));
+                let (Some(first), Some(end)) = (words.first(), words.last()) else { continue };
+                if is_heading || styles.is_empty() {
                     continue;
                 }
-                lists.of_word.extend(words.iter().map(|word| (*word, label)));
-                lists.words.insert(label, words);
-                styles.into_iter().for_each(|(style, number)| lists.add(side, label, style, number));
+                let label = Label { item, text: *first, end: *end, line };
+                styles
+                    .into_iter()
+                    .for_each(|(style, number)| finder.add(&mut here, *page, label, (style, number)));
+                lists.of_word.extend(words.iter().map(|word| (*word, item)));
+                lists.words.insert(item, words);
+            }
+            parts.extend(here);
+        }
+        lists.all = finder.join(parts);
+        for (place, list) in lists.all.iter().enumerate() {
+            for (at, label) in list.labels.iter().enumerate() {
+                lists.of_label.entry(label.item).or_default().push((place, at));
             }
         }
         lists
     }
+}
 
-    /// Puts a label behind the one before it, or starts another list with it.
-    fn add(&mut self, side: &Side<'_>, label: usize, style: Style<'t>, number: u32) {
-        let here = &side.items[label];
+/// Finds which labels make a list.
+struct Finder<'f, 's, 'a, 't> {
+    links: &'f Links<'s, 'a>,
+    side: &'f Side<'t>,
+    sheets: BTreeMap<usize, Sheet<'f>>,
+}
+
+impl<'t> Finder<'_, '_, '_, 't> {
+    /// Puts a label behind the one above it, or starts another list with it.
+    fn add(&self, lists: &mut Vec<List<'t>>, page: usize, label: Label, (style, number): (Style<'t>, u32)) {
         let goes_on = |list: &List<'_>| {
-            let last = &side.items[list.labels[list.labels.len() - 1]];
-            let is_level = (last.area.left - here.area.left).abs() <= NEAR
-                || (last.area.right - here.area.right).abs() <= NEAR;
-            // In the next column it stands elsewhere, and on the next page too if the margins alternate.
-            let is_next =
-                last.page + 1 == here.page || last.page == here.page && last.area.right < here.area.left;
+            let last = list.last();
             list.style == style
-                && list.first + list.labels.len() as u32 == number
-                && (is_next || last.page == here.page && is_level)
+                && list.next() == number
+                && is_level(self.side, last.item, label.item)
+                && self.is_alike(last, label)
         };
-        let place = self.all.iter().rposition(goes_on).unwrap_or(self.all.len());
-        if place == self.all.len() {
-            self.all.push(List { style, first: number, labels: Vec::new() });
+        let place = lists.iter().rposition(goes_on);
+        let sheet = &self.sheets[&page];
+        let is_text =
+            sheet.is_in_paragraph(self.side, label) || sheet.starts_paragraph(self.side, label, true);
+        match place.filter(|_| !is_text) {
+            Some(place) => lists[place].labels.push(label),
+            None => lists.push(List { style, first: number, labels: vec![label] }),
         }
-        self.of_label.entry(label).or_default().push((place, self.all[place].labels.len()));
-        self.all[place].labels.push(label);
+    }
+
+    /// Whether two numbers are written in the same way, with the same space behind them.
+    fn is_alike(&self, one: Label, other: Label) -> bool {
+        let Some((a, b)) = self.side.word(one.item).zip(self.side.word(other.item)) else { return false };
+        let drawings = [one, other].map(|label| &self.side.page(label.item).drawing);
+        let (a, b) = ((drawings[0], &a.elements[..]), (drawings[1], &b.elements[..]));
+        same_gap(self.side, one, other)
+            && self.links.look_same(|letters| look::same_writing(a, b, letters, false))
+    }
+
+    /// Joins the lists of all pages that go on in the next column or on the next page.
+    fn join(&self, mut parts: Vec<List<'t>>) -> Vec<List<'t>> {
+        let place = |label: Label| {
+            let item = &self.side.items[label.item];
+            (item.page, item.area.left, item.at.y)
+        };
+        let order = |a: &(usize, f32, f32), b: &(usize, f32, f32)| {
+            a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.total_cmp(&b.2))
+        };
+        parts.sort_by(|a, b| order(&place(a.labels[0]), &place(b.labels[0])));
+        let mut all: Vec<List<'t>> = Vec::new();
+        // The lists by the number they wait for.
+        let mut waiting: BTreeMap<(Style<'t>, u32), Vec<usize>> = BTreeMap::new();
+        for part in parts {
+            let known = waiting.get(&(part.style, part.first)).into_iter().flatten().copied();
+            let fits = known.filter(|list| self.goes_on(&all[*list], &part));
+            let best = fits.max_by(|a, b| order(&place(all[*a].last()), &place(all[*b].last())));
+            let list = best.unwrap_or(all.len());
+            if let Some(best) = best {
+                waiting.entry((part.style, part.first)).or_default().retain(|list| *list != best);
+                all[best].labels.extend(part.labels);
+            } else {
+                all.push(part);
+            }
+            waiting.entry((all[list].style, all[list].next())).or_default().push(list);
+        }
+        all
+    }
+
+    fn goes_on(&self, list: &List<'_>, part: &List<'_>) -> bool {
+        let (last, next) = (list.last(), part.labels[0]);
+        let (here, there) = (&self.side.items[last.item], &self.side.items[next.item]);
+        let is_next =
+            here.page + 1 == there.page || here.page == there.page && here.area.right < there.area.left;
+        let sheets = (&self.sheets[&here.page], &self.sheets[&there.page]);
+        is_next
+            && self.is_alike(last, next)
+            && !sheets.1.is_in_paragraph(self.side, next)
+            && !sheets.1.starts_paragraph(self.side, next, false)
+            && goes_on(self.side, (last, next), sheets, part.labels.len() == 1)
+    }
+}
+
+impl List<'_> {
+    fn last(&self) -> Label {
+        self.labels[self.labels.len() - 1]
+    }
+
+    /// The number that the next item would have.
+    fn next(&self) -> u32 {
+        self.first + self.labels.len() as u32
     }
 }
 
@@ -210,6 +300,11 @@ fn usual_size(side: &Side<'_>, lines: &[Vec<usize>]) -> Option<f32> {
         lines.iter().flatten().filter_map(|item| side.word(*item)).map(|word| word.size).collect();
     sizes.sort_by(f32::total_cmp);
     sizes.get(sizes.len() / 2).copied()
+}
+
+/// Whether a word looks like the number of an item.
+fn is_label(text: &str) -> bool {
+    !read(text).is_empty()
 }
 
 /// A label such as "3.", "b)" or "(iv)": all ways to read it, each with its number.

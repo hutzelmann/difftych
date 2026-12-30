@@ -1,0 +1,28 @@
+id = "plain-line-in-the-next-column"
+spec = "noise-rules"
+scenario = "A line in the next column starts with the next number"
+source = ["before.tex", "after.tex"]
+
+# The number stands lower than the last item, at the left edge of its column.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+changed = ["4."]
+unchanged = ["1. Dig a hole with flat edges."]
+shifted = [
+  { text = "2. Lay the sheet into it.", by = [0, 19.92] },
+  { text = "3. Let the water in slowly.", by = [0, 19.92] },
+]
+spots = [[24, 60, 32, 74]]
+
+[page.expect.after]
+unchanged = ["1. Dig a hole with flat edges."]
+changed = ["2. Pick all stones out.", "5."]
+shifted = [
+  { text = "3. Lay the sheet into it.", by = [0, 19.92] },
+  { text = "4. Let the water in slowly.", by = [0, 19.92] },
+]

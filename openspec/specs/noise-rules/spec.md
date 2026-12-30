@@ -341,6 +341,54 @@ it, and that of an item that was added or removed is changed.
 - **WHEN** a list from (i) to (iv) gets a new first item
 - **THEN** the new item is changed with its number, and the others are only shifted with theirs
 
+#### Scenario: A numbered list goes on over the page
+- **WHEN** a list with the numbers 1 to 5 gets a new second item, and its last two items stand on the next page
+- **THEN** the numbers of these two are unchanged, and a note names them and their page
+
+#### Scenario: One item stands on a page with other margins
+- **WHEN** the margins alternate, the last item of a list stands alone above the text of the next page, and an item is
+  added on the page before
+- **THEN** the number of the last item is unchanged
+
+#### Scenario: The rest of a list fills a page with other margins
+- **WHEN** the margins alternate, the last two items of a list stand alone on the next page, and an item is added before
+- **THEN** the numbers of these two are unchanged
+
+#### Scenario: An item of two lines fills a page with other margins
+- **WHEN** the margins alternate, the last item of a list stands alone on the next page, its second line hangs below its
+  text, and an item is added before
+- **THEN** the number of this item is unchanged
+
+#### Scenario: A numbered list goes on in the next column
+- **WHEN** a list gets a new item in the left column, and its last two items stand in the right one
+- **THEN** the numbers of these two are unchanged, and the note names them with the others
+
+### Requirement: Lines that start with the next number of a list
+A line SHALL count as an item only if its number is written as the others are and stands where that of the next item
+would, on the next page or in the next column too, and the line does not go on with a paragraph. If the page does not
+show whether a line is an item, its number SHALL be changed.
+
+#### Scenario: A line on the next page starts with the next number
+- **WHEN** a list from 1 to 3 gets an item, and on the next page the sentence "Most time goes into step 4." breaks before
+  its number, which is 5 now
+- **THEN** this number is changed
+
+#### Scenario: A line below a list starts with its next number
+- **WHEN** such a sentence stands right below the list, its lines start where the items do, and an item is added
+- **THEN** the number in the sentence is changed, and those of the items count on
+
+#### Scenario: A paragraph below a list goes over the page
+- **WHEN** the lines of such a sentence start where the items do, and the next page begins with its number
+- **THEN** this number is changed
+
+#### Scenario: A line in the next column starts with the next number
+- **WHEN** such a sentence stands in the column beside the list
+- **THEN** the number in the sentence is changed, and those of the items count on
+
+#### Scenario: A bold heading below a list has its next number
+- **WHEN** a list from 1 to 3 gets an item, and the heading "4. The day itself" below it, in bold type, has a 5 now
+- **THEN** the number of the heading is changed, and those of the items count on
+
 ### Requirement: Numbers of items that did more than count on
 A number of an item that changed SHALL be changed unless its list begins with the same number before and after,
 counts on one by one up to the item, and keeps the order of its items. The numbers of headings, which are larger than

@@ -1,0 +1,34 @@
+id = "plain-numbered-list-over-other-margins"
+spec = "noise-rules"
+scenario = "One item stands on a page with other margins"
+source = ["before.tex", "after.tex"]
+
+# The only item on page 2 is as far from the text around it as those on page 1.
+[[document.notes]]
+code = "renumbered"
+rule = "list-numbers"
+pages = [2]
+before = ["4"]
+after = ["5"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Take the wheel off the bike."]
+shifted = [
+  { text = "2. Lift the tyre with two levers.", by = [0, 19.92] },
+  { text = "3. Glue a patch over the hole.", by = [0, 19.92] },
+]
+spots = [[29, 60, 37, 74]]
+
+[page.expect.after]
+unchanged = ["1. Take the wheel off the bike."]
+changed = ["2. Check the brakes for wear."]
+shifted = [
+  { text = "3. Lift the tyre with two levers.", by = [0, 19.92] },
+  { text = "4. Glue a patch over the hole.", by = [0, 19.92] },
+]

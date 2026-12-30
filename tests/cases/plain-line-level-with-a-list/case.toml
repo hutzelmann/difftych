@@ -1,0 +1,32 @@
+id = "plain-line-level-with-a-list"
+spec = "noise-rules"
+scenario = "A line below a list starts with its next number"
+source = ["before.tex", "after.tex"]
+
+# The sentence starts where the items do, and its number comes at the start of a line.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+changed = ["4."]
+unchanged = ["1. Print the song sheets."]
+shifted = [
+  { text = "2. Book the hall for May.", by = [0, 11.96] },
+  { text = "3. Tune the old piano.", by = [0, 11.96] },
+  { text = "The caretaker helps with step", by = [0, 11.96] },
+  { text = "He has all the keys.", by = [0, 11.96] },
+]
+spots = [[17, 44, 25, 58]]
+
+[page.expect.after]
+unchanged = ["1. Print the song sheets."]
+changed = ["2. Ask for two more altos.", "5."]
+shifted = [
+  { text = "3. Book the hall for May.", by = [0, 11.96] },
+  { text = "4. Tune the old piano.", by = [0, 11.96] },
+  { text = "The caretaker helps with step", by = [0, 11.96] },
+  { text = "He has all the keys.", by = [0, 11.96] },
+]
