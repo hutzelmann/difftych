@@ -147,8 +147,8 @@ Standard output is a list of what was drawn:
 - `status` and `notes` are those that [`compare`](result-format.md#pairs-of-pages) gives for this pair, so one call is
   enough to show the pictures with a caption. Both are missing if the pair was not compared: with `--plain` and
   `--pair` together, or when it could not be.
-  A named pair on which only numbers counted on is `unchanged` without a note, as `compare` tells that for the whole
-  result.
+  A named pair on which only page numbers, citations or references counted on is `unchanged` without a note, as
+  `compare` tells that for the whole result. With numbers of a list it is `shifted` and has the note.
 - `files` has the names in the folder: `before`, `after` and `both`, as far as they were asked for. Take the
   names from here.
 - `size` is the width and height of one side in pixels. A part of a pixel at the edge counts as a whole one, as with

@@ -4,13 +4,6 @@ scenario = "The rest of a list fills a page with other margins"
 source = ["before.tex", "after.tex"]
 
 # No other text on page 2 tells where its margin is, but two items follow each other.
-[[document.notes]]
-code = "renumbered"
-rule = "list-numbers"
-pages = [2]
-before = ["4", "5"]
-after = ["5", "6"]
-
 [[page]]
 before = 1
 after = 1
@@ -31,4 +24,24 @@ changed = ["2. Check the brakes for wear."]
 shifted = [
   { text = "3. Lift the tyre with two levers.", by = [0, 19.92] },
   { text = "4. Glue a patch over the hole.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["4", "5"], after = ["5", "6"] }]
+
+[page.expect.before]
+unchanged = ["Pump the tyre up.", "Ride once around the block."]
+shifted = [
+  { text = "4.", by = [0, 0] },
+  { text = "5.", by = [0, 0] },
+]
+
+[page.expect.after]
+unchanged = ["Pump the tyre up.", "Ride once around the block."]
+shifted = [
+  { text = "5.", by = [0, 0] },
+  { text = "6.", by = [0, 0] },
 ]

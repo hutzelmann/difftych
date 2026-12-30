@@ -26,7 +26,8 @@
 //! 13. `marks`, second part (`Marks::new`), with `bars`, `dress`, `order`, `highlights` and `tints`: what counts
 //!     as changed. Frames and lines that grew, what came to lie on top, words that got or lost a line, a bar
 //!     or a ground,
-//! 14. `own_place`, with `blocks`: small moves by which something got another place among its neighbours,
+//! 14. `own_place`, with `blocks`: small moves by which something got another place among its neighbours; numbers
+//!     of a list that counted on are at least shifted too,
 //! 15. `spots`, `regions`, `pieces`, `notes`, `reordered`, `causes`: what the reader gets.
 
 mod align;
@@ -177,7 +178,8 @@ pub fn compare(
     links.check("marks");
     let marks = Marks::new(&links, &borders, (stripes, lines), pairs);
     let limit = settings.shift_limit - ROUNDING;
-    let placed = own_place::find(&links, &marks, pairs, limit);
+    let mut placed = own_place::find(&links, &marks, pairs, limit);
+    noise::push_counted(&links, &ruled, &mut placed);
     let of_pages = pairs.iter().copied().collect();
     let levels =
         Levels { links: &links, marks: &marks, placed: &placed, limit, pairs: of_pages, ruled: &ruled };
@@ -217,7 +219,7 @@ fn groups(pairs: &[(usize, usize)], alone: &Sides<Vec<usize>>) -> Sides<BTreeMap
 struct Levels<'s, 'l, 'a> {
     links: &'l Links<'s, 'a>,
     marks: &'l Marks,
-    /// What got another place by a move below the limit.
+    /// What got another place by a move below the limit, and numbers of a list that counted on.
     placed: &'l Sides<Vec<bool>>,
     limit: f32,
     pairs: BTreeSet<(usize, usize)>,

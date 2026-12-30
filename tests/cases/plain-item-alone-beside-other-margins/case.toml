@@ -4,13 +4,6 @@ scenario = "An item of two lines fills a page with other margins"
 source = ["before.tex", "after.tex"]
 
 # The second line of the item hangs below its text, as no line of a paragraph does.
-[[document.notes]]
-code = "renumbered"
-rule = "list-numbers"
-pages = [2]
-before = ["4"]
-after = ["5"]
-
 [[page]]
 before = 1
 after = 1
@@ -31,4 +24,22 @@ changed = ["2. Check the brakes for wear."]
 shifted = [
   { text = "3. Lift the tyre with two levers.", by = [0, 19.92] },
   { text = "4. Glue a patch over the hole.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["4"], after = ["5"] }]
+
+[page.expect.before]
+unchanged = ["Push the tyre back into the rim and", "look that the tube is not caught."]
+shifted = [
+  { text = "4.", by = [0, 0] },
+]
+
+[page.expect.after]
+unchanged = ["Push the tyre back into the rim and", "look that the tube is not caught."]
+shifted = [
+  { text = "5.", by = [0, 0] },
 ]

@@ -4,12 +4,15 @@ What changed for those who use difftych, the newest version first.
 
 ## Unreleased
 
+- The numbers of list items that counted on are half lit now, as `shifted`, also where they stand still, such as on the
+  next page, or move by less than the limit. Before, they had no mark there. A page on which nothing else differs is listed with the note `renumbered` and
+  its rule `list-numbers`, and does not stand in `unchanged` any more. Page numbers, citations and references stay
+  without a mark.
 - Fixed: when an item was added to a list, and a line of text on the next page, in the next column or right below the list
   started with the next number, as in "see step" and on the next line "5.", a change of this number had no mark and only
-  a note named it. Now it is marked. That holds for paragraphs with an indented first line, or that start with a dash,
-  too. The numbers of a list that goes on over a page are still not marked; where the page does not show whether a line
-  is an item, they are. `docs/design.md` says when.
-- The numbers of a list that goes on in the next column are not marked any more when an item was added before them.
+  a note named it. Now it is marked as changed; that holds for indented paragraphs too, and for those that start with a dash
+  or a number. Where such a line looks just like an item, its number is half lit. `docs/design.md` says when.
+- The numbers of a list that goes on in the next column are taken for counted on too when an item was added before them.
 
 ## 0.3.0
 

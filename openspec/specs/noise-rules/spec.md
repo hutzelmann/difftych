@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Tells which differences are left unmarked, because nobody can see them or because a number only counted on.
+Tells which differences are not marked as changed, because nobody can see them or because a number only counted on.
 What a rule leaves out is named in a note, and each rule can be switched off.
 
 ## Requirements
@@ -46,9 +46,9 @@ drawing without effect, other font names, rounding of positions.
   the other program
 
 ### Requirement: Named rules
-Page numbers, citation numbers, numbers of list items and resolved references SHALL count as unchanged and SHALL be named
-in a note with the old and the new text. Each rule SHALL have a name and a switch. A rule SHALL hide
-only what it names, so another difference on the same page still counts. All rules are on unless the
+Page numbers, citation numbers and resolved references SHALL count as unchanged, and numbers of list items as only
+shifted. All SHALL be named in a note with the old and the new text. Each rule SHALL have a name and a switch. A
+rule SHALL hide only what it names, so another difference on the same page still counts. All rules are on unless the
 caller switches them off.
 
 #### Scenario: Page numbers move on
@@ -341,41 +341,51 @@ it, and that of an item that was added or removed is changed.
 - **WHEN** a list from (i) to (iv) gets a new first item
 - **THEN** the new item is changed with its number, and the others are only shifted with theirs
 
-#### Scenario: A numbered list goes on over the page
-- **WHEN** a list with the numbers 1 to 5 gets a new second item, and its last two items stand on the next page
-- **THEN** the numbers of these two are unchanged, and a note names them and their page
-
 #### Scenario: One item stands on a page with other margins
 - **WHEN** the margins alternate, the last item of a list stands alone above the text of the next page, and an item is
   added on the page before
-- **THEN** the number of the last item is unchanged
+- **THEN** the number of the last item is only shifted
 
 #### Scenario: The rest of a list fills a page with other margins
 - **WHEN** the margins alternate, the last two items of a list stand alone on the next page, and an item is added before
-- **THEN** the numbers of these two are unchanged
+- **THEN** the numbers of these two are only shifted
 
 #### Scenario: An item of two lines fills a page with other margins
 - **WHEN** the margins alternate, the last item of a list stands alone on the next page, its second line hangs below its
   text, and an item is added before
-- **THEN** the number of this item is unchanged
+- **THEN** the number of this item is only shifted
 
 #### Scenario: A numbered list goes on in the next column
 - **WHEN** a list gets a new item in the left column, and its last two items stand in the right one
-- **THEN** the numbers of these two are unchanged, and the note names them with the others
+- **THEN** the numbers of these two are only shifted, and the note names them with the others
 
 #### Scenario: Items without full stops go on over the page
 - **WHEN** the items of a list have several lines and no full stops, the next page begins with the second line of an
   item, and an item is added before
-- **THEN** the numbers on the next page are unchanged
+- **THEN** the numbers on the next page are only shifted
 
 #### Scenario: The last word of an item before the page break is short
 - **WHEN** the page breaks behind an item that ends with "Then rub it.", and an item is added before
-- **THEN** the numbers on the next page are unchanged
+- **THEN** the numbers on the next page are only shifted
 
 #### Scenario: Dashes mark points inside the items
 - **WHEN** the last item before the page break ends with points behind dashes, without a full stop, and an item is added
   before
-- **THEN** the numbers on the next page are unchanged
+- **THEN** the numbers on the next page are only shifted
+
+### Requirement: Numbers of items are pushed on
+A number that `list-numbers` covers SHALL be only shifted on both sides, also where it stands still or moves by less
+than the limit, since a change elsewhere pushed it on. It SHALL never be unchanged, so that a line that only looks like
+the next item does not hide a change. The pair of pages SHALL have the note `renumbered` with the rule `list-numbers`.
+
+#### Scenario: A numbered list goes on over the page
+- **WHEN** a list with the numbers 1 to 5 gets a new second item, and its last two items stand on the next page
+- **THEN** the numbers of these two are only shifted, their text is unchanged, and a note of this page names them
+
+#### Scenario: A line looks like the next item
+- **WHEN** a paragraph on the next page starts with the number at the place of an item, with the same space behind it,
+  and the number is another one after an item was added
+- **THEN** this number is only shifted on both sides, and a note names it
 
 ### Requirement: Lines that start with the next number of a list
 A line SHALL count as an item only if its number is written as the others are and stands where that of the next item
@@ -427,6 +437,11 @@ show whether a line is an item, its number SHALL be changed.
 
 #### Scenario: A paragraph starts with the letter of an item
 - **WHEN** such a paragraph starts with "b) is easy", as the only line with a letter there
+- **THEN** this number is changed
+
+#### Scenario: A paragraph starts with the number of an item
+- **WHEN** such a paragraph starts with "2. and 3. need two.", in a line so stretched that the space behind each full
+  stop is as wide as that behind the number of an item
 - **THEN** this number is changed
 
 #### Scenario: A paragraph starts with a larger word

@@ -103,6 +103,9 @@ start difftych, read its answer and show it in their own way.
   list may stand on any page, so if citations differ all pages are read.
   Known limit: steps written as "[1]" and "[2]" below each other look like such a list, so without links
   a renumbered citation before them is marked.
+- **A number of an item that counted on is half lit**, also where it stands still, as on the next page: the change that
+  raised it pushed it on. No sign on the page is sure to tell an item from a line of text that starts with the next
+  number. So a wrong guess gives a mark too weak and a note, and nothing goes dark. The pair is listed for it.
 - **The number of an item goes with its item.** After a new first item each number stands where the same one stood,
   so by place the last one is new and that of the new item is not. A list that begins with the same number and counts
   on one by one on both sides leaves items that came or went as the only reason for another number. An item is the
@@ -124,10 +127,11 @@ start difftych, read its answer and show it in their own way.
   too. For the first line of a page or column the last line of the item before it is asked. Nor is a line an item if
   the next one starts further left in the same sentence.
 - **A dash, another sign or "b)" may start a paragraph.** It belongs to an item if the space behind it is wider than
-  between two words. The same sign with such a space, or any number or letter of an item, that starts another line at the
+  between two words, and behind a number with a full stop also another one than behind the other full stops of the line,
+  since TeX sets a wide one there. The same sign with such a space, or any number or letter of an item, that starts another line at the
   same place of the page shows it too. Signs that are never anything else, such as "•", need no such space. How far a
   line is from the next one, and its size, is told by its words in the middle: the first may be large or raised.
-- **What the rule for numbers of items loses.** In doubt the number is marked. So these lose what they could have, if no
+- **What the rule for numbers of items loses.** In doubt the number is marked as changed. So these lose what they could have, if no
   full stop ends the line above the number: a list whose lines all start at the margin, with no space between the
   items, behind each item of several lines; a list whose lines run on left of the numbers; items with a title on a line
   of its own and a longer line below it that starts with a capital letter; items of several sentences or paragraphs;
@@ -135,11 +139,12 @@ start difftych, read its answer and show it in their own way.
   on the next page if text follows close below and all lines there are short. A number or a word cut short at the end counts as no full stop, as
   in "Bake it at 200." With or without full stops: a single item in another column or beside other margins if no other
   text stands there.
-  Known limits, where a changed number has no mark: if the text of an item goes on below its own number, and that line
+  Known limits, where a changed number is only half lit, with its note: if the text of an item goes on below its own number, and that line
   starts with the next number, it is taken for the next item. So is a line on the next page that no open sentence leads
   to, or only one that ends with a word cut short that difftych does not know, and that looks like the next item in its
   place, its type and the space behind its number. So is one below an indented first line that starts where the text of the items does, behind
-  an item without a full stop whose last line was full.
+  an item without a full stop whose last line was full. So is one below a first line that starts with a number and a
+  full stop like an item: close below the list where its items do, or in a stretched line without a second full stop.
 - **A number beside a word is no page number**, as in "Task 3" on page 3, unless the word is one such
   as "page" or "of". Another word before the number of a footer makes it count as changed.
   Known limit: "side" is the Danish and Norwegian word for page, so in English a header "Side 2" that
@@ -292,7 +297,7 @@ start difftych, read its answer and show it in their own way.
 - **Moved and also changed.** What changed is bright, the rest of what moved is half lit.
 - **Text on another page** is half lit on both pages, with a note.
 - **Numbers that only counted on.** Page numbers, citations and references are ignored and named in a
-  note; each rule can be switched off. Numbers of tasks and figures are marked.
+  note, and numbers of list items are half lit; each rule can be switched off. Numbers of tasks and figures are marked.
 - **No place on the page.** Links, bookmarks, the title and the page size are told in lists and
   notes. Links are tinted only on request.
 - **Forms.** The value of a field often has no drawing in the PDF; the viewer makes it. So fields are

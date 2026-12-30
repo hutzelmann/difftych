@@ -240,6 +240,38 @@ fn numbers_of_a_rule_stand_in_lists() {
     assert_eq!(note["after"], json!(["[5, 6]", "[8–10]", "[42]", "[39]", "[43]"]));
 }
 
+/// Programs find such pairs by these two fields.
+#[test]
+fn a_page_with_other_numbers_of_a_list_is_listed() {
+    let folder = "cases/plain-numbered-list-over-the-page";
+    for (one, other, numbers) in
+        [("before", "after", [["4", "5"], ["5", "6"]]), ("after", "before", [["5", "6"], ["4", "5"]])]
+    {
+        let result = result(&[&format!("{folder}/{one}.pdf"), &format!("{folder}/{other}.pdf")]);
+        assert_eq!((&result["notes"], &result["unchanged"]), (&json!([]), &json!([])));
+        for pair in result["pages"].as_array().unwrap() {
+            let notes = pair["notes"].as_array().unwrap();
+            let is_it = |note: &&Value| note["code"] == "renumbered" && note["rule"] == "list-numbers";
+            assert_eq!(notes.iter().filter(is_it).count(), 1, "{pair}");
+        }
+        let pair = &result["pages"][1];
+        assert_eq!((&pair["before"], &pair["status"]), (&json!(2), &json!("shifted")));
+        assert_eq!(
+            (&pair["notes"][0]["before"], &pair["notes"][0]["after"]),
+            (&json!(numbers[0]), &json!(numbers[1]))
+        );
+        for side in ["before", "after"] {
+            let regions = pair["regions"][side].as_array().unwrap();
+            assert_eq!(regions.len(), 2, "{pair}");
+            assert!(
+                regions
+                    .iter()
+                    .all(|region| region["level"] == "shifted" && region["by"] == json!([0.0, 0.0]))
+            );
+        }
+    }
+}
+
 #[test]
 fn pages_with_other_numbers_alone_stand_in_runs() {
     let result = result(&["decks/lecture/deck.pdf", "decks/lecture/deck_v2.pdf"]);

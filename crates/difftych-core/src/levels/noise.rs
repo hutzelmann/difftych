@@ -21,10 +21,12 @@ const NAMED: usize = 5;
 /// What a number was and what it is now.
 type Number = (String, String);
 
-/// Some words of one place that count as unchanged.
+/// Some words of one place that mean the same as before.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ruled {
     pub rule: Rule,
+    /// The first word on both sides.
+    pub items: (usize, usize),
     /// Pages from 0.
     pub pages: (usize, usize),
     pub before: String,
@@ -70,6 +72,16 @@ pub fn ignore(
     found
 }
 
+/// Takes the numbers of a list that counted on as moved, also where they stand still: a change elsewhere pushed
+/// them on. So a number that only looks like one of the list never goes dark.
+pub fn push_counted(links: &Links<'_, '_>, found: &[Ruled], placed: &mut Sides<Vec<bool>>) {
+    for (before, after) in found.iter().filter(|one| one.rule == Rule::ListNumbers).map(|one| one.items) {
+        if links.before()[before].is_some_and(|link| link.item == after) {
+            (placed.before[before], placed.after[after]) = (true, true);
+        }
+    }
+}
+
 /// Joins some words and keeps what they say.
 pub fn join(links: &mut Links<'_, '_>, rule: Rule, words: (&[usize], &[usize]), found: &mut Vec<Ruled>) {
     join_copy(links, rule, words, Sides::default(), found);
@@ -87,7 +99,7 @@ pub fn join_copy(
     let (Some(first), Some(other)) = (before.first(), after.first()) else { return };
     let said = trimmed(said(rule, old, before), said(rule, new, after));
     let pages = (old.items[*first].page, new.items[*other].page);
-    found.push(Ruled { rule, pages, before: said.0, after: said.1 });
+    found.push(Ruled { rule, items: (*first, *other), pages, before: said.0, after: said.1 });
     links.join_numbers(before, after, keeps);
 }
 

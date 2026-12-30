@@ -1,0 +1,39 @@
+id = "plain-line-that-looks-like-the-next-item"
+spec = "noise-rules"
+scenario = "A line looks like the next item"
+source = ["before.tex", "after.tex"]
+
+# No open sentence leads to the number on page 2, so nothing tells its line from an item. It is marked all the same.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Cut them at noon."]
+shifted = [
+  { text = "2. Tie them in bunches.", by = [0, 19.92] },
+  { text = "3. Hang them in the dark.", by = [0, 19.92] },
+]
+spots = [[17, 60, 25, 74]]
+
+[page.expect.after]
+unchanged = ["1. Cut them at noon."]
+changed = ["2. Shake off the insects."]
+shifted = [
+  { text = "3. Tie them in bunches.", by = [0, 19.92] },
+  { text = "4. Hang them in the dark.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["4"], after = ["5"] }]
+
+[page.expect.before]
+shifted = [{ text = "4.", by = [0, 0] }]
+
+[page.expect.after]
+shifted = [{ text = "5.", by = [0, 0] }]

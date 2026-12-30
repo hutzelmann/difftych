@@ -10,9 +10,9 @@ an edit did, without the things it only pushed along.
 ### Requirement: Three levels
 Every word and every drawing SHALL have one of three levels. *Changed*: it is new, gone or looks
 different. *Only shifted*: it looks the same and moved by the shift limit or more, across or down, or has
-another place among its neighbours. *Unchanged*: all else. A word is what stands between two spaces; if
-a part of it changed, all of it is changed. A word with another font, size, colour or opacity, or a line
-under or through it or a bar behind it on one side only, looks different.
+another place among its neighbours, or is a list number counted on. *Unchanged*: all else. A word
+stands between two spaces; if a part changed, all of it is. A word with another font, size, colour or
+opacity, or a line under or through it or a bar behind it on one side only, looks different.
 
 #### Scenario: The brighter level wins
 - **WHEN** levels overlap at one place
@@ -145,7 +145,7 @@ under or through it or a bar behind it on one side only, looks different.
 
 ### Requirement: Shift limit
 A shift below the limit SHALL count as unchanged, unless it gives the thing another place among its
-neighbours. The limit SHALL be 10 pt unless the caller sets another one. The page SHALL carry a note
+neighbours or it is a list number that counted on. The limit SHALL be 10 pt unless the caller sets another one. The page SHALL carry a note
 with the largest shift that has no mark, unless that is less than 0.5 pt.
 
 #### Scenario: A shift below the limit

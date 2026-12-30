@@ -3,14 +3,7 @@ spec = "noise-rules"
 scenario = "A numbered list goes on over the page"
 source = ["before.tex", "after.tex"]
 
-# Nothing but the numbers differs on page 2.
-[[document.notes]]
-code = "renumbered"
-rule = "list-numbers"
-pages = [2]
-before = ["4", "5"]
-after = ["5", "6"]
-
+# The numbers on page 2 stay where they are, but the new item pushed them on.
 [[page]]
 before = 1
 after = 1
@@ -31,4 +24,24 @@ changed = ["2. Check the brakes for wear."]
 shifted = [
   { text = "3. Lift the tyre with two levers.", by = [0, 19.92] },
   { text = "4. Glue a patch over the hole.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["4", "5"], after = ["5", "6"] }]
+
+[page.expect.before]
+unchanged = ["Push the tyre back into the rim and look", "that the tube is not caught.", "Pump it up.", "Now ride once around the block."]
+shifted = [
+  { text = "4.", by = [0, 0] },
+  { text = "5.", by = [0, 0] },
+]
+
+[page.expect.after]
+unchanged = ["Push the tyre back into the rim and look", "that the tube is not caught.", "Pump it up.", "Now ride once around the block."]
+shifted = [
+  { text = "5.", by = [0, 0] },
+  { text = "6.", by = [0, 0] },
 ]

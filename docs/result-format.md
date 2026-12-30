@@ -151,7 +151,7 @@ A pair can be `unchanged` and still stand here: because it moved, or because of 
 | --- | --- |
 | `box` | `[left, top, right, bottom]` from the top left corner of the page, after cropping and rotation |
 | `level` | `changed` or `shifted`; what has no region is unchanged |
-| `by` | only for `shifted`: how far it moved from before to after, `[right, down]` |
+| `by` | only for `shifted`: how far it moved from before to after, `[right, down]`; `[0.0, 0.0]` for the number of a list item that [counted on](../README.md#numbers-that-only-count-on) where it stands |
 | `other_page` | only for `shifted`, instead of `by`: the page of the other PDF it went to or came from |
 
 - Boxes lie close around the content, without a margin. They may overlap; then `changed` wins.
@@ -207,7 +207,7 @@ Notes about the whole result:
 
 | `code` | What it tells | Fields |
 | --- | --- | --- |
-| `renumbered`, `reference-resolved` | the same as above, for pages on which nothing else differs; these stand in `unchanged` | `rule`, `pages` (later pages), `before` and `after` as lists of texts |
+| `renumbered`, `reference-resolved` | the same as above, for pages on which nothing else differs; these stand in `unchanged`. Pages with other numbers of a list are not among them: they are listed as `shifted` | `rule`, `pages` (later pages), `before` and `after` as lists of texts |
 | `recoloured` | many pages changed for one reason: another colour | `before` and `after` as `#rrggbb`, with two more digits if not opaque; `pages` |
 | `font-size` | many pages changed for one reason: another size of the font | `before` and `after` in pt; `pages` |
 | `producer` | another program wrote the PDF | `before` and `after` as texts |

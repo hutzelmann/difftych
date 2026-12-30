@@ -27,6 +27,8 @@ const BULLETS: &str = "•◦‣⁃∙·●○▪▫■□►▶▸➢➤◆◇�
 /// The space behind a number or a bullet is wider than between two words: than this, in em, and than the least
 /// space in its line, by this factor.
 const ITEM_SPACE: (f32, f32) = (0.45, 1.2);
+/// Spaces of one kind in a line differ by no more, in pt.
+const SAME_SPACE: f32 = 0.05;
 /// Behind these a sentence is over.
 const ENDS: [char; 5] = ['.', '!', '?', ':', ';'];
 /// Behind these so is a paragraph.
@@ -304,9 +306,18 @@ fn is_bullet(side: &Side<'_>, line: &[usize]) -> bool {
     is_sign && (first.chars().all(|sign| BULLETS.contains(sign)) || has_wide_space(side, line))
 }
 
-/// Whether the space behind the first word of a line is that behind a number or a bullet.
+/// Whether the space behind the first word of a line is that behind a number or a bullet. TeX sets a wider one
+/// behind each full stop, so it must differ from those too.
 fn has_wide_space(side: &Side<'_>, line: &[usize]) -> bool {
     let space = |two: &[usize]| side.items[two[1]].area.left - side.items[two[0]].area.right;
+    let ends = |two: &&[usize]| text(side, two[0]).ends_with(FULL_STOPS);
+    let mut stops = line.windows(2).filter(ends).map(space);
+    if text(side, line[0]).ends_with('.') {
+        let own = stops.next().unwrap_or_default();
+        if stops.any(|other| (own - other).abs() <= SAME_SPACE) {
+            return false;
+        }
+    }
     let mut spaces = line.windows(2).map(space);
     let size = side.word(line[0]).map_or(0.0, |word| word.size);
     let first = spaces.next().unwrap_or_default();

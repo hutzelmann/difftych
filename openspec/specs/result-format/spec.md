@@ -345,6 +345,16 @@ have the note itself and SHALL NOT be among these `pages`.
 - **THEN** the later pages stand in runs, and one note of the whole result names them and the numbers
 - **TEST** `crates/difftych-cli/tests/result.rs::pages_with_other_numbers_alone_stand_in_runs`
 
+### Requirement: Pages on which only numbers of a list counted on
+A pair on which nothing differs but numbers of list items that counted on SHALL be listed as only shifted, with its own
+note `renumbered`, since these numbers have a mark.
+
+#### Scenario: A page with other numbers of a list alone
+- **WHEN** only the numbers of a list that goes on from the page before differ on a page
+- **THEN** its pair is listed as only shifted and has the note `renumbered` with the rule `list-numbers`, and no note of
+  the whole result names them
+- **TEST** `crates/difftych-cli/tests/result.rs::a_page_with_other_numbers_of_a_list_is_listed`
+
 ### Requirement: Codes for the whole result
 A note of the whole result SHALL have the code `recoloured` or `font-size`, for one cause on many
 pages, or `producer`, when another program wrote the PDF and built its content in another way.

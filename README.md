@@ -201,9 +201,10 @@ difftych pictures before.pdf after.pdf --to pictures --layout all --format png -
 ## Numbers that only count on
 
 A new page raises all later page numbers. Such numbers would light up on every page and hide what
-matters. So four rules leave them unmarked. A note names the old and the new numbers.
+matters. So four rules keep them from being marked as changed. A note names the old and the new numbers. Numbers of
+list items are half lit, as they were pushed on; all others have no mark.
 
-| Rule | What it leaves out |
+| Rule | What it covers |
 | --- | --- |
 | `page-numbers` | printed page numbers that moved on with their page, also in a table of contents and as "3 of 12" |
 | `citations` | citations such as "[4]" that still name the same work after the list of references got other numbers |
@@ -211,7 +212,7 @@ matters. So four rules leave them unmarked. A note names the old and the new num
 | `list-numbers` | numbers and letters of list items, such as "3.", "b)" or "(iv)", that counted on since an item above them was added or removed |
 
 All other numbers are marked, also those of tasks such as "Task 3", figures and headings. To have the numbers of a rule marked
-too, switch it off:
+as changed too, switch it off:
 
 ```sh
 difftych compare before.pdf after.pdf --without-rule page-numbers --without-rule citations

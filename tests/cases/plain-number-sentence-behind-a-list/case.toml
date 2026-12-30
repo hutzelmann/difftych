@@ -1,0 +1,39 @@
+id = "plain-number-sentence-behind-a-list"
+spec = "noise-rules"
+scenario = "A paragraph starts with the number of an item"
+source = ["before.tex", "after.tex"]
+
+# The line is stretched. The space behind its 2. is as wide as that behind the other full stops, so it is no item.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Fill the tub."]
+shifted = [
+  { text = "2. Lift the dog in.", by = [0, 19.92] },
+  { text = "3. Rub in the soap.", by = [0, 19.92] },
+]
+spots = [[17, 60, 25, 74]]
+
+[page.expect.after]
+unchanged = ["1. Fill the tub."]
+changed = ["2. Hide the towels."]
+shifted = [
+  { text = "3. Lift the dog in.", by = [0, 19.92] },
+  { text = "4. Rub in the soap.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]
