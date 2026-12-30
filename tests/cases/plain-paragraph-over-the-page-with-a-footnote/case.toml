@@ -1,0 +1,29 @@
+id = "plain-paragraph-over-the-page-with-a-footnote"
+spec = "noise-rules"
+scenario = "A paragraph below a list goes over the page"
+source = ["before.tex", "after.tex"]
+
+# A footnote stands below the paragraph, and a header above its number.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+spots = [[27, 78, 35, 92]]
+
+[page.expect.after]
+changed = ["4. Stir the paste."]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

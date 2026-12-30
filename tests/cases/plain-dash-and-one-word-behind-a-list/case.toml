@@ -1,0 +1,29 @@
+id = "plain-dash-and-one-word-behind-a-list"
+spec = "noise-rules"
+scenario = "A paragraph starts with a dash"
+source = ["before.tex", "after.tex"]
+
+# The line has only one space, so no other one tells that it is not a wide one.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+spots = [[17, 68, 25, 82]]
+
+[page.expect.after]
+changed = ["4. Add the yeast."]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

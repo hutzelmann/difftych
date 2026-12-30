@@ -1,0 +1,45 @@
+id = "plain-item-of-three-lines-ends-the-page"
+spec = "noise-rules"
+scenario = "Items without full stops go on over the page"
+source = ["before.tex", "after.tex"]
+
+# The last line before the page break is the third one of its item.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["3"], after = ["4"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "3. Pack the tent and the sleeping bags on the", by = [0, 11.96] },
+  { text = "rack and tie them down with a strap so that", by = [0, 11.96] },
+  { text = "they do not fall off on the way", by = [0, 11.96] },
+]
+spots = [[17, 56, 25, 70]]
+
+[page.expect.after]
+changed = ["3. Test the brakes"]
+shifted = [
+  { text = "4. Pack the tent and the sleeping bags on the", by = [0, 11.96] },
+  { text = "rack and tie them down with a strap so that", by = [0, 11.96] },
+  { text = "they do not fall off on the way", by = [0, 11.96] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["4", "5"], after = ["5", "6"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "4.", by = [0, 0] },
+  { text = "5.", by = [0, 0] },
+]
+
+[page.expect.after]
+shifted = [
+  { text = "5.", by = [0, 0] },
+  { text = "6.", by = [0, 0] },
+]

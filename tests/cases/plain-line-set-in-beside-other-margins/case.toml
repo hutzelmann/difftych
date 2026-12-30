@@ -1,0 +1,29 @@
+id = "plain-line-set-in-beside-other-margins"
+spec = "noise-rules"
+scenario = "A line stands alone on a page with other margins"
+source = ["before.tex", "after.tex"]
+
+# The line is set in, but the numbers of the list stand at the margin.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+spots = [[17, 68, 25, 82]]
+
+[page.expect.after]
+changed = ["4. Pour the tea."]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

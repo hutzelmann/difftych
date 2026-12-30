@@ -1,0 +1,32 @@
+id = "plain-exchange-behind-an-added-item"
+spec = "noise-rules"
+scenario = "Numbers are exchanged behind an added item"
+source = ["before.tex", "after.tex"]
+
+# The later list goes on up to 5, whose item stands below the 6. The ropes should have a 5, and the tunnels a 6.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. A slide"]
+changed = ["4."]
+shifted = [
+  { text = "2. Two swings", by = [0, 11.96] },
+  { text = "3. A ladder", by = [0, 11.96] },
+  { text = "Climbing ropes", by = [0, 11.96] },
+  { text = "5. Some tunnels", by = [0, 11.96] },
+]
+spots = [[30, 44, 42, 58]]
+
+[page.expect.after]
+unchanged = ["1. A slide"]
+changed = ["2. Three benches", "6."]
+shifted = [
+  { text = "3. Two swings", by = [0, 11.96] },
+  { text = "4. A ladder", by = [0, 11.96] },
+  { text = "Climbing ropes", by = [0, 11.96] },
+  { text = "5. Some tunnels", by = [0, 11.96] },
+]

@@ -6,6 +6,7 @@
 //! number and count on one by one, which leaves items that came or went as the only reason for another number.
 //! A line of text that starts with the next number by chance is none of them; [`surroundings`] tells.
 
+mod exchanges;
 mod surroundings;
 
 use std::collections::{BTreeMap, HashMap};
@@ -77,6 +78,9 @@ pub fn ignore(links: &mut Links<'_, '_>, facts: &Facts<'_>, found: &mut Vec<Rule
             }
         }
     }
+    let exchanged = exchanges::find(&old, &new, &partners);
+    found.retain(|one| one.rule != Rule::ListNumbers || !exchanged.contains(&one.items));
+    exchanges::part(links, &exchanged);
 }
 
 fn join_items(
@@ -237,9 +241,9 @@ impl<'t> Finder<'_, '_, '_, 't> {
         // The lists by the number they wait for.
         let mut waiting: BTreeMap<(Style<'t>, u32), Vec<usize>> = BTreeMap::new();
         for part in parts {
-            let known = waiting.get(&(part.style, part.first)).into_iter().flatten().copied();
-            let fits = known.filter(|list| self.goes_on(&all[*list], &part));
-            let best = fits.max_by(|a, b| order(&place(all[*a].last()), &place(all[*b].last())));
+            let mut known = waiting.get(&(part.style, part.first)).into_iter().flatten().copied();
+            // If several fit, each tells the same: the place in its list gives the number.
+            let best = known.find(|list| self.goes_on(&all[*list], &part));
             let list = best.unwrap_or(all.len());
             if let Some(best) = best {
                 waiting.entry((part.style, part.first)).or_default().retain(|list| *list != best);

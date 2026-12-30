@@ -1,0 +1,27 @@
+id = "plain-outer-number-below-inner-items"
+spec = "noise-rules"
+scenario = "An outer list goes on below an inner one"
+source = ["before.tex", "after.tex"]
+
+# The last inner item fills its line without a full stop, and the outer number below it starts further left.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["(b)", "(c)"], after = ["(c)", "(d)"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "(b) break the clods", by = [0, 11.96] },
+  { text = "(c) rake it all level", by = [0, 11.96] },
+  { text = "2. Sow the chives.", by = [0, 11.96] },
+]
+spots = [[45, 40, 60, 56]]
+
+[page.expect.after]
+changed = ["(b) cut the edge"]
+shifted = [
+  { text = "(c) break the clods", by = [0, 11.96] },
+  { text = "(d) rake it all level", by = [0, 11.96] },
+  { text = "2. Sow the chives.", by = [0, 11.96] },
+]

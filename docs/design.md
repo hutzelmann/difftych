@@ -110,6 +110,8 @@ start difftych, read its answer and show it in their own way.
   so by place the last one is new and that of the new item is not. A list that begins with the same number and counts
   on one by one on both sides leaves items that came or went as the only reason for another number. An item is the
   same if a third of the words of its first line went along; between two such items those written anew go one for one.
+  If items stay in their order and have each other's numbers now, as 3 and 2 for 2 and 3, no reason of that kind is
+  left, so all these numbers are changed. The one that stands where the same number stood would look untouched else.
   Known limits: if items also changed their order, or a list does not begin with the same number, its numbers stay
   matched by place. A heading such as "2. Methods" in the type of the text is taken for an item if it stands where
   one would. Numbers without a sign behind them, or with more than one part as "2.1.", are not looked at.
@@ -118,24 +120,23 @@ start difftych, read its answer and show it in their own way.
   it stands at the same place. In another column, or where margins alternate, it stands as far from the left edge of
   the text around it as the other items do, and not at that edge. There a second item or a line that hangs below the
   text shows a list too, unless other text starts where the numbers do. A line that goes on with a paragraph is no
-  item: the line close above it, or the last one of the page before, leaves its sentence open and is not the end of an
-  item. "No.", "Sect." and other words that are cut short do not end a sentence, nor does a number with a full stop;
-  "it." does. The first line of a paragraph may start farther right than the number, as far as the text of the items
-  too, and so may several of its lines. A line is the rest of an item only if the lines above it lead up to a number or
-  a bullet: each starts where the text of the line above does, that line has no full stop, and either had no room for
-  the next word or the new line starts with a small letter. Before a capital letter a full stop counts behind "No."
-  too. For the first line of a page or column the last line of the item before it is asked. Nor is a line an item if
-  the next one starts further left in the same sentence.
+  item: the line close above it, or the last one of the page before that starts near the numbers, as no footer does
+  farther aside, leaves its sentence open and is not the end of an item. "No.", "Sect." and other words that are cut
+  short do not end a sentence, nor does a number with a full stop; "it." does. The first line of a paragraph may start
+  farther right than the number, as far as the text of the items too, and so may several of its lines. A line is the
+  rest of an item only if the lines above it lead up to a number or a bullet: each starts where the text of the line
+  above does, that line does not end with a full stop or a colon, and either had no room for the next word or the new
+  line starts with a small letter. For the first line of a page or column the last line of the item before it is
+  asked. Nor is a line an item if the next one starts further left in the same sentence.
 - **A dash, another sign or "b)" may start a paragraph.** It belongs to an item if the space behind it is wider than
-  between two words, and behind a number with a full stop also another one than behind the other full stops of the line,
-  since TeX sets a wide one there. The same sign with such a space, or any number or letter of an item, that starts another line at the
-  same place of the page shows it too. Signs that are never anything else, such as "•", need no such space. How far a
-  line is from the next one, and its size, is told by its words in the middle: the first may be large or raised.
+  between two words, and another one than all others in the line, since TeX sets a wide one behind each full stop. A
+  line with such a space that starts at the same place of the page shows it too, and behind a number any other number
+  there. How far a line is from the next one, and its size, is told by a word in its middle: the first may be tall or raised.
 - **What the rule for numbers of items loses.** In doubt the number is marked as changed. So these lose what they could have, if no
   full stop ends the line above the number: a list whose lines all start at the margin, with no space between the
   items, behind each item of several lines; a list whose lines run on left of the numbers; items with a title on a line
   of its own and a longer line below it that starts with a capital letter; items of several sentences or paragraphs;
-  points inside the items behind a dash, or behind a single letter, with the space of any other word; and the last item
+  points inside the items behind a dash or another sign, or behind a single letter, with the space of any other word; and the last item
   on the next page if text follows close below and all lines there are short. A number or a word cut short at the end counts as no full stop, as
   in "Bake it at 200." With or without full stops: a single item in another column or beside other margins if no other
   text stands there.

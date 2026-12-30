@@ -1,0 +1,37 @@
+id = "plain-paragraph-behind-an-item-of-two-lines"
+spec = "noise-rules"
+scenario = "A paragraph is indented as far as the text of the items"
+source = ["before.tex", "after.tex"]
+
+# The first line of the last item has no full stop, but its second one does.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["3"], after = ["4"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "3. Fold all of the edges over the thin string", by = [0, 11.96] },
+  { text = "and glue them.", by = [0, 11.96] },
+]
+spots = [[17, 56, 25, 70]]
+
+[page.expect.after]
+changed = ["3. Tie the string."]
+shifted = [
+  { text = "4. Fold all of the edges over the thin string", by = [0, 11.96] },
+  { text = "and glue them.", by = [0, 11.96] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

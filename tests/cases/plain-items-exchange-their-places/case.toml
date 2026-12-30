@@ -1,0 +1,25 @@
+id = "plain-items-exchange-their-places"
+spec = "noise-rules"
+scenario = "Two items exchange their places"
+source = ["before.tex", "after.tex"]
+
+# The items go elsewhere, and the numbers stay where they are.
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+notes = [{ code = "reordered" }]
+
+[page.expect.before]
+unchanged = ["1. Lamps", "2.", "3."]
+shifted = [
+  { text = "Teapots and cups", by = [0, 11.96] },
+  { text = "Wooden spoons", by = [0, -11.96] },
+]
+
+[page.expect.after]
+unchanged = ["1. Lamps", "2.", "3."]
+shifted = [
+  { text = "Wooden spoons", by = [0, -11.96] },
+  { text = "Teapots and cups", by = [0, 11.96] },
+]

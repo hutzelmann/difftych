@@ -1,0 +1,32 @@
+id = "plain-exchanged-numbers-in-a-list-that-moves"
+spec = "noise-rules"
+scenario = "Exchanged numbers in a list that moves"
+source = ["before.tex", "after.tex"]
+
+# The later 3 stands where the earlier one did, but in front of another item.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+unchanged = ["The hut is cold at night."]
+changed = ["2.", "3."]
+shifted = [
+  { text = "Who carries what:", by = [0, 11.96] },
+  { text = "1. Ruth has the map.", by = [0, 11.96] },
+  { text = "Omar has the stove.", by = [0, 11.96] },
+  { text = "Kofi has the ropes.", by = [0, 11.96] },
+]
+spots = [[17, 32, 25, 46]]
+
+[page.expect.after]
+unchanged = ["The hut is cold at night."]
+changed = ["Bring a warm hat.", "3.", "2."]
+shifted = [
+  { text = "Who carries what:", by = [0, 11.96] },
+  { text = "1. Ruth has the map.", by = [0, 11.96] },
+  { text = "Omar has the stove.", by = [0, 11.96] },
+  { text = "Kofi has the ropes.", by = [0, 11.96] },
+]

@@ -2,6 +2,11 @@
 
 What changed for those who use difftych, the newest version first.
 
+## Unreleased
+
+- Fixed: when items of a list exchange their numbers, all these numbers are marked as changed. Before, one was taken for
+  counted on.
+
 ## 0.3.1
 
 - When an item is added to a numbered list or removed, the numbers behind it that counted on are half lit now. Before,

@@ -1,0 +1,34 @@
+id = "plain-numbers-of-a-list-get-their-order-back"
+spec = "noise-rules"
+scenario = "Three items pass their numbers round"
+source = ["before.tex", "after.tex"]
+
+# Only the later list counts on from line to line. The 3 and the 4 stand where the same ones stood.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["3.", "4.", "2."]
+shifted = [
+  { text = "The order of the songs:", by = [0, 11.96] },
+  { text = "1. The old mill", by = [0, 11.96] },
+  { text = "Rain on the roof", by = [0, 11.96] },
+  { text = "A ship comes in", by = [0, 11.96] },
+  { text = "Nine white geese", by = [0, 11.96] },
+  { text = "5. Good night", by = [0, 11.96] },
+]
+spots = [[17, 20, 25, 34]]
+
+[page.expect.after]
+changed = ["A new list of ours.", "2.", "3.", "4."]
+shifted = [
+  { text = "The order of the songs:", by = [0, 11.96] },
+  { text = "1. The old mill", by = [0, 11.96] },
+  { text = "Rain on the roof", by = [0, 11.96] },
+  { text = "A ship comes in", by = [0, 11.96] },
+  { text = "Nine white geese", by = [0, 11.96] },
+  { text = "5. Good night", by = [0, 11.96] },
+]

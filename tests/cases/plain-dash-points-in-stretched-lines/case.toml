@@ -1,0 +1,31 @@
+id = "plain-dash-points-in-stretched-lines"
+spec = "noise-rules"
+scenario = "Dashes mark points inside the items"
+source = ["before.tex", "after.tex"]
+
+# The long point has no wide space behind its dash, since its line is stretched, but the short one has.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "2. Heat the soup.", by = [0, 11.96] },
+  { text = "– taste it", by = [0, 11.96] },
+  { text = "– go on with the work and do not stop before the", by = [0, 11.96] },
+  { text = "evening comes, since the soup is thin", by = [0, 11.96] },
+  { text = "3. Set the table.", by = [0, 11.96] },
+]
+spots = [[17, 44, 25, 58]]
+
+[page.expect.after]
+changed = ["2. Chop the onions."]
+shifted = [
+  { text = "3. Heat the soup.", by = [0, 11.96] },
+  { text = "– taste it", by = [0, 11.96] },
+  { text = "– go on with the work and do not stop before the", by = [0, 11.96] },
+  { text = "evening comes, since the soup is thin", by = [0, 11.96] },
+  { text = "4. Set the table.", by = [0, 11.96] },
+]

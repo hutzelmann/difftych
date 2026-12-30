@@ -1,0 +1,18 @@
+id = "plain-paragraph-starts-with-the-next-number-below-a-list"
+spec = "noise-rules"
+scenario = "An indented paragraph starts with the next number"
+source = ["before.tex", "after.tex"]
+
+# The paragraph stands on the page of the list, and its number where those of the items do.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+spots = [[32, 68, 40, 82]]
+
+[page.expect.after]
+changed = ["4. Water them well.", "5."]

@@ -1,0 +1,29 @@
+id = "plain-paragraph-beside-another-column"
+spec = "noise-rules"
+scenario = "A paragraph with the next number stands among other things"
+source = ["before.tex", "after.tex"]
+
+# The text goes on in the right column, whose first line is far above the last one of the left column.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+spots = [[17, 68, 25, 82]]
+
+[page.expect.after]
+changed = ["4. Write the story."]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

@@ -1,0 +1,28 @@
+id = "plain-spaced-paragraph-indented-as-the-items"
+spec = "noise-rules"
+scenario = "A paragraph is not the rest of an item without a full stop"
+source = ["before.tex", "after.tex"]
+
+# The last item has no full stop, but there is space between it and the paragraph.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["3"], after = ["4"] }]
+
+[page.expect.before]
+changed = ["4."]
+shifted = [
+  { text = "3. Blend all of the fruit until it is smooth", by = [0, 11.96] },
+  { text = "Glasses are here. Fetch them after step", by = [0, 11.96] },
+  { text = "The straws are long.", by = [0, 11.96] },
+]
+spots = [[17, 56, 25, 70]]
+
+[page.expect.after]
+changed = ["3. Squeeze an orange.", "5."]
+shifted = [
+  { text = "4. Blend all of the fruit until it is smooth", by = [0, 11.96] },
+  { text = "Glasses are here. Fetch them after step", by = [0, 11.96] },
+  { text = "The straws are long.", by = [0, 11.96] },
+]

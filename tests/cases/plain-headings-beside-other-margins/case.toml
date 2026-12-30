@@ -1,0 +1,29 @@
+id = "plain-headings-beside-other-margins"
+spec = "noise-rules"
+scenario = "Headings stand elsewhere than the items"
+source = ["before.tex", "after.tex"]
+
+# The headings stand at the margin of the text, and the items were set in.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+spots = [[28, 68, 42, 82]]
+
+[page.expect.after]
+changed = ["4. Buy the ribbons."]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4.", "5."]
+
+[page.expect.after]
+changed = ["5.", "6."]

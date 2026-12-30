@@ -1,0 +1,33 @@
+id = "plain-heading-behind-a-page-put-in-between"
+spec = "noise-rules"
+scenario = "Headings stand elsewhere than the items"
+source = ["before.tex", "after.tex"]
+
+# The heading stands where the next item would, but not on the next page any more.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+spots = [[17, 68, 25, 82]]
+
+[page.expect.after]
+changed = ["4. Print the tickets."]
+
+[[page]]
+after = 2
+status = "added"
+
+[[page]]
+before = 2
+after = 3
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

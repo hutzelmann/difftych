@@ -1,0 +1,35 @@
+id = "plain-paragraph-behind-a-short-item"
+spec = "noise-rules"
+scenario = "A paragraph is not the rest of an item without a full stop"
+source = ["before.tex", "after.tex"]
+
+# The last item has no full stop, but its line had room for the next word.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["3"], after = ["4"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "3. Stack the balls", by = [0, 11.96] },
+]
+spots = [[17, 56, 25, 70]]
+
+[page.expect.after]
+changed = ["3. Find two sticks."]
+shifted = [
+  { text = "4. Stack the balls", by = [0, 11.96] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

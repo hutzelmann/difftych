@@ -12,8 +12,6 @@ use difftych_model::Rect;
 const GAP: f32 = 0.3;
 /// Lines of one paragraph are no farther apart than the nearest ones of their page, by this factor.
 const CLOSE: f32 = 1.15;
-/// Lines nearer to each other than this are parts of one, in em.
-const LEAST: f32 = 0.9;
 /// Words of one size differ by no more, in pt.
 const SAME_SIZE: f32 = 0.5;
 /// Behind so few letters without a vowel a full stop does not end a sentence, as in "Nr." or "cf.".
@@ -22,17 +20,12 @@ const VOWELS: &str = "aeiouyàáâãäåæèéêëìíîïòóôõöøœùúûü
 /// Nor does it behind these, which stand before a number or an example.
 const CUT: &str = " abb abs abschn anm app approx art aufg ca chap col def eq eqn eqs ex fig figs gl kap lem no nos num \
                    op para prop ref refs sec secs sect tab thm vol ziff ";
-/// Signs that only stand before an item.
-const BULLETS: &str = "•◦‣⁃∙·●○▪▫■□►▶▸➢➤◆◇♦❖";
-/// The space behind a number or a bullet is wider than between two words: than this, in em, and than the least
-/// space in its line, by this factor.
-const ITEM_SPACE: (f32, f32) = (0.45, 1.2);
+/// The space behind a number or a bullet is wider than this, in em.
+const ITEM_SPACE: f32 = 0.45;
 /// Spaces of one kind in a line differ by no more, in pt.
 const SAME_SPACE: f32 = 0.05;
 /// Behind these a sentence is over.
 const ENDS: [char; 5] = ['.', '!', '?', ':', ';'];
-/// Behind these so is a paragraph.
-const FULL_STOPS: [char; 3] = ['.', '!', '?'];
 /// The first line of a paragraph starts no farther right than this, in em.
 const INDENT: f32 = 4.0;
 
@@ -65,25 +58,19 @@ impl<'s> Sheet<'s> {
         let is_usual =
             |item: usize| side.word(item).is_some_and(|word| (word.size - size).abs() <= SAME_SIZE);
         let down = |line: &Vec<usize>| {
-            let is_level = side.items[line[0]].at.y >= side.items[body(side, line)].at.y - SAME_SIZE;
             let above = side.items[line[0]].place.previous;
-            let above = above.filter(|above| is_level && is_usual(*above) && is_usual(line[0]));
+            let above = above.filter(|above| is_usual(*above) && is_usual(line[0]));
             above.map(|above| side.items[line[0]].at.y - side.items[above].at.y)
         };
-        let pitch = lines.iter().filter_map(down).filter(|down| *down >= LEAST * size).min_by(f32::total_cmp);
+        let pitch = lines.iter().filter_map(down).min_by(f32::total_cmp);
         Self { lines, pitch }
     }
 
-    /// The nearest line above or below a label that lies over or under its own one.
-    fn beside(&self, side: &Side<'_>, label: Label, is_above: bool) -> Option<&'s [usize]> {
+    /// The nearest line that comes after that of a label and lies under it.
+    fn below(&self, side: &Side<'_>, label: Label) -> Option<&'s [usize]> {
         let own = extent(side, &[label.item, label.end]);
-        let place = if is_above {
-            self.above(side, label.line, &own)
-        } else {
-            let mut below = label.line + 1..self.lines.len();
-            below.find(|line| overlap(&extent(side, &self.lines[*line]), &own))
-        };
-        place.map(|line| self.lines[line].as_slice())
+        let mut below = self.lines[label.line + 1..].iter();
+        below.find(|line| overlap(&extent(side, line), &own)).map(Vec::as_slice)
     }
 
     /// The place of the nearest line that comes before another one and lies over `own`.
@@ -121,8 +108,7 @@ impl<'s> Sheet<'s> {
         let left = side.items[label.item].area.left;
         let is_level = |item: usize| (side.items[item].area.left - left).abs() <= NEAR;
         let goes_on = || match self.text_of_item(side, words) {
-            // Two lists may start in one line, as in "1. (a)".
-            Some(start) => is_level(start) && !is_label(text(side, start)),
+            Some(start) => is_level(start),
             None => !self.is_rest_of_item(side, line, before),
         };
         is_open(side, words) && (is_level_text(side, words, left) || goes_on())
@@ -145,40 +131,32 @@ impl<'s> Sheet<'s> {
         })
     }
 
-    /// The first word behind the number or the bullet of a line that starts with one. It may only show as one in
-    /// another item at the same place.
+    /// The first word behind the number or the bullet of a line that starts with one. If the space behind it does
+    /// not tell, another line at the same place does.
     fn text_of_item(&self, side: &Side<'_>, line: &[usize]) -> Option<usize> {
-        let first = text(side, line[0]);
-        let is_beside = |other: &&Vec<usize>| {
-            other[0] != line[0]
-                && (side.items[other[0]].area.left - side.items[line[0]].area.left).abs() <= NEAR
-        };
-        let mut others = self.lines.iter().filter(is_beside);
+        let (first, left) = (text(side, line[0]), side.items[line[0]].area.left);
+        let mut others = self
+            .lines
+            .iter()
+            .filter(|other| other[0] != line[0] && (side.items[other[0]].area.left - left).abs() <= NEAR);
         let is_item = if is_label(first) {
             has_wide_space(side, line) || others.any(|other| is_label(text(side, other[0])))
         } else {
-            is_bullet(side, line)
-                || others.any(|other| text(side, other[0]) == first && is_bullet(side, other))
+            is_sign(first) && (has_wide_space(side, line) || others.any(|other| has_wide_space(side, other)))
         };
         line.get(1).copied().filter(|_| is_item)
     }
 
     /// Whether a line is the rest of one of this sheet, which had no room for it. It starts where the text of that one
-    /// does, with `by` between the margins of both, or left of its number.
+    /// does, with `by` between the margins of both.
     fn is_wrapped(&self, side: &Side<'_>, line: &[usize], rest: &[usize], by: f32) -> bool {
-        let item = self.text_of_item(side, line);
-        let down = side.items[rest[0]].area.left - by;
-        let is_below = (side.items[item.unwrap_or(line[0])].area.left - down).abs() <= NEAR
-            || item.is_some() && down < side.items[line[0]].area.left - NEAR;
+        let start = self.text_of_item(side, line).unwrap_or(line[0]);
+        let is_below = (side.items[start].area.left + by - side.items[rest[0]].area.left).abs() <= NEAR;
         let space = GAP * side.word(rest[0]).map_or(0.0, |word| word.size);
         let needed = extent(side, line).right + by + space + side.items[rest[0]].area.width();
         let is_full = needed > extent(side, rest).right;
         let is_inside = text(side, rest[0]).starts_with(char::is_lowercase);
-        // Before a capital letter even a short word ends its sentence.
-        let may_be_cut = !text(side, rest[0]).starts_with(char::is_uppercase);
-        is_below
-            && is_open_behind(text(side, line[line.len() - 1]), &FULL_STOPS, may_be_cut)
-            && (is_full || is_inside)
+        is_below && !ends(text(side, line[line.len() - 1])) && (is_full || is_inside)
     }
 
     /// The last line of an item.
@@ -186,8 +164,7 @@ impl<'s> Sheet<'s> {
         let own = extent(side, &[label.item, label.end]);
         let mut end = &self.lines[label.line];
         for line in self.lines[label.line + 1..].iter().filter(|line| overlap(&extent(side, line), &own)) {
-            let is_right = side.items[line[0]].area.left > side.items[label.item].area.left + NEAR;
-            if !is_right || !self.is_close(side, end, line) {
+            if !self.is_close(side, end, line) {
                 break;
             }
             end = line;
@@ -198,7 +175,7 @@ impl<'s> Sheet<'s> {
     /// Whether a label starts a paragraph with an indent: the next line starts further left, and the sentence
     /// goes on there. A line that `may_end` early and has room for the next word is an item all the same.
     pub fn starts_paragraph(&self, side: &Side<'_>, label: Label, may_end: bool) -> bool {
-        self.beside(side, label, false).is_some_and(|line| {
+        self.below(side, label).is_some_and(|line| {
             self.is_close(side, &[label.item], line)
                 && side.items[line[0]].area.left < side.items[label.item].area.left - NEAR
                 && !is_label(text(side, line[0]))
@@ -216,15 +193,16 @@ impl<'s> Sheet<'s> {
         own.right + space + side.items[word].area.width() <= right
     }
 
-    /// Whether the text around a label starts where that of the item does, and not where the label does.
+    /// Whether a line close above or below a label starts where the text of the item does.
     fn hangs(&self, side: &Side<'_>, label: Label) -> bool {
         let start = side.items[label.text].area.left;
-        [true, false].into_iter().filter_map(|is_above| self.beside(side, label, is_above)).any(|line| {
-            let own: &[usize] = &[label.item];
-            let is_over = side.items[line[0]].at.y < side.items[label.item].at.y;
-            let (above, below) = if is_over { (line, own) } else { (own, line) };
-            self.is_close(side, above, below) && (side.items[line[0]].area.left - start).abs() <= NEAR
-        })
+        let own = [label.item];
+        let above = self.above(side, label.line, &extent(side, &[label.item, label.end]));
+        let above = above.map(|line| [&self.lines[line][..], &own]);
+        let below = self.below(side, label).map(|line| [&own, line]);
+        let starts = |line: &[usize]| (side.items[line[0]].area.left - start).abs() <= NEAR;
+        above.is_some_and(|two| starts(two[0]) && self.is_close(side, two[0], two[1]))
+            || below.is_some_and(|two| starts(two[1]) && self.is_close(side, two[0], two[1]))
     }
 
     /// Where the text begins that a label stands in: the left end of all lines above and below it. Lines that
@@ -266,7 +244,7 @@ pub fn goes_on(
     is_alone: bool,
 ) -> bool {
     let (here, there) = (&side.items[last.item], &side.items[next.item]);
-    if here.page != there.page && is_near(&here.area, &there.area, 0.0) {
+    if is_near(&here.area, &there.area, 0.0) {
         return !is_carried_over(side, (last, next), sheets);
     }
     // The margins alternate, or it is another column. Then the text around has to go along.
@@ -281,48 +259,32 @@ pub fn goes_on(
 
 /// Whether a paragraph below the list goes on with the label at the top of the next page.
 fn is_carried_over(side: &Side<'_>, (last, next): (Label, Label), sheets: (&Sheet<'_>, &Sheet<'_>)) -> bool {
-    let own = extent(side, &[last.item, last.end]);
     let (left, size) = (side.items[next.item].area.left, side.word(next.item).map_or(0.0, |word| word.size));
-    // Notes below the text are smaller.
+    // Notes below the text are smaller. Left of the number may stand a footer, and farther right too, or the
+    // title of a picture.
     let is_text = |line: &usize| {
-        let words = &sheets.0.lines[*line];
-        overlap(&extent(side, words), &own)
-            && side.word(words[0]).is_some_and(|word| (word.size - size).abs() <= SAME_SIZE)
+        let first = sheets.0.lines[*line][0];
+        side.word(first).is_some_and(|word| (word.size - size).abs() <= SAME_SIZE)
+            && (left - NEAR..=left + INDENT * size).contains(&side.items[first].area.left)
     };
     let end = (last.line + 1..sheets.0.lines.len()).rev().find(is_text);
-    sheets.1.is_first(side, next)
-        && end.is_some_and(|line| {
-            // Left of the number may stand a footer, and in the middle the title of a picture.
-            let start = side.items[sheets.0.lines[line][0]].area.left;
-            (left - NEAR..=left + INDENT * size).contains(&start) && sheets.0.leads_to(side, line, next, None)
-        })
+    sheets.1.is_first(side, next) && end.is_some_and(|line| sheets.0.leads_to(side, line, next, None))
 }
 
-/// Whether a line starts with a bullet. A paragraph may start with a dash or another sign too.
-fn is_bullet(side: &Side<'_>, line: &[usize]) -> bool {
-    let first = text(side, line[0]);
-    // The dots of an ellipsis have more space behind them.
-    let is_sign = !first.chars().any(char::is_alphanumeric) && !first.ends_with(['.', '…']);
-    is_sign && (first.chars().all(|sign| BULLETS.contains(sign)) || has_wide_space(side, line))
+/// Whether a word may be a bullet. The dots of an ellipsis have more space behind them too.
+fn is_sign(word: &str) -> bool {
+    !word.chars().any(char::is_alphanumeric) && !word.ends_with(['.', '…'])
 }
 
 /// Whether the space behind the first word of a line is that behind a number or a bullet. TeX sets a wider one
-/// behind each full stop, so it must differ from those too.
+/// behind each full stop, so it must differ from all others.
 fn has_wide_space(side: &Side<'_>, line: &[usize]) -> bool {
     let space = |two: &[usize]| side.items[two[1]].area.left - side.items[two[0]].area.right;
-    let ends = |two: &&[usize]| text(side, two[0]).ends_with(FULL_STOPS);
-    let mut stops = line.windows(2).filter(ends).map(space);
-    if text(side, line[0]).ends_with('.') {
-        let own = stops.next().unwrap_or_default();
-        if stops.any(|other| (own - other).abs() <= SAME_SPACE) {
-            return false;
-        }
-    }
     let mut spaces = line.windows(2).map(space);
     let size = side.word(line[0]).map_or(0.0, |word| word.size);
     let first = spaces.next().unwrap_or_default();
-    let least = spaces.min_by(f32::total_cmp).unwrap_or_default();
-    first > ITEM_SPACE.0 * size && first > ITEM_SPACE.1 * least
+    let is_other = spaces.all(|other| (first - other).abs() > SAME_SPACE);
+    is_other && first > ITEM_SPACE * size
 }
 
 /// The word that tells the size and the height of a line. The first one may be a tall or a raised sign.
@@ -352,14 +314,22 @@ fn is_level_text(side: &Side<'_>, line: &[usize], left: f32) -> bool {
 
 /// Whether the sentence goes on behind a line.
 fn is_open(side: &Side<'_>, line: &[usize]) -> bool {
-    is_open_behind(text(side, line[line.len() - 1]), &ENDS, true)
+    is_open_behind(text(side, line[line.len() - 1]))
 }
 
-/// Whether a text goes on behind a word that has none of the signs in `ends` behind it. A full stop ends nothing
-/// behind a word that is cut short, if there `may_be` one.
-fn is_open_behind(word: &str, ends: &[char], may_be: bool) -> bool {
-    let word = word.trim_end_matches(['"', '\'', '”', '“', '’', '»', '«', ')']);
-    !word.ends_with(ends) || may_be && word.strip_suffix('.').is_some_and(is_cut_short)
+/// Whether a sentence goes on behind a word: it has no full stop, or is cut short.
+fn is_open_behind(word: &str) -> bool {
+    !ends(word) || bare(word).strip_suffix('.').is_some_and(is_cut_short)
+}
+
+/// Whether one of the signs that end a sentence stands behind a word.
+fn ends(word: &str) -> bool {
+    bare(word).ends_with(ENDS)
+}
+
+/// A word without the quotes and brackets that close behind it.
+fn bare(word: &str) -> &str {
+    word.trim_end_matches(['"', '\'', '”', '“', '’', '»', '«', ')'])
 }
 
 /// Whether a word with a full stop behind it is a number or cut short, as "No." is. In "Then water it." the
@@ -376,20 +346,20 @@ fn is_cut_short(word: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{ENDS, FULL_STOPS, is_open_behind};
+    use super::{ends, is_open_behind};
 
     #[test]
     fn a_word_cut_short_does_not_end_a_sentence() {
         for word in
             ["step", "No.", "Fig.", "see,", "12.", "(cf.", "Nr.", "Sect.", "Abschn.", "e.g.", "S.", "рис."]
         {
-            assert!(is_open_behind(word, &ENDS, true), "{word}");
+            assert!(is_open_behind(word), "{word}");
         }
         for word in
             ["water.", "steps:", "why?", "taste.”", "sugar.)", "it.", "care.", "dry.", "Öl.", "tree.”"]
         {
-            assert!(!is_open_behind(word, &ENDS, true), "{word}");
+            assert!(!is_open_behind(word), "{word}");
         }
-        assert!(is_open_behind("steps:", &FULL_STOPS, false) && !is_open_behind("No.", &FULL_STOPS, false));
+        assert!(ends("No.") && !ends("step"));
     }
 }

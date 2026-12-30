@@ -1,0 +1,42 @@
+id = "plain-small-line-above-the-next-items"
+spec = "noise-rules"
+scenario = "A line in small type stands above the next items"
+source = ["before.tex", "after.tex"]
+
+# The small line has no full stop and is as near as a line of the same paragraph.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["3"], after = ["4"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "3. Shake it well.", by = [0, 11.96] },
+]
+spots = [[17, 56, 25, 70]]
+
+[page.expect.after]
+changed = ["3. Take the card out."]
+shifted = [
+  { text = "4. Shake it well.", by = [0, 11.96] },
+]
+
+
+[[page]]
+before = 2
+after = 2
+status = "shifted"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["4", "5"], after = ["5", "6"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "4.", by = [0, 0] },
+  { text = "5.", by = [0, 0] },
+]
+
+[page.expect.after]
+shifted = [
+  { text = "5.", by = [0, 0] },
+  { text = "6.", by = [0, 0] },
+]

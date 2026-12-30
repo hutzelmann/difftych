@@ -1,0 +1,25 @@
+id = "plain-last-item-alone-in-the-next-column"
+spec = "noise-rules"
+scenario = "The last item stands alone below the rest of another one"
+source = ["before.tex", "after.tex"]
+
+# Only the line above the last item shows where the text of the items starts. Nothing stands below it.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["3", "4"], after = ["4", "5"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "3. Pour it in small cups", by = [0, 11.96] },
+  { text = "4.", by = [0, 0] },
+]
+spots = [[24, 56, 35, 70]]
+
+[page.expect.after]
+changed = ["3. Stir until it is thick."]
+shifted = [
+  { text = "4. Pour it in small cups", by = [0, 11.96] },
+  { text = "5.", by = [0, 0] },
+]

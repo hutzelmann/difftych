@@ -1,0 +1,18 @@
+id = "plain-headings-at-the-margin-below-a-list"
+spec = "noise-rules"
+scenario = "Headings stand elsewhere than the items"
+source = ["before.tex", "after.tex"]
+
+# The headings start left of the items, on the page of the list, and no other line starts there.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4.", "5."]
+spots = [[44, 78, 55, 98]]
+
+[page.expect.after]
+changed = ["4. Fill the bottles.", "5.", "6."]

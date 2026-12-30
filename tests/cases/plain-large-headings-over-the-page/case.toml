@@ -1,0 +1,29 @@
+id = "plain-large-headings-over-the-page"
+spec = "noise-rules"
+scenario = "The numbers of large headings go up"
+source = ["before.tex", "after.tex"]
+
+# The headings are larger than the text and look like items otherwise.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+spots = [[17, 64, 25, 84]]
+
+[page.expect.after]
+changed = ["3. Light", "Most plants need the sun."]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["3."]
+
+[page.expect.after]
+changed = ["4."]

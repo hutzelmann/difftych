@@ -1,0 +1,29 @@
+id = "plain-typed-letters-inside-a-typed-list"
+spec = "noise-rules"
+scenario = "Inner letters typed by hand"
+source = ["before.tex", "after.tex"]
+
+# All numbers and letters have the space of any other word behind them, so the a) tells what the b) is.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "2. Clean the seats.", by = [0, 11.96] },
+  { text = "a) brush them", by = [0, 11.96] },
+  { text = "b) dry them", by = [0, 11.96] },
+  { text = "3. Shake out the mats.", by = [0, 11.96] },
+]
+spots = [[17, 32, 25, 46]]
+
+[page.expect.after]
+changed = ["2. Wax the doors."]
+shifted = [
+  { text = "3. Clean the seats.", by = [0, 11.96] },
+  { text = "a) brush them", by = [0, 11.96] },
+  { text = "b) dry them", by = [0, 11.96] },
+  { text = "4. Shake out the mats.", by = [0, 11.96] },
+]

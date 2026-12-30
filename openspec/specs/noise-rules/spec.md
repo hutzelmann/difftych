@@ -373,6 +373,52 @@ it, and that of an item that was added or removed is changed.
   before
 - **THEN** the numbers on the next page are only shifted
 
+#### Scenario: A list goes on between header and footer
+- **WHEN** a footer of words stands below the last item of a page, at the margin or in the middle, or a header above the
+  rest of an item on the next page, and an item is added before
+- **THEN** the numbers on the next page are only shifted
+
+#### Scenario: A list goes on below the end of a paragraph
+- **WHEN** a paragraph behind a list goes on over the page, the list goes on below its end, and an item is added before
+- **THEN** the numbers of the items on the next page are only shifted
+
+#### Scenario: The page breaks in an inner list
+- **WHEN** the next page begins with an inner item that has a letter or a dash of its own, the outer list goes on below
+  it, and an outer item is added before
+- **THEN** the outer numbers on the next page are only shifted
+
+#### Scenario: Inner letters typed by hand
+- **WHEN** items hold lines that start with a) and b), all with the space of any other word, and an item is added before
+- **THEN** the numbers of the items are only shifted
+
+#### Scenario: A title stands between the items
+- **WHEN** a title without a full stop stands between two items, with space above and below, and an item is added before
+- **THEN** the numbers above and below the title are only shifted
+
+#### Scenario: An outer list goes on below an inner one
+- **WHEN** the last inner item fills its line without a full stop, the next outer item stands close below it, and an
+  inner item is added
+- **THEN** the letters of the inner items behind it are only shifted
+
+#### Scenario: Text at the margin follows a list without full stops
+- **WHEN** the last item of a list has no full stop and leaves room in its line, text at the margin follows close below,
+  and an item is added
+- **THEN** the number of the last item is only shifted
+
+#### Scenario: The numbers of a list start at one place
+- **WHEN** the numbers 9 and 10 of a list start at the same place and end at different ones, and an item is added before
+- **THEN** both are only shifted
+
+#### Scenario: The last item stands alone below the rest of another one
+- **WHEN** the next column begins with the rest of an item, only the last item stands below it, and an item is added
+  before
+- **THEN** the number of the last item is only shifted
+
+#### Scenario: A line in small type stands above the next items
+- **WHEN** a title in small type without a full stop stands close above the items of the next page, and an item is added
+  before
+- **THEN** the numbers on the next page are only shifted
+
 ### Requirement: Numbers of items are pushed on
 A number that `list-numbers` covers SHALL be only shifted on both sides, also where it stands still or moves by less
 than the limit, since a change elsewhere pushed it on. It SHALL never be unchanged, so that a line that only looks like
@@ -402,7 +448,8 @@ show whether a line is an item, its number SHALL be changed.
 - **THEN** the number in the sentence is changed, and those of the items count on
 
 #### Scenario: A paragraph below a list goes over the page
-- **WHEN** the lines of such a sentence start where the items do, and the next page begins with its number
+- **WHEN** the lines of such a sentence start where the items do, and the next page begins with its number, also where a
+  footnote or a footer stands below the paragraph
 - **THEN** this number is changed
 
 #### Scenario: A line in the next column starts with the next number
@@ -426,6 +473,28 @@ show whether a line is an item, its number SHALL be changed.
 - **WHEN** the indented line starts where the text of the items does, and the last item ends with a full stop
 - **THEN** the number below this line is changed
 
+#### Scenario: A paragraph is not the rest of an item without a full stop
+- **WHEN** the last item has no full stop, but its line had room for the first word of the indented paragraph, or this
+  one is indented farther than the items, or has space or another paragraph above it
+- **THEN** the number below its first line is changed
+
+#### Scenario: A paragraph with the next number stands among other things
+- **WHEN** a note in small type stands below such a paragraph, or another column beside it
+- **THEN** the number in the paragraph is changed
+
+#### Scenario: A paragraph starts with a short sentence
+- **WHEN** such a paragraph starts with a sentence of one word, and the space behind it is as wide as in an item
+- **THEN** the number below this line is changed
+
+#### Scenario: A word cut short stands before the next number
+- **WHEN** the first line of such a paragraph ends with "No."
+- **THEN** the number below this line is changed
+
+#### Scenario: A paragraph on the next page starts with the next number and breaks early
+- **WHEN** this paragraph is set in as far as the numbers, and its first line has room for the next word but leaves its
+  sentence open
+- **THEN** this number is changed
+
 #### Scenario: The sentence of a bullet goes on with the next number
 - **WHEN** the sentence of a bullet on the next page goes on with the number, where the numbers of the list stand
 - **THEN** this number is changed
@@ -445,7 +514,7 @@ show whether a line is an item, its number SHALL be changed.
 - **THEN** this number is changed
 
 #### Scenario: A paragraph starts with a larger word
-- **WHEN** the first word of such a paragraph is larger than the others
+- **WHEN** the first word of such a paragraph is larger than the others, or raised above its line
 - **THEN** this number is changed
 
 #### Scenario: Several lines of a paragraph are set in
@@ -469,6 +538,16 @@ show whether a line is an item, its number SHALL be changed.
 - **WHEN** a list from 1 to 3 gets an item, and the heading "4. The day itself" below it, in bold type, has a 5 now
 - **THEN** the number of the heading is changed, and those of the items count on
 
+#### Scenario: Headings stand elsewhere than the items
+- **WHEN** headings with the next numbers stand left of the items, on the page of the list or beside other margins, or
+  where an item would stand after a page was put in between
+- **THEN** the numbers of the headings are changed
+
+#### Scenario: A line stands alone on a page with other margins
+- **WHEN** the margins alternate, and the next page begins with the number of a sentence or with a line that is set in,
+  while the numbers of the list stand at the margin
+- **THEN** this number is changed
+
 ### Requirement: Numbers of items that did more than count on
 A number of an item that changed SHALL be changed unless its list begins with the same number before and after,
 counts on one by one up to the item, and keeps the order of its items. The numbers of headings, which are larger than
@@ -477,6 +556,30 @@ the text of their page, SHALL NOT be covered by `list-numbers`.
 #### Scenario: A list gets an item and skips a number
 - **WHEN** a list gets a new first item, and its numbers are 1, 2, 3, 5 and 6 now
 - **THEN** 5 and 6 are changed, and 2 and 3 count on
+
+#### Scenario: The numbers of large headings go up
+- **WHEN** a heading is added, and that on the next page, larger than its text, has a 4 instead of a 3 now
+- **THEN** this number is changed
+
+#### Scenario: Two items of a list exchange their numbers
+- **WHEN** the items stay, and the second one has a 3 now and the third one a 2
+- **THEN** both numbers are changed, and no note says that one counted on
+
+#### Scenario: Exchanged numbers in a list that moves
+- **WHEN** two items exchange 2 and 3, and a line added above pushes the list on, so that a 3 stands where one stood
+- **THEN** both numbers are changed on both sides
+
+#### Scenario: Three items pass their numbers round
+- **WHEN** the items stay, and their numbers 3, 4 and 2 are 2, 3 and 4 now
+- **THEN** all three numbers are changed, wherever the same ones stood
+
+#### Scenario: Numbers are exchanged behind an added item
+- **WHEN** a list from 1 to 5 gets a second item, and the last two items have a 6 and a 5 now
+- **THEN** the 6 is changed, the 5 is only shifted, and the numbers between the new item and these count on
+
+#### Scenario: Two items exchange their places
+- **WHEN** the second and the third item exchange their places, and the numbers still go from 1 to 3
+- **THEN** the numbers are unchanged
 
 #### Scenario: The numbers of a list become letters
 - **WHEN** a list from 1. to 3. gets a new first item and has letters from a) to d) now

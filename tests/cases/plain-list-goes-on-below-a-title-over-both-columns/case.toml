@@ -1,0 +1,25 @@
+id = "plain-list-goes-on-below-a-title-over-both-columns"
+spec = "noise-rules"
+scenario = "A numbered list goes on in the next column"
+source = ["before.tex", "after.tex"]
+
+# The margin of the right column counts, not that of the title or of the left one, and a paragraph starts where the numbers do.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["4", "5"], after = ["5", "6"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "4.", by = [0, 0] },
+  { text = "5.", by = [0, 0] },
+]
+spots = [[30, 98, 42, 114]]
+
+[page.expect.after]
+changed = ["4. Look for nests."]
+shifted = [
+  { text = "5.", by = [0, 0] },
+  { text = "6.", by = [0, 0] },
+]

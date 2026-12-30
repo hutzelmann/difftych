@@ -1,0 +1,36 @@
+id = "plain-short-first-line-starts-with-the-next-number"
+spec = "noise-rules"
+scenario = "A paragraph on the next page starts with the next number and breaks early"
+source = ["before.tex", "after.tex"]
+
+# The paragraph is set in as far as the numbers. Its first line has room for the next word, but its sentence goes on.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["3"], after = ["4"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "3. Tie it with string.", by = [0, 11.96] },
+]
+spots = [[32, 56, 40, 70]]
+
+[page.expect.after]
+changed = ["3. Fold the ends in."]
+shifted = [
+  { text = "4. Tie it with string.", by = [0, 11.96] },
+]
+
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

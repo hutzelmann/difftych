@@ -1,0 +1,29 @@
+id = "plain-raised-word-before-a-sentence-behind-a-list"
+spec = "noise-rules"
+scenario = "A paragraph starts with a larger word"
+source = ["before.tex", "after.tex"]
+
+# The first word is raised above the line it starts.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+spots = [[17, 68, 25, 82]]
+
+[page.expect.after]
+changed = ["4. Cover it with leaves."]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

@@ -1,0 +1,27 @@
+id = "plain-list-with-numbers-aligned-left"
+spec = "noise-rules"
+scenario = "The numbers of a list start at one place"
+source = ["before.tex", "after.tex"]
+
+# 9 and 10 start at one place and end at different ones.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["9", "10", "11"], after = ["10", "11", "12"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "9. Pour in the batter.", by = [0, 11.96] },
+  { text = "10. Turn the pancake.", by = [0, 11.96] },
+  { text = "11. Sprinkle some sugar.", by = [0, 11.96] },
+]
+spots = [[17, 44, 27, 58]]
+
+[page.expect.after]
+changed = ["9. Melt the butter."]
+shifted = [
+  { text = "10. Pour in the batter.", by = [0, 11.96] },
+  { text = "11. Turn the pancake.", by = [0, 11.96] },
+  { text = "12. Sprinkle some sugar.", by = [0, 11.96] },
+]

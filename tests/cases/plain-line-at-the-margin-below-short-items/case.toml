@@ -1,0 +1,27 @@
+id = "plain-line-at-the-margin-below-short-items"
+spec = "noise-rules"
+scenario = "Text at the margin follows a list without full stops"
+source = ["before.tex", "after.tex"]
+
+# The last item has room for the next word, so its sentence does not go on.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "2. Loosen the nuts", by = [0, 11.96] },
+  { text = "3. Pull the tube out", by = [0, 11.96] },
+  { text = "Then pump it up.", by = [0, 11.96] },
+]
+spots = [[30, 44, 42, 58]]
+
+[page.expect.after]
+changed = ["2. Open the brake"]
+shifted = [
+  { text = "3. Loosen the nuts", by = [0, 11.96] },
+  { text = "4. Pull the tube out", by = [0, 11.96] },
+  { text = "Then pump it up.", by = [0, 11.96] },
+]

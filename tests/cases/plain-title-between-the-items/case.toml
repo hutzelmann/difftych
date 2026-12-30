@@ -1,0 +1,29 @@
+id = "plain-title-between-the-items"
+spec = "noise-rules"
+scenario = "A title stands between the items"
+source = ["before.tex", "after.tex"]
+
+# The title has no full stop and more space around it than the lines of a paragraph.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3", "4"], after = ["3", "4", "5"] }]
+
+[page.expect.before]
+shifted = [
+  { text = "2. Mix some sand into the wet soil now", by = [0, 11.96] },
+  { text = "On the second day", by = [0, 11.96] },
+  { text = "3. Sow the chives", by = [0, 11.96] },
+  { text = "4. Water them well", by = [0, 11.96] },
+]
+spots = [[30, 48, 40, 64]]
+
+[page.expect.after]
+changed = ["2. Rake the path"]
+shifted = [
+  { text = "3. Mix some sand into the wet soil now", by = [0, 11.96] },
+  { text = "On the second day", by = [0, 11.96] },
+  { text = "4. Sow the chives", by = [0, 11.96] },
+  { text = "5. Water them well", by = [0, 11.96] },
+]

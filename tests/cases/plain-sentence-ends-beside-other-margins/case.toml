@@ -1,0 +1,29 @@
+id = "plain-sentence-ends-beside-other-margins"
+spec = "noise-rules"
+scenario = "A line stands alone on a page with other margins"
+source = ["before.tex", "after.tex"]
+
+# The next line starts neither where the number does nor where the text behind it does.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+spots = [[17, 68, 25, 82]]
+
+[page.expect.after]
+changed = ["4. Explain the points."]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

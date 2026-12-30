@@ -1,0 +1,17 @@
+id = "plain-two-items-exchange-their-numbers"
+spec = "noise-rules"
+scenario = "Two items of a list exchange their numbers"
+source = ["before.tex", "after.tex"]
+
+# The items stay. The later list does not go on from line to line, so no number of it counted on.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["2.", "3."]
+
+[page.expect.after]
+changed = ["3.", "2."]
