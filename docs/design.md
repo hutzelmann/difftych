@@ -314,6 +314,11 @@ start difftych, read its answer and show it in their own way.
 - **A frame that grew with its text.** Only the new text is changed, and what it pushed on is only
   shifted. The frame, and a connector that got longer, get no mark; the frame gets a note. A frame
   that changed without changed content inside is changed as a whole.
+  A connector is one open line. Four lines around a word, as `\fbox` draws them, are a frame: they lead to nothing,
+  though their edges go as far as the words beside them. Known limit: a frame below 6 pt in height and one drawn as
+  a single path of four open parts are not known as frames, so more space in them may have no mark.
+  Two boxes that are as large but for less than 1 pt are the same one, unless it moved and the words in the one all
+  stand elsewhere than in the other: on a page with many small frames some are nearly as wide by chance.
 - **A box goes with the number on it.** A number that counted on has no mark, so it explains less than a changed word:
   a box around it may only differ by the width of the digits that came or went. Its words must be the same, and the
   space above, before, between and behind them within 1 pt, which nobody sees; else the box is changed. Space between
@@ -324,8 +329,7 @@ start difftych, read its answer and show it in their own way.
   Known limits, all with a mark too many: a box that got higher because its text wraps anew behind the new digit; the
   lines of a table that got wider with such a number, and a tint behind a whole table with it; a tint behind justified
   text, whose spaces the new digit made narrower; a box with round corners or a border that a browser cuts in two
-  where its line breaks; upright text. One with a mark too few, at any word: a frame drawn as four lines, as `\fbox`
-  does, that has more space around its text. Each of its lines finds its partner alone, as moved or a little longer.
+  where its line breaks; upright text.
 - **Groups, masks and clips** stand on the page and not in the drawing they belong to. A drawing that
   grew or moved is the same one only if they went along. A browser draws a soft shadow as an image with
   other pixels at each place, so images in masks are compared by their brightness in a few cells.

@@ -13,6 +13,8 @@ What changed for those who use difftych, the newest version first.
   marked as before.
 - Fixed: when references with a box each follow each other and count on, as 1:9, 1:10 and 1:11 to 1:10, 1:11 and 1:12, some
   of them and the commas between them were marked as changed.
+- Fixed: more or less space in a frame drawn as four lines, as LaTeX draws `\fbox` and `\boxed`, had no mark when the text
+  behind it went along. The frame is changed now, as one drawn at once was before.
 
 ## 0.3.1
 

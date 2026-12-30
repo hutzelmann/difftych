@@ -1,0 +1,38 @@
+id = "plain-frame-gets-more-space"
+spec = "levels"
+scenario = "A frame of four lines gets more space"
+also = [{ spec = "levels", scenario = "A box behind a counted number changes in another way" }]
+source = ["before.tex", "after.tex"]
+
+# LaTeX draws each frame as four lines. The frames of "open" and of the first 1:9 get 3 pt more space on both sides, those of
+# "shut" and of the second 1:9 get 4 pt more behind the text: each of them is changed as a whole, though its edges went
+# as far as the words beside it. The frame of "high" stays, the last 1:9 only counted on to 1:10, and the frame of "green"
+# grows with a new word: these three frames have no mark. "below." behind the first number goes 11 pt, more than the limit.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [
+  [77.4, 26.2, 104.9, 39.2],
+  [76, 52.1, 101.4, 65.8],
+  [106.2, 107.4, 125.7, 120.6],
+  [102, 133.5, 121.5, 146.7],
+]
+spots = [[113.7, 184, 117.2, 196]]
+shifted = [{ box = [120.4, 186.4, 147.1, 195.4], by = [26.57, 2.47] }, { box = [129, 110.2, 156.8, 117.2], by = [10.96, 0] }]
+
+[page.expect.after]
+changed = [
+  [77.4, 26.2, 110.9, 39.2],
+  [76, 52.1, 105.3, 65.8],
+  [106.2, 107.4, 136.7, 120.6],
+  [102, 133.5, 130.5, 146.7],
+  "again",
+]
+shifted = [{ box = [147, 188.8, 173.7, 197.9], by = [26.57, 2.47] }, { box = [139.9, 110.2, 167.7, 117.2], by = [10.96, 0] }]
+
+[[page]]
+after = 2
+status = "added"

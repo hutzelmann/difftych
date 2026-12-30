@@ -517,6 +517,15 @@ changed without changed content inside SHALL be changed as a whole.
 - **THEN** the new words are changed, the words pushed on by them are only shifted, and the frame,
   the words before them and the text outside get no mark
 
+#### Scenario: A frame of four lines gets more space
+- **WHEN** a frame drawn as four lines gets more or less space beside the word or the number in it, and what stands
+  behind it goes along
+- **THEN** the frame is changed on both sides, and one that only grew with a new word or a new digit is not
+
+#### Scenario: Text in a frame changes places with a line below
+- **WHEN** the text in a frame and a line below it change places, and the frame gets less than 1 pt wider or narrower
+- **THEN** both lines are only shifted, and the frame has no mark
+
 ### Requirement: Boxes behind a number that counted on
 A box, a tint, a frame or a line under words SHALL go with the number at it that one of the named rules covers. If it only
 got longer or shorter along the text, by as much as the digits on it, with the same words and the same space between

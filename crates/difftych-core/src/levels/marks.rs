@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use difftych_model::{Content, Mode, Point, Rect, Segment};
+use difftych_model::{Content, Element, Mode, Point, Rect, Segment};
 
 use super::bars::Bars;
 use super::borders::{Borders, Grown};
@@ -42,6 +42,11 @@ impl Stretch {
     /// Whether only the length of a level line can have changed, not its thickness.
     fn is_level(&self) -> bool {
         (self.down[1] - self.down[0]).abs() <= NEAR
+    }
+
+    /// Whether nobody sees that it moved.
+    fn is_still(&self) -> bool {
+        self.across.iter().chain(&self.down).all(|by| by.abs() <= UNSEEN)
     }
 
     /// Whether nobody sees that it got higher or lower.
@@ -351,11 +356,27 @@ pub fn join_resized(
     for pair in pairs {
         for (a, b, stretch) in fits(links, borders, *pair) {
             let is_apart = (old.contains(&a) || new.contains(&b)) && !grounds.contains(&(a, b));
-            if stretch.growth() <= UNSEEN && links.is_free(a, b) && !is_apart {
+            let is_near = stretch.growth() <= UNSEEN && links.is_free(a, b) && !is_apart;
+            if is_near && (stretch.is_still() || !hold_others(links, (a, b))) {
                 links.join_alike(a, b);
             }
         }
     }
+}
+
+/// Whether the words in two boxes went elsewhere or came from there: then these are two boxes that are about as large
+/// by chance.
+fn hold_others(links: &Links<'_, '_>, (before, after): (usize, usize)) -> bool {
+    let words = |side: &Side<'_>, item: usize| -> Vec<usize> {
+        let area = side.items[item].area;
+        let is_in = |i: &usize| side.items[*i].is_word() && side.items[*i].is_in(&area);
+        side.on(side.items[item].page).filter(is_in).collect()
+    };
+    let (old, new) = (words(links.sides.before, before), words(links.sides.after, after));
+    let mut partners = old.iter().filter_map(|word| links.before()[*word]).peekable();
+    partners.peek().is_some()
+        && new.iter().any(|word| links.after()[*word].is_some())
+        && !partners.any(|link| new.contains(&link.item))
 }
 
 /// Drawings without a partner that can be the same one in another size, those that moved least first.
@@ -425,12 +446,14 @@ fn points(before: (&Side<'_>, usize), after: (&Side<'_>, usize)) -> Option<Vec<(
     Some(points)
 }
 
-/// The two ends of an open line with their ways.
+/// The two ends of an open line with their ways. A frame of four lines has none, though each of them is open.
 fn ends(before: (&Side<'_>, usize), after: (&Side<'_>, usize)) -> Vec<(Point, [f32; 2])> {
-    let open = before.0.elements(before.1).iter().all(|element| match &element.content {
-        Content::Path { shape, mode: Mode::Stroke(_) } => !shape.0.contains(&Segment::Close),
+    let open = match before.0.elements(before.1)[..] {
+        [Element { content: Content::Path { shape, mode: Mode::Stroke(_) }, .. }] => {
+            !shape.0.contains(&Segment::Close)
+        }
         _ => false,
-    });
+    };
     let points = points(before, after).filter(|_| open).unwrap_or_default();
     let way = |(a, b): &(Point, Point)| (*a, [b.x - a.x, b.y - a.y]);
     points.first().into_iter().chain(points.last()).map(way).collect()

@@ -1,0 +1,25 @@
+id = "plain-lines-in-a-frame-change-places"
+spec = "levels"
+scenario = "Text in a frame changes places with a line below"
+source = ["before.tex", "after.tex"]
+
+# The text in the frame and the line below change places. The frame stays where it was and gets 0.6 pt narrower, which
+# nobody sees, so only the two lines have a mark: each went 25.09 pt up or down and 3.39 pt across.
+[[page]]
+before = 1
+after = 1
+status = "shifted"
+
+[page.expect.before]
+shifted = [
+  { box = [27.3, 27.1, 98.4, 36], by = [-3.39, 25.09] },
+  { box = [23.9, 52.2, 94.5, 61.1], by = [3.39, -25.09] },
+]
+boxes_at_most = 2
+
+[page.expect.after]
+shifted = [
+  { box = [27.3, 27.1, 97.9, 36], by = [3.39, -25.09] },
+  { box = [23.9, 52.2, 95, 61.1], by = [-3.39, 25.09] },
+]
+boxes_at_most = 2

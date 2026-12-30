@@ -1,0 +1,36 @@
+id = "plain-frame-gets-more-space-back"
+spec = "levels"
+scenario = "A frame of four lines gets more space"
+also = [{ spec = "levels", scenario = "A box behind a counted number changes in another way" }]
+source = ["../plain-frame-gets-more-space/before.tex", "../plain-frame-gets-more-space/after.tex"]
+files = { before = "../plain-frame-gets-more-space/after.pdf", after = "../plain-frame-gets-more-space/before.pdf" }
+
+# The other way round each frame loses the space, and 1:10 falls to 1:9.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [
+  [77.4, 26.2, 110.9, 39.2],
+  [76, 52.1, 105.3, 65.8],
+  [106.2, 107.4, 136.7, 120.6],
+  [102, 133.5, 130.5, 146.7],
+  "again",
+]
+shifted = [{ box = [147, 188.8, 173.7, 197.9], by = [-26.57, -2.47] }, { box = [139.9, 110.2, 167.7, 117.2], by = [-10.96, 0] }]
+
+[page.expect.after]
+changed = [
+  [77.4, 26.2, 104.9, 39.2],
+  [76, 52.1, 101.4, 65.8],
+  [106.2, 107.4, 125.7, 120.6],
+  [102, 133.5, 121.5, 146.7],
+]
+spots = [[113.7, 184, 117.2, 196]]
+shifted = [{ box = [120.4, 186.4, 147.1, 195.4], by = [-26.57, -2.47] }, { box = [129, 110.2, 156.8, 117.2], by = [-10.96, 0] }]
+
+[[page]]
+before = 2
+status = "removed"
