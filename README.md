@@ -209,12 +209,13 @@ Another tool may fit your work better:
 | Tool | Good for | What difftych does differently |
 | --- | --- | --- |
 | [diff-pdf](https://github.com/vslavik/diff-pdf) | laying both versions over each other, in a window or a PDF; the better choice if nothing may move at all | matches pages and words by content, so an added slide does not mark all that follow |
-| [diff-pdf-visually](https://github.com/bgeron/diff-pdf-visually) | a plain yes or no in a script or a Python test: do both look the same? | tells what changed and where, but not by its exit code |
+| [disparPDF](https://github.com/yuw/disparPDF), which carries on the free DiffPDF | a window with both versions side by side, compared by words or by appearance | is no viewer, and finds by itself which pages belong together |
+| [diff-pdf-visually](https://github.com/bgeron/diff-pdf-visually) | a plain yes or no in a script or a Python test: do both look the same? | tells what changed and where; its exit code does not say whether the PDFs differ |
 | [pdf-diff](https://github.com/JoshData/pdf-diff) | the changed text alone, all of it in one picture | also sees colours and drawings, and tells moved text from new text |
 | [pdfdelta](https://github.com/mli55/pdfdelta) | papers of which only the wording matters; it highlights the changed words in copies of both PDFs | also marks colours, drawings and images, and shows what moved |
 | [latexdiff](https://ctan.org/pkg/latexdiff) | LaTeX with the source of both versions at hand; it makes one document with old and new text marked | needs only the PDFs, from any program, and compares the pages as they came out |
-| [Acrobat](https://www.adobe.com/acrobat/how-to/compare-two-pdf-files.html) | reading and comparing side by side in one window, also scans | is no viewer: a command that gives pictures or JSON |
-| [i-net PDFC](https://inetsoftware.de/en/i-net-pdfc) | teams that also compare Word files and scans, on the desktop or a server | reads PDFs only, and is a single command with few options |
+| [Acrobat](https://www.adobe.com/acrobat/how-to/compare-two-pdf-files.html) | reading and comparing side by side in one window, also scans | is no viewer: a free command that gives pictures or JSON |
+| [i-net PDFC](https://inetsoftware.de/en/i-net-pdfc) | teams that also compare Word files and scans, on the desktop or a server | reads PDFs only, and is one small program with few options |
 
 ## Working on it
 
