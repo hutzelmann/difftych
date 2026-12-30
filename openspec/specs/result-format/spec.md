@@ -266,6 +266,15 @@ A note of a page pair about a difference that has no mark of its own SHALL have 
 - **THEN** the page has one note with the code `frame-grown` that speaks of a line and gives both
   lengths, and no region for the line
 
+### Requirement: Text put away beside the page
+Text 1000 pt or more beyond the edge of the page SHALL NOT count as running over it, since a program put it
+there so that nobody sees it.
+
+#### Scenario: An item that a step still covers changes
+- **WHEN** an item changes that only the last step of a slide shows, and the earlier steps hold it far
+  beside the page
+- **THEN** the last step is changed, and the earlier steps are unchanged, without a note
+
 ### Requirement: Code for stripes that alternate
 When rows of a striped table got the other ground because a row was added, removed or moved, the page
 pair SHALL have one note with the code `stripes-alternate`, which has no values.

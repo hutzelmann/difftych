@@ -9,6 +9,9 @@ use crate::result::{Note, Value};
 
 /// How far a letter may stand over the edge before a part of it is missing to the reader, in pt.
 const OVER: f32 = 1.0;
+/// How far from the page text was put away on purpose, in pt. Beamer writes what a step still covers some
+/// 2000 pt beside the slide; a later step shows it and has the mark.
+const AWAY: f32 = 1000.0;
 /// Longer texts are cut in what people read.
 const LONGEST: usize = 80;
 
@@ -40,10 +43,13 @@ fn hidden_text(before: &Page, after: &Page) -> Option<Note> {
     Some(Note { code: "hidden-text", text, before: value(&gone), after: value(&come), ..Note::default() })
 }
 
-/// Text that now runs over the edge. The whole of it is named, also what still can be seen.
+/// Text that now runs over the edge. The whole of it is named, also what still can be seen, but nothing
+/// that was put away.
 fn outside(before: &Page, after: &Page) -> Option<Note> {
     let words = |page: &Page| -> Vec<String> {
-        page.words.iter().filter(|word| is_over(word, page)).map(|word| word.text.clone()).collect()
+        let near = page.drawing.frame.grown(AWAY);
+        let runs_over = |word: &&Word| is_over(word, page) && word.ink.intersection(&near).is_some();
+        page.words.iter().filter(runs_over).map(|word| word.text.clone()).collect()
     };
     let come = without(&words(after), &words(before));
     (!come.is_empty()).then(|| Note {

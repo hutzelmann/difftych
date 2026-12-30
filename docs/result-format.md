@@ -196,7 +196,7 @@ Notes about a pair of pages:
 | `frame-grown` | a frame, a table or a line changed its size with its content | `before` and `after` as `[width, height]` |
 | `stripes-alternate` | rows of a striped table got the other ground because a row came, went or moved | |
 | `hidden-text` | text that cannot be seen differs | `before` and `after` as texts |
-| `text-outside-page` | text now runs over the edge of the page | `after` as a text |
+| `text-outside-page` | text now runs over the edge of the page; not told of text 1000 pt or more beyond it, where Beamer keeps what a step still covers | `after` as a text |
 | `form-field` | a field of a form is new, gone or has another value | `form_field` with `name` and `kind`, `box`, `before` and `after` as texts |
 | `damaged-content` | not all of the page could be read, so more may differ | `before` and `after` as lists of problems |
 

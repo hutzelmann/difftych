@@ -442,6 +442,10 @@ Open:
   "1   4", two numbers in boxes, with a drawn line between them or one above the other, or "4 pages" in
   another corner. So is the total in "101/300" when the PDF is only a part of the document → a mark too
   many does less harm than a hidden change.
+- Beamer writes what `\pause` still covers some 2000 pt beside the slide, so a changed item would give each
+  earlier step the note `text-outside-page`, though the step that shows it has the mark. So text 1000 pt or
+  more beyond the edge gets no note. If no page shows it, its change is not told at all → nobody can see it,
+  but a search in the PDF finds it.
 - Text in the colour of the page, such as white on white, is marked when it changes, although nobody
   sees it. Only text that the PDF itself makes invisible gets the note `hidden-text` → a mark too many
   does less harm than a hidden change.

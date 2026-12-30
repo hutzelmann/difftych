@@ -79,7 +79,7 @@ in the [README](README.md).
 | L1 | Another address behind a link is not seen | `L1-link-address`, `L1-links` |
 | L3 | A renamed bookmark is not seen | `L3-bookmark-renamed` |
 | L4 | An empty title in the metadata stops the program | `L4-empty-title` |
-| L5 | Text runs over the edge of the page unnoticed | `L5-over-the-edge` |
+| L5 | Text runs over the edge of the page unnoticed | `L5-over-the-edge`, `L5-covered-item` |
 | L6 | A paragraph that breaks anew is not named | `L6-paragraph-reflowed` |
 | L7 | A figure jumps between two steps | `L7-figure-jumps`, `L7-image-jumps`; the jump itself waits for `openspec/changes/check-one-pdf` |
 | L8 | The same for a drawing made of paths and text | `L8-tikz-jumps`; as L7 |

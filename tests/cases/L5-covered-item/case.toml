@@ -1,0 +1,24 @@
+id = "L5-covered-item"
+spec = "result-format"
+scenario = "An item that a step still covers changes"
+source = ["before.tex", "after.tex"]
+
+# Beamer keeps an item that is still covered some 2000 pt beside the slide. Page 3 shows it and has the mark.
+[[page]]
+before = 3
+after = 3
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["for 2 people"]
+
+[page.expect.after]
+changed = ["behind the boxes"]
+
+# The slide is 362.8 pt wide. The last word stands wholly beyond the edge, the one before it is cut.
+[[page]]
+before = 4
+after = 4
+status = "unchanged"
+notes = [{ code = "text-outside-page", text = "summer" }]

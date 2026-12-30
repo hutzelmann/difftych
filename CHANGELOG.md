@@ -13,6 +13,8 @@ What changed for those who use difftych, the newest version first.
   items, and a note `renumbered` names them. Before, the last number of the list was marked and that of the new item
   was not. This holds for "3.", "b)" and "(iv)"; a number that was skipped is marked. `--without-rule list-numbers`
   switches it off.
+- Fixed: in slides made with Beamer, the steps before a changed item were listed with the note `text-outside-page`,
+  because Beamer keeps covered text far beside the slide. Text 1000 pt or more beyond the edge has no such note now.
 - `compare` says in `light` for each pair it lists whether its pages are to be dimmed or, for example because changes
   light most of a page, not. These are the values that the list of `pictures` has.
 - The form of `difftych --version` is promised: one line, `difftych X.Y.Z`.
