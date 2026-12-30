@@ -2,7 +2,7 @@
 
 What changed for those who use difftych, the newest version first.
 
-## Unreleased
+## 0.3.0
 
 - A release has built programs for Linux and Windows, each on x86-64 and ARM64, and for macOS on Apple silicon and Intel.
   The name of the file for Linux x86-64 stays. `SHA256SUMS` names all of them now, so `sha256sum -c SHA256SUMS` needs

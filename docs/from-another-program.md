@@ -19,11 +19,11 @@ output names.
 ## Which version is it?
 
 `difftych --version` writes one line to standard output, `difftych X.Y.Z` with three whole numbers, such as
-`difftych 0.2.0`, and ends with exit code 0. This form stays. A result names the version too, as `difftych`.
+`difftych 0.3.0`, and ends with exit code 0. This form stays. A result names the version too, as `difftych`.
 
 ## Which file to fetch
 
-Each release from the one after 0.2.0 on has a built program for each of these systems. The names stay the same in all
+Each release from 0.3.0 on has a built program for each of these systems. The names stay the same in all
 versions: `difftych-<processor>-<system>`, with `.zip` for Windows and `.tar.gz` for all others.
 
 | File | System | `platform.system()` and `platform.machine()` in Python |
