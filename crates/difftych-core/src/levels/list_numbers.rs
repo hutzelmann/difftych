@@ -207,7 +207,7 @@ impl<'t> Finder<'_, '_, '_, 't> {
         let place = lists.iter().rposition(goes_on);
         let sheet = &self.sheets[&page];
         let is_text =
-            sheet.is_in_paragraph(self.side, label) || sheet.starts_paragraph(self.side, label, true);
+            sheet.is_in_paragraph(self.side, label, None) || sheet.starts_paragraph(self.side, label, true);
         match place.filter(|_| !is_text) {
             Some(place) => lists[place].labels.push(label),
             None => lists.push(List { style, first: number, labels: vec![label] }),
@@ -260,7 +260,7 @@ impl<'t> Finder<'_, '_, '_, 't> {
         let sheets = (&self.sheets[&here.page], &self.sheets[&there.page]);
         is_next
             && self.is_alike(last, next)
-            && !sheets.1.is_in_paragraph(self.side, next)
+            && !sheets.1.is_in_paragraph(self.side, next, Some((sheets.0, last)))
             && !sheets.1.starts_paragraph(self.side, next, false)
             && goes_on(self.side, (last, next), sheets, part.labels.len() == 1)
     }

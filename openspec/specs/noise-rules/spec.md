@@ -363,6 +363,11 @@ it, and that of an item that was added or removed is changed.
 - **WHEN** a list gets a new item in the left column, and its last two items stand in the right one
 - **THEN** the numbers of these two are unchanged, and the note names them with the others
 
+#### Scenario: Items without full stops go on over the page
+- **WHEN** the items of a list have several lines and no full stops, the next page begins with the second line of an
+  item, and an item is added before
+- **THEN** the numbers on the next page are unchanged
+
 ### Requirement: Lines that start with the next number of a list
 A line SHALL count as an item only if its number is written as the others are and stands where that of the next item
 would, on the next page or in the next column too, and the line does not go on with a paragraph. If the page does not
@@ -384,6 +389,39 @@ show whether a line is an item, its number SHALL be changed.
 #### Scenario: A line in the next column starts with the next number
 - **WHEN** such a sentence stands in the column beside the list
 - **THEN** the number in the sentence is changed, and those of the items count on
+
+#### Scenario: The second line of an indented paragraph starts with the next number
+- **WHEN** the numbers of a list stand at the margin, the next page begins with an indented line, the line below it
+  starts with the next number, and an item is added
+- **THEN** this number is changed
+
+#### Scenario: An indented paragraph close below a list has its next number
+- **WHEN** such a paragraph stands right below the list
+- **THEN** the number in the paragraph is changed, and those of the items count on
+
+#### Scenario: An indented paragraph goes over the page behind its first line
+- **WHEN** the indented first line of a paragraph ends the page of the list, and the next page begins with its number
+- **THEN** this number is changed
+
+#### Scenario: A paragraph is indented as far as the text of the items
+- **WHEN** the indented line starts where the text of the items does, and the last item ends with a full stop
+- **THEN** the number below this line is changed
+
+#### Scenario: The sentence of a bullet goes on with the next number
+- **WHEN** the sentence of a bullet on the next page goes on with the number, where the numbers of the list stand
+- **THEN** this number is changed
+
+#### Scenario: An indented paragraph starts with the next number
+- **WHEN** an indented paragraph on the next page starts with the number, and its sentence goes on further left
+- **THEN** this number is changed
+
+#### Scenario: A heading at the margin has the next number of an indented list
+- **WHEN** the next page begins with the heading "4. Prizes" at the margin, and it has a 5 after an item was added
+- **THEN** this number is changed
+
+#### Scenario: A heading has less space behind its number than the items
+- **WHEN** such a heading stands where the items do, with less space behind its number
+- **THEN** this number is changed
 
 #### Scenario: A bold heading below a list has its next number
 - **WHEN** a list from 1 to 3 gets an item, and the heading "4. The day itself" below it, in bold type, has a 5 now

@@ -1,0 +1,39 @@
+id = "plain-bullet-sentence-behind-a-list"
+spec = "noise-rules"
+scenario = "The sentence of a bullet goes on with the next number"
+source = ["before.tex", "after.tex"]
+
+# The text behind the bullet starts where the numbers of the list do.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Saw the boards."]
+shifted = [
+  { text = "2. Drill the entrance.", by = [0, 19.92] },
+  { text = "3. Screw all together.", by = [0, 19.92] },
+]
+spots = [[32, 60, 40, 74]]
+
+[page.expect.after]
+unchanged = ["1. Saw the boards."]
+changed = ["2. Sand the edges."]
+shifted = [
+  { text = "3. Drill the entrance.", by = [0, 19.92] },
+  { text = "4. Screw all together.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

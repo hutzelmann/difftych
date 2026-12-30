@@ -1,0 +1,39 @@
+id = "plain-heading-with-less-space-behind-its-number"
+spec = "noise-rules"
+scenario = "A heading has less space behind its number than the items"
+source = ["before.tex", "after.tex"]
+
+# The heading starts where the items do, only the space behind the number differs.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Set up ten boards."]
+shifted = [
+  { text = "2. Check all clocks.", by = [0, 19.92] },
+  { text = "3. Draw the first round.", by = [0, 19.92] },
+]
+spots = [[17, 60, 25, 74]]
+
+[page.expect.after]
+unchanged = ["1. Set up ten boards."]
+changed = ["2. Greet the guests."]
+shifted = [
+  { text = "3. Check all clocks.", by = [0, 19.92] },
+  { text = "4. Draw the first round.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

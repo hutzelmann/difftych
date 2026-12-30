@@ -1,0 +1,39 @@
+id = "plain-heading-at-the-margin-behind-a-list"
+spec = "noise-rules"
+scenario = "A heading at the margin has the next number of an indented list"
+source = ["before.tex", "after.tex"]
+
+# The list is indented, the heading is not.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Ask the baker for cakes."]
+shifted = [
+  { text = "2. Rent a small tent.", by = [0, 19.92] },
+  { text = "3. Print the posters.", by = [0, 19.92] },
+]
+spots = [[34, 60, 42, 74]]
+
+[page.expect.after]
+unchanged = ["1. Ask the baker for cakes."]
+changed = ["2. Find a band."]
+shifted = [
+  { text = "3. Rent a small tent.", by = [0, 19.92] },
+  { text = "4. Print the posters.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

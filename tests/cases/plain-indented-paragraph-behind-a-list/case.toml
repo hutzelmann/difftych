@@ -1,0 +1,39 @@
+id = "plain-indented-paragraph-behind-a-list"
+spec = "noise-rules"
+scenario = "The second line of an indented paragraph starts with the next number"
+source = ["before.tex", "after.tex"]
+
+# The 4 stands where the items do, but the line above it is the first one of a paragraph.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Soak the beans in water."]
+shifted = [
+  { text = "2. Chop two red onions.", by = [0, 19.92] },
+  { text = "3. Fry both in olive oil.", by = [0, 19.92] },
+]
+spots = [[17, 60, 25, 74]]
+
+[page.expect.after]
+unchanged = ["1. Soak the beans in water."]
+changed = ["2. Wash the rice twice."]
+shifted = [
+  { text = "3. Chop two red onions.", by = [0, 19.92] },
+  { text = "4. Fry both in olive oil.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

@@ -1,0 +1,39 @@
+id = "plain-paragraph-starts-with-the-next-number"
+spec = "noise-rules"
+scenario = "An indented paragraph starts with the next number"
+source = ["before.tex", "after.tex"]
+
+# The 4 stands where the items do, but its sentence goes on further left.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Dig up the old roots."]
+shifted = [
+  { text = "2. Mix sand into the soil.", by = [0, 19.92] },
+  { text = "3. Sow the chives.", by = [0, 19.92] },
+]
+spots = [[32, 60, 40, 74]]
+
+[page.expect.after]
+unchanged = ["1. Dig up the old roots."]
+changed = ["2. Pick out the stones."]
+shifted = [
+  { text = "3. Mix sand into the soil.", by = [0, 19.92] },
+  { text = "4. Sow the chives.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

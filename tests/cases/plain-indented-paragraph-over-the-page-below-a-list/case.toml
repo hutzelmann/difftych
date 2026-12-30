@@ -1,0 +1,41 @@
+id = "plain-indented-paragraph-over-the-page-below-a-list"
+spec = "noise-rules"
+scenario = "An indented paragraph goes over the page behind its first line"
+source = ["before.tex", "after.tex"]
+
+# The last line of page 1 starts right of the items and leaves its sentence open.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Count the chairs."]
+shifted = [
+  { text = "2. Sweep the stage.", by = [0, 19.92] },
+  { text = "3. Hang up the lamps.", by = [0, 19.92] },
+  { text = "The lights go out after step", by = [0, 19.92] },
+]
+spots = [[17, 60, 25, 74]]
+
+[page.expect.after]
+unchanged = ["1. Count the chairs."]
+changed = ["2. Open the curtain."]
+shifted = [
+  { text = "3. Sweep the stage.", by = [0, 19.92] },
+  { text = "4. Hang up the lamps.", by = [0, 19.92] },
+  { text = "The lights go out after step", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

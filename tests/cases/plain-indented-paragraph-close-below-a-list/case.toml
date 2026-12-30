@@ -1,0 +1,32 @@
+id = "plain-indented-paragraph-close-below-a-list"
+spec = "noise-rules"
+scenario = "An indented paragraph close below a list has its next number"
+source = ["before.tex", "after.tex"]
+
+# No space between the items, and none before the paragraph.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+changed = ["4."]
+unchanged = ["1. Cut the paper to size."]
+shifted = [
+  { text = "2. Fold both long edges.", by = [0, 11.96] },
+  { text = "3. Tie the string to the frame.", by = [0, 11.96] },
+  { text = "Children need help, mostly in step", by = [0, 11.96] },
+  { text = "The tail comes last.", by = [0, 11.96] },
+]
+spots = [[17, 44, 25, 58]]
+
+[page.expect.after]
+unchanged = ["1. Cut the paper to size."]
+changed = ["2. Draw a line in the middle.", "5."]
+shifted = [
+  { text = "3. Fold both long edges.", by = [0, 11.96] },
+  { text = "4. Tie the string to the frame.", by = [0, 11.96] },
+  { text = "Children need help, mostly in step", by = [0, 11.96] },
+  { text = "The tail comes last.", by = [0, 11.96] },
+]

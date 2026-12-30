@@ -1,0 +1,39 @@
+id = "plain-paragraph-indented-as-the-items-behind-a-list"
+spec = "noise-rules"
+scenario = "A paragraph is indented as far as the text of the items"
+source = ["before.tex", "after.tex"]
+
+# Its first line could go on with the last item, but the sentence of that one is over.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Rinse the jars."]
+shifted = [
+  { text = "2. Weigh the plums.", by = [0, 19.92] },
+  { text = "3. Fill each of the hot jars up to the rim.", by = [0, 19.92] },
+]
+spots = [[17, 60, 25, 74]]
+
+[page.expect.after]
+unchanged = ["1. Rinse the jars."]
+changed = ["2. Take out the stones."]
+shifted = [
+  { text = "3. Weigh the plums.", by = [0, 19.92] },
+  { text = "4. Fill each of the hot jars up to the rim.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

@@ -1,0 +1,36 @@
+id = "plain-long-items-without-full-stops-over-the-page"
+spec = "noise-rules"
+scenario = "Items without full stops go on over the page"
+source = ["before.tex", "after.tex"]
+
+# The first line of page 2 is the rest of an item, so the 4 below it is the next one.
+[[document.notes]]
+code = "renumbered"
+rule = "list-numbers"
+pages = [2]
+before = ["4", "5"]
+after = ["5", "6"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Pack the maps in flat boxes and mark each of", "them"]
+shifted = [
+  { text = "2. Carry the old globe down the stairs with the", by = [0, 11.96] },
+  { text = "help of two strong people", by = [0, 11.96] },
+  { text = "3. Leave the keys on the table by the window of", by = [0, 11.96] },
+]
+spots = [[17, 56, 25, 70]]
+
+[page.expect.after]
+unchanged = ["1. Pack the maps in flat boxes and mark each of", "them"]
+changed = ["2. Take down the clock"]
+shifted = [
+  { text = "3. Carry the old globe down the stairs with the", by = [0, 11.96] },
+  { text = "help of two strong people", by = [0, 11.96] },
+  { text = "4. Leave the keys on the table by the window of", by = [0, 11.96] },
+]
