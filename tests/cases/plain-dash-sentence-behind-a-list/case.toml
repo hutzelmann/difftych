@@ -1,0 +1,39 @@
+id = "plain-dash-sentence-behind-a-list"
+spec = "noise-rules"
+scenario = "A paragraph starts with a dash"
+source = ["before.tex", "after.tex"]
+
+# The space behind the dash is that between two words, so the dash is no bullet.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Fold the paper."]
+shifted = [
+  { text = "2. Cut out the wings.", by = [0, 19.92] },
+  { text = "3. Glue the tail on.", by = [0, 19.92] },
+]
+spots = [[17, 60, 25, 74]]
+
+[page.expect.after]
+unchanged = ["1. Fold the paper."]
+changed = ["2. Draw a line."]
+shifted = [
+  { text = "3. Cut out the wings.", by = [0, 19.92] },
+  { text = "4. Glue the tail on.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

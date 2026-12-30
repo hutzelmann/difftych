@@ -116,20 +116,30 @@ start difftych, read its answer and show it in their own way.
   the text around it as the other items do, and not at that edge. There a second item or a line that hangs below the
   text shows a list too, unless other text starts where the numbers do. A line that goes on with a paragraph is no
   item: the line close above it, or the last one of the page before, leaves its sentence open and is not the end of an
-  item. "No." and "Fig." do not end a sentence. The first line of a paragraph may start farther right than the number,
-  as far as the text of the items too. It is the rest of an item only if it starts where the text of the line above
-  does, that line has no full stop, and either had no room for the next word or the new line starts with a small
-  letter. Before a capital letter a full stop counts behind "No." too. For the first line of a page or column the last
-  line of the item before it is asked. Nor is a line an item if the next one starts further left in the same sentence.
-  In doubt the number is marked. So these lose what they could have, all of them only without full stops: a list whose
-  lines all start at the margin, with no space between the items, behind each item of several lines; a list whose
-  lines run on left of the numbers; items with a title on a line of its own and a longer line below it that starts with
-  a capital letter; and the last item on the next page if text follows close below and all lines there are short. With
-  or without full stops: a single item in another column or beside other margins if no other text stands there.
-  Known limits: if the text of an item goes on below its own number, and that line starts with the next number, it is
-  taken for the next item. So is a line on the next page that no open sentence leads to and that looks like the next
-  item in its place, its type and the space behind its number. So is one below an indented first line that starts where
-  the text of the items does, behind an item without a full stop whose last line was full.
+  item. "No.", "Sect." and other words that are cut short do not end a sentence, nor does a number with a full stop;
+  "it." does. The first line of a paragraph may start farther right than the number, as far as the text of the items
+  too, and so may several of its lines. A line is the rest of an item only if the lines above it lead up to a number or
+  a bullet: each starts where the text of the line above does, that line has no full stop, and either had no room for
+  the next word or the new line starts with a small letter. Before a capital letter a full stop counts behind "No."
+  too. For the first line of a page or column the last line of the item before it is asked. Nor is a line an item if
+  the next one starts further left in the same sentence.
+- **A dash, another sign or "b)" may start a paragraph.** It belongs to an item if the space behind it is wider than
+  between two words. The same sign with such a space, or any number or letter of an item, that starts another line at the
+  same place of the page shows it too. Signs that are never anything else, such as "•", need no such space. How far a
+  line is from the next one, and its size, is told by its words in the middle: the first may be large or raised.
+- **What the rule for numbers of items loses.** In doubt the number is marked. So these lose what they could have, if no
+  full stop ends the line above the number: a list whose lines all start at the margin, with no space between the
+  items, behind each item of several lines; a list whose lines run on left of the numbers; items with a title on a line
+  of its own and a longer line below it that starts with a capital letter; items of several sentences or paragraphs;
+  points inside the items behind a dash, or behind a single letter, with the space of any other word; and the last item
+  on the next page if text follows close below and all lines there are short. A number or a word cut short at the end counts as no full stop, as
+  in "Bake it at 200." With or without full stops: a single item in another column or beside other margins if no other
+  text stands there.
+  Known limits, where a changed number has no mark: if the text of an item goes on below its own number, and that line
+  starts with the next number, it is taken for the next item. So is a line on the next page that no open sentence leads
+  to, or only one that ends with a word cut short that difftych does not know, and that looks like the next item in its
+  place, its type and the space behind its number. So is one below an indented first line that starts where the text of the items does, behind
+  an item without a full stop whose last line was full.
 - **A number beside a word is no page number**, as in "Task 3" on page 3, unless the word is one such
   as "page" or "of". Another word before the number of a footer makes it count as changed.
   Known limit: "side" is the Danish and Norwegian word for page, so in English a header "Side 2" that

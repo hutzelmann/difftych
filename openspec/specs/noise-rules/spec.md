@@ -368,6 +368,15 @@ it, and that of an item that was added or removed is changed.
   item, and an item is added before
 - **THEN** the numbers on the next page are unchanged
 
+#### Scenario: The last word of an item before the page break is short
+- **WHEN** the page breaks behind an item that ends with "Then rub it.", and an item is added before
+- **THEN** the numbers on the next page are unchanged
+
+#### Scenario: Dashes mark points inside the items
+- **WHEN** the last item before the page break ends with points behind dashes, without a full stop, and an item is added
+  before
+- **THEN** the numbers on the next page are unchanged
+
 ### Requirement: Lines that start with the next number of a list
 A line SHALL count as an item only if its number is written as the others are and stands where that of the next item
 would, on the next page or in the next column too, and the line does not go on with a paragraph. If the page does not
@@ -409,6 +418,24 @@ show whether a line is an item, its number SHALL be changed.
 
 #### Scenario: The sentence of a bullet goes on with the next number
 - **WHEN** the sentence of a bullet on the next page goes on with the number, where the numbers of the list stand
+- **THEN** this number is changed
+
+#### Scenario: A paragraph starts with a dash
+- **WHEN** the indented paragraph on the next page starts with a dash and the space of any other word, and the line below
+  it starts with the next number of the list
+- **THEN** this number is changed
+
+#### Scenario: A paragraph starts with the letter of an item
+- **WHEN** such a paragraph starts with "b) is easy", as the only line with a letter there
+- **THEN** this number is changed
+
+#### Scenario: A paragraph starts with a larger word
+- **WHEN** the first word of such a paragraph is larger than the others
+- **THEN** this number is changed
+
+#### Scenario: Several lines of a paragraph are set in
+- **WHEN** the next page begins with two lines that are both set in, and their sentence goes on at the margin with the
+  next number of the list
 - **THEN** this number is changed
 
 #### Scenario: An indented paragraph starts with the next number

@@ -1,0 +1,39 @@
+id = "plain-large-first-word-behind-a-list"
+spec = "noise-rules"
+scenario = "A paragraph starts with a larger word"
+source = ["before.tex", "after.tex"]
+
+# The first word is larger, but its line is as close to the next one as any other.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Weigh the box."]
+shifted = [
+  { text = "2. Weigh each brick.", by = [0, 19.92] },
+  { text = "3. Add up all bricks.", by = [0, 19.92] },
+]
+spots = [[17, 60, 25, 74]]
+
+[page.expect.after]
+unchanged = ["1. Weigh the box."]
+changed = ["2. Set the scale to zero."]
+shifted = [
+  { text = "3. Weigh each brick.", by = [0, 19.92] },
+  { text = "4. Add up all bricks.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

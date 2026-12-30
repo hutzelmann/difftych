@@ -1,0 +1,39 @@
+id = "plain-letter-sentence-behind-a-list"
+spec = "noise-rules"
+scenario = "A paragraph starts with the letter of an item"
+source = ["before.tex", "after.tex"]
+
+# The space behind b) is that between two words, and no other line starts with a letter there.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Draw a face."]
+shifted = [
+  { text = "2. Cut out the eyes.", by = [0, 19.92] },
+  { text = "3. Tie a string to it.", by = [0, 19.92] },
+]
+spots = [[17, 60, 25, 74]]
+
+[page.expect.after]
+unchanged = ["1. Draw a face."]
+changed = ["2. Paint it blue."]
+shifted = [
+  { text = "3. Cut out the eyes.", by = [0, 19.92] },
+  { text = "4. Tie a string to it.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

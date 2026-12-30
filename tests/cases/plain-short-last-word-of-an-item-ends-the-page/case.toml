@@ -1,0 +1,36 @@
+id = "plain-short-last-word-of-an-item-ends-the-page"
+spec = "noise-rules"
+scenario = "The last word of an item before the page break is short"
+source = ["before.tex", "after.tex"]
+
+# "it." ends the sentence of item 3; it is not cut short as "No." is.
+[[document.notes]]
+code = "renumbered"
+rule = "list-numbers"
+pages = [2]
+before = ["4", "5"]
+after = ["5", "6"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Take off the tail."]
+shifted = [
+  { text = "2. Fill a tub with water.", by = [0, 19.92] },
+  { text = "3. Lay the kite flat on a clean towel in the tub.", by = [0, 19.92] },
+  { text = "Then rub it.", by = [0, 19.92] },
+]
+spots = [[17, 60, 25, 74]]
+
+[page.expect.after]
+unchanged = ["1. Take off the tail."]
+changed = ["2. Wind up the string."]
+shifted = [
+  { text = "3. Fill a tub with water.", by = [0, 19.92] },
+  { text = "4. Lay the kite flat on a clean towel in the tub.", by = [0, 19.92] },
+  { text = "Then rub it.", by = [0, 19.92] },
+]

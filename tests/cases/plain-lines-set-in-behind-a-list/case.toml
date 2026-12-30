@@ -1,0 +1,39 @@
+id = "plain-lines-set-in-behind-a-list"
+spec = "noise-rules"
+scenario = "Several lines of a paragraph are set in"
+source = ["before.tex", "after.tex"]
+
+# Both lines are set in, but no number or bullet stands above them.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Rinse the jars."]
+shifted = [
+  { text = "2. Boil the plums.", by = [0, 19.92] },
+  { text = "3. Fill the jars.", by = [0, 19.92] },
+]
+spots = [[17, 60, 25, 74]]
+
+[page.expect.after]
+unchanged = ["1. Rinse the jars."]
+changed = ["2. Stone the plums."]
+shifted = [
+  { text = "3. Boil the plums.", by = [0, 19.92] },
+  { text = "4. Fill the jars.", by = [0, 19.92] },
+]
+
+[[page]]
+before = 2
+after = 2
+status = "changed"
+notes = []
+
+[page.expect.before]
+changed = ["4."]
+
+[page.expect.after]
+changed = ["5."]

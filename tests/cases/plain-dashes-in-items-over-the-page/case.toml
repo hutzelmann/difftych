@@ -1,0 +1,40 @@
+id = "plain-dashes-in-items-over-the-page"
+spec = "noise-rules"
+scenario = "Dashes mark points inside the items"
+source = ["before.tex", "after.tex"]
+
+# The space behind the first dash is wider than between two words, so the second one is a bullet too.
+[[document.notes]]
+code = "renumbered"
+rule = "list-numbers"
+pages = [2]
+before = ["4", "5"]
+after = ["5", "6"]
+
+[[page]]
+before = 1
+after = 1
+status = "changed"
+notes = [{ code = "renumbered", rule = "list-numbers", before = ["2", "3"], after = ["3", "4"] }]
+
+[page.expect.before]
+unchanged = ["1. Carry the boxes.", "– the big one first", "– the small one last"]
+shifted = [
+  { text = "2. Put up the roof.", by = [0, 11.96] },
+  { text = "3. Lay out the goods.", by = [0, 11.96] },
+  { text = "– jam in front", by = [0, 11.96] },
+  { text = "– honey behind it where the sun does", by = [0, 11.96] },
+  { text = "not reach any of the glasses", by = [0, 11.96] },
+]
+spots = [[17, 68, 25, 82]]
+
+[page.expect.after]
+unchanged = ["1. Carry the boxes.", "– the big one first", "– the small one last"]
+changed = ["2. Sweep the ground."]
+shifted = [
+  { text = "3. Put up the roof.", by = [0, 11.96] },
+  { text = "4. Lay out the goods.", by = [0, 11.96] },
+  { text = "– jam in front", by = [0, 11.96] },
+  { text = "– honey behind it where the sun does", by = [0, 11.96] },
+  { text = "not reach any of the glasses", by = [0, 11.96] },
+]
