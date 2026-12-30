@@ -117,6 +117,9 @@ enum Rule {
     ListNumbers,
 }
 
+/// Room for the work. Windows gives the first thread of a program 1 MB, other systems 8.
+const STACK: usize = 8 << 20;
+
 /// Why nothing was written.
 enum Failure {
     /// The program was called in a wrong way.
@@ -137,7 +140,17 @@ fn main() -> ExitCode {
     }
 }
 
+/// Does the work on a thread with the same room on every system.
 fn work(command: Command) -> ExitCode {
+    let thread = std::thread::Builder::new().stack_size(STACK).spawn(|| finish(command));
+    match thread.map(std::thread::JoinHandle::join) {
+        Ok(Ok(code)) => code,
+        Ok(Err(_)) => fail("the work broke off by a fault in difftych", 1),
+        Err(error) => fail(&format!("no thread to work in: {error}"), 1),
+    }
+}
+
+fn finish(command: Command) -> ExitCode {
     let done = catch_unwind(AssertUnwindSafe(|| match command {
         Command::Compare(arguments) => compare::run(&arguments, &Watch::start(arguments.limits)),
         Command::Pictures(arguments) => pictures::run(&arguments, &Watch::start(arguments.compare.limits)),

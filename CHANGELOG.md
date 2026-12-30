@@ -2,6 +2,10 @@
 
 What changed for those who use difftych, the newest version first.
 
+## Unreleased
+
+- Fixed: on Windows the work went on when the caller ended the program.
+
 ## 0.2.0
 
 - Fixed: when a tint behind some letters of a long word came or went, such as in code without spaces, the whole word

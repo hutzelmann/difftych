@@ -1,9 +1,8 @@
 //! Small PDFs that take far too much: each one ends with a message, whatever it does to the program.
 
-use std::io::{Read as _, Write as _};
+use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
-use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 /// How long to wait for what comes much sooner, unless the program is broken. No test that passes
@@ -118,6 +117,9 @@ fn a_limit_of_nothing_is_wrong_usage() {
 #[cfg(unix)]
 #[test]
 fn nothing_goes_on_when_the_caller_ends_the_program() {
+    use std::io::Write as _;
+    use std::sync::mpsc;
+
     let mut command = compare(Path::new("/dev/stdin"), &[]);
     let mut program = command.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
     let mut input = program.stdin.take().unwrap();
@@ -135,4 +137,19 @@ fn nothing_goes_on_when_the_caller_ends_the_program() {
     assert!(ended.recv_timeout(FOREVER).is_ok(), "it ended with the program");
     // Until here the PDF had no end.
     drop(input);
+}
+
+/// The same with a PDF that takes many seconds, so that it runs where `/dev/stdin` is no file. Whoever
+/// works on without the caller writes an answer in the end.
+#[test]
+fn no_answer_comes_when_the_caller_ended_the_program() {
+    let file = long_page("left.pdf", 1 << 21);
+    let mut program = compare(&file, &["--time-limit", "600"]).stdout(Stdio::piped()).spawn().unwrap();
+    // Until the work has begun. If this is too short, nothing is proven, but nothing fails either.
+    std::thread::sleep(Duration::from_secs(1));
+    program.kill().unwrap();
+    program.wait().unwrap();
+    let mut answer = Vec::new();
+    program.stdout.take().unwrap().read_to_end(&mut answer).unwrap();
+    assert!(answer.is_empty(), "the work went on");
 }
