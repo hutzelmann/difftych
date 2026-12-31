@@ -1,0 +1,42 @@
+\documentclass{article}
+\usepackage[paperwidth=300pt, paperheight=240pt, margin=24pt]{geometry}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\fboxsep}{2pt}
+\setcounter{page}{8}
+\renewcommand{\thepage}{1:\arabic{page}}
+\newcommand{\level}[1]{\colorbox{gray!20}{\rule[-3pt]{0pt}{12pt}#1}}
+\begin{document}
+New digit \colorbox{gray!20}{page 1:9} here.
+
+\medskip
+As many digits \colorbox{gray!20}{page 1:10} here.
+
+\medskip
+Behind the number \colorbox{gray!20}{1:10 and on} here.
+
+\medskip
+Round \tikz[baseline=(t.base)]\node[inner sep=2pt, rounded corners=2pt, fill=blue!10, draw=blue](t){page 1:10}; here.
+
+\medskip
+Line \underline{page 1:9} here.
+
+\medskip
+Two lines \colorbox{gray!20}{\shortstack[l]{see\\ page 1:10 now}} here.
+
+\medskip
+Sign (\kern-1pt\level{1:9}\kern-1pt) here.
+
+\medskip
+Only counted on \colorbox{gray!20}{\shortstack[l]{see page\\ 1:9 and on}} here.
+\newpage
+The ferry has room for forty cars.
+\newpage
+The lighthouse was built of brick.
+\newpage
+The crane lifts up to nine tons.
+\newpage
+The dock is dry in winter.
+\end{document}

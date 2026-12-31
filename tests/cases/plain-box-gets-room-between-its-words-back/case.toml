@@ -1,0 +1,38 @@
+id = "plain-box-gets-room-between-its-words-back"
+spec = "levels"
+scenario = "A box behind a counted number gets more room between its words"
+source = ["../plain-box-gets-room-between-its-words/before.tex", "../plain-box-gets-room-between-its-words/after.tex"]
+files = { before = "../plain-box-gets-room-between-its-words/after.pdf", after = "../plain-box-gets-room-between-its-words/before.pdf" }
+
+# The other way round the numbers fall, and the boxes lose that room or the brackets.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [
+  [69.6, 25.5, 117.5, 37.8],
+  [92.9, 44.8, 140.9, 57.1],
+  [111.5, 64.1, 168.4, 75],
+  [56.2, 82.3, 104.5, 95.1],
+  [46.2, 101.9, 90.1, 112.4],
+  [69.1, 119.8, 137.8, 139.4],
+  [46.1, 146.4, 75.5, 162.3],
+]
+
+[page.expect.after]
+changed = [
+  [69.6, 25.5, 109.5, 37.8],
+  [92.9, 44.8, 137.9, 57.1],
+  [111.5, 64.1, 166.4, 75],
+  [56.2, 82.3, 101.5, 95.1],
+  [46.2, 101.9, 82.2, 112.4],
+  [69.1, 119.8, 134.8, 139.4],
+  [46.1, 146.4, 68.5, 162.3],
+]
+
+
+[[page]]
+before = 2
+status = "removed"

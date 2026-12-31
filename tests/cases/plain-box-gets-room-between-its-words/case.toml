@@ -1,0 +1,39 @@
+id = "plain-box-gets-room-between-its-words"
+spec = "levels"
+scenario = "A box behind a counted number gets more room between its words"
+source = ["before.tex", "after.tex"]
+
+# In each line a number counted on, but only in the last one that is all: its box is longer by the new digit. In the
+# first six the tint, the rounded box or the line also got 3 pt between its words, or 2 pt, too little for a shift of
+# the words. In the seventh the tint takes in the brackets of its number, with the same space around them.
+[[page]]
+before = 1
+after = 1
+status = "changed"
+
+[page.expect.before]
+changed = [
+  [69.6, 25.5, 109.5, 37.8],
+  [92.9, 44.8, 137.9, 57.1],
+  [111.5, 64.1, 166.4, 75],
+  [56.2, 82.3, 101.5, 95.1],
+  [46.2, 101.9, 82.2, 112.4],
+  [69.1, 119.8, 134.8, 139.4],
+  [46.1, 146.4, 68.5, 162.3],
+]
+
+[page.expect.after]
+changed = [
+  [69.6, 25.5, 117.5, 37.8],
+  [92.9, 44.8, 140.9, 57.1],
+  [111.5, 64.1, 168.4, 75],
+  [56.2, 82.3, 104.5, 95.1],
+  [46.2, 101.9, 90.1, 112.4],
+  [69.1, 119.8, 137.8, 139.4],
+  [46.1, 146.4, 75.5, 162.3],
+]
+
+
+[[page]]
+after = 2
+status = "added"

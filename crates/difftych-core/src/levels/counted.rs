@@ -1,7 +1,7 @@
 //! Numbers that only counted on and stand in a box, on a tint or at a line of their own. They have no mark, so
 //! they explain less than a changed word does: just the width that their own digits need.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use difftych_model::{Content, Rect};
 
@@ -9,6 +9,7 @@ use super::UNSEEN;
 use super::items::Side;
 use super::links::{Link, Links};
 use super::noise::Ruled;
+use super::rows;
 use crate::result::Sides;
 
 /// The numbers that `noise` made partners of others that mean the same.
@@ -27,6 +28,8 @@ struct Held {
     text: Option<Rect>,
     /// So many letters of its words stand beside it.
     beside: usize,
+    /// How much room each of its lines has between its letters.
+    room: Vec<f32>,
 }
 
 impl Counted {
@@ -73,7 +76,7 @@ impl Counted {
     }
 
     /// Whether a box only got wider or narrower because a number on it counted on: the same words stand on it,
-    /// with as much space before and behind them.
+    /// with as much space before, between and behind them.
     pub fn explain_box(&self, links: &Links<'_, '_>, (before, after): (usize, usize)) -> bool {
         let sides = links.sides;
         let words = |side: &Side<'_>, item: usize| -> Vec<usize> {
@@ -108,12 +111,14 @@ impl Counted {
         };
         let has_number = old.words.iter().any(|word| self.words.before.contains(word))
             || new.words.iter().any(|word| self.words.after.contains(word));
-        // How much more space there is above the text, before it and behind it.
+        // How much more space there is above the text, and before, between and behind its letters.
         let above = ((b.top - to.top) - (a.top - from.top)).abs();
         let space = ((b.left - to.left) - (a.left - from.left)).abs()
-            + ((to.right - b.right) - (from.right - a.right)).abs();
+            + ((to.right - b.right) - (from.right - a.right)).abs()
+            + old.room.iter().zip(&new.room).map(|(a, b)| (b - a).abs()).sum::<f32>();
         has_number
             && old.beside == new.beside
+            && old.room.len() == new.room.len()
             && above <= UNSEEN
             && space <= UNSEEN
             && old.words.iter().all(|word| is_met(links.before()[*word], &new.words))
@@ -124,6 +129,7 @@ impl Counted {
 /// Of some words those with a letter between the ends of a drawing.
 fn held(side: &Side<'_>, words: &[usize], area: &Rect) -> Held {
     let mut held = Held::default();
+    let mut lengths: BTreeMap<usize, (Rect, f32)> = BTreeMap::new();
     for word in words {
         let letters = side.elements(*word).into_iter().filter_map(|element| match &element.content {
             Content::Glyph(glyph) => {
@@ -133,12 +139,19 @@ fn held(side: &Side<'_>, words: &[usize], area: &Rect) -> Held {
         });
         let is_at = |letter: &Rect| (area.left..=area.right).contains(&letter.middle().x);
         let (at, beside): (Vec<_>, Vec<_>) = letters.partition(is_at);
-        if at.is_empty() {
-            continue;
-        }
+        let filled = at.iter().map(Rect::width).sum();
+        let Some(reach) = at.into_iter().reduce(|all, letter| all.union(&letter)) else { continue };
         held.words.insert(*word);
         held.beside += beside.len();
-        held.text = held.text.into_iter().chain(at).reduce(|all, letter| all.union(&letter));
+        held.text = Some(held.text.map_or(reach, |all| all.union(&reach)));
+        lengths.insert(*word, (reach, filled));
     }
+    let lines = rows::level_rows(lengths.keys().filter_map(|word| Some((*word, side.word(*word)?))));
+    let room = |line: &rows::Words| {
+        let filled: f32 = line.iter().map(|word| lengths[word].1).sum();
+        let reach = line.iter().map(|word| lengths[word].0).reduce(|all, word| all.union(&word));
+        reach.map_or(0.0, |reach| reach.width() - filled)
+    };
+    held.room = lines.iter().map(room).collect();
     held
 }

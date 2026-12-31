@@ -519,8 +519,8 @@ changed without changed content inside SHALL be changed as a whole.
 
 ### Requirement: Boxes behind a number that counted on
 A box, a tint, a frame or a line under words SHALL go with the number at it that one of the named rules covers. If it only
-got longer or shorter along the text, by as much as the text on it, with the same words and the same space around
-them, it SHALL get no mark but a note. If its colour, border, height or space, or what stands in it, changed in
+got longer or shorter along the text, by as much as the digits on it, with the same words and the same space between
+and around them, it SHALL get no mark but a note. If its colour, border, height or space, or what stands in it, changed in
 any other way, it SHALL be changed. A sign that stands alone behind such a number SHALL go with it.
 
 #### Scenario: A reference in a box gets another digit
@@ -558,6 +558,11 @@ any other way, it SHALL be changed. A sign that stands alone behind such a numbe
   at the number, or more space on one side or on both; or a word comes into it, it goes away, the reference names another page than before, or the
   line under it goes on beyond it
 - **THEN** the box or what stands in it is changed on both sides
+
+#### Scenario: A box behind a counted number gets more room between its words
+- **WHEN** a reference counts on, with or without a new digit, and the words on its tint, in its rounded box or above
+  its line also stand 2 or 3 pt further apart, or the tint takes in the brackets around it
+- **THEN** the box or line is changed on both sides
 
 ### Requirement: What lies on a drawing
 A drawing whose opacity as part of a group, whose mask or whose clip changed SHALL be changed, also when
