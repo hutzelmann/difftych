@@ -15,4 +15,4 @@ changed = ["4."]
 spots = [[32, 68, 40, 82]]
 
 [page.expect.after]
-changed = ["4. Water them well.", "5."]
+changed = ["4. Wind up all the rest.", "5."]
