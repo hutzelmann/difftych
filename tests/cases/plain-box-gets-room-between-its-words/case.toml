@@ -5,7 +5,8 @@ source = ["before.tex", "after.tex"]
 
 # In each line a number counted on, but only in the last one that is all: its box is longer by the new digit. In the
 # first six the tint, the rounded box or the line also got 3 pt between its words, or 2 pt, too little for a shift of
-# the words. In the seventh the tint takes in the brackets of its number, with the same space around them.
+# the words. In the seventh the tint takes in the brackets of its number, with the same space around them. In the
+# eighth 3 pt moved from the lower line of the tint to the upper one, so both together have as much room as before.
 [[page]]
 before = 1
 after = 1
@@ -20,6 +21,7 @@ changed = [
   [46.2, 101.9, 82.2, 112.4],
   [69.1, 119.8, 134.8, 139.4],
   [46.1, 146.4, 68.5, 162.3],
+  [127.3, 169.3, 198.3, 194],
 ]
 
 [page.expect.after]
@@ -31,6 +33,7 @@ changed = [
   [46.2, 101.9, 90.1, 112.4],
   [69.1, 119.8, 137.8, 139.4],
   [46.1, 146.4, 75.5, 162.3],
+  [127.3, 169.3, 206.2, 194],
 ]
 
 
