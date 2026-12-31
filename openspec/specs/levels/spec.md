@@ -564,8 +564,8 @@ any other way, it SHALL be changed. A sign that stands alone behind such a numbe
 
 #### Scenario: A box behind a counted number changes in another way
 - **WHEN** a reference counts on, and its box also gets another colour, another border, more height, another height
-  at the number, or more space on one side or on both; or a word comes into it, it goes away, the reference names another page than before, or the
-  line under it goes on beyond it
+  at the number, or more or less space on one side or on both, so that its size differs by more than about 1 pt; or a
+  word comes into it, it goes away, the reference names another page than before, or the line under it goes on beyond it
 - **THEN** the box or what stands in it is changed on both sides
 
 #### Scenario: A box behind a counted number gets more room between its words

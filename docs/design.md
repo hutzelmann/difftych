@@ -326,10 +326,11 @@ start difftych, read its answer and show it in their own way.
   references the box of 1:9 is as wide as another one was before, so those behind partners become partners first, and
   a comma that stands alone goes with the number before it. All rules that look for numbers run again after that,
   since each number of a row is found beside the one before.
-  Known limits, all with a mark too many: a box that got higher because its text wraps anew behind the new digit; the
+  Known limits with a mark too many: a box that got higher because its text wraps anew behind the new digit; the
   lines of a table that got wider with such a number, and a tint behind a whole table with it; a tint behind justified
   text, whose spaces the new digit made narrower; a box with round corners or a border that a browser cuts in two
-  where its line breaks; upright text.
+  where its line breaks; upright text. One without a mark: a box that loses about as much space as the new digit takes,
+  or gets as much as a lost digit leaves, so that its size differs by hardly 1 pt. It is taken for the same box.
 - **Groups, masks and clips** stand on the page and not in the drawing they belong to. A drawing that
   grew or moved is the same one only if they went along. A browser draws a soft shadow as an image with
   other pixels at each place, so images in masks are compared by their brightness in a few cells.
