@@ -2,27 +2,23 @@
 
 What changed for those who use difftych, the newest version first.
 
-## Unreleased
-
-- Fixed: when items of a list exchange their numbers, all these numbers are marked as changed. Before, one was taken for
-  counted on.
-- Fixed: a box, a tint, a frame or an underline was marked as changed when the number on it only counted on and got another
-  digit, as from 1:99 to 1:100. Now it has a note `frame-grown` and no mark. A pair of pages on which nothing else differs
-  is listed as `unchanged`, or as `shifted` for numbers of a list. A box that changed in any other way is marked as before.
-- Fixed: when references with a box each follow each other and count on, as 1:9, 1:10 and 1:11 to 1:10, 1:11 and 1:12, some
-  of them and the commas between them were marked as changed.
-- Fixed: more or less space in a frame drawn as four lines, as LaTeX draws `\fbox` and `\boxed`, had no mark when the text
-  behind it went along. Now the frame is marked as changed.
-
 ## 0.3.1
 
 - When an item is added to a numbered list or removed, the numbers behind it that counted on are half lit now. Before,
   those that hardly moved, as on the next page, stayed dim. A pair of pages on which only such numbers differ is listed as
   `shifted`, with the note `renumbered` and its rule `list-numbers`; before, it stood in `unchanged`. Page numbers,
   citations and references that counted on still have no mark.
+- Numbers of a list that goes on in the next column are taken for counted on too.
 - Fixed: a changed number at the start of a line of text, as in "see step" and on the next line "5.", stayed dim when
   it looked as if it counted on with a list before it. Now it is marked as changed.
-- Numbers of a list that goes on in the next column are taken for counted on too.
+- Fixed: when items of a list exchange their numbers, all these numbers are marked as changed. Before, one was taken for
+  counted on.
+- Fixed: a box, a tint, a frame or an underline was marked as changed when the number on it only counted on and got another
+  digit, as from 1:99 to 1:100. Now it has a note `frame-grown` and no mark.
+- Fixed: when references with a box each follow each other and count on, as 1:9, 1:10 and 1:11 to 1:10, 1:11 and 1:12, some
+  of them and the commas between them were marked as changed.
+- Fixed: a frame drawn as four lines, as LaTeX draws `\fbox` and `\boxed`, was not marked as changed when it got more or
+  less space and the text behind it went along.
 - What stays: a line of text that looks just like the next item of the list has its changed number only half lit, and in
   a few lists the numbers that counted on are marked as changed. [docs/design.md](docs/design.md) says when.
 
